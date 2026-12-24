@@ -1,0 +1,33 @@
+# Accessibility mods
+
+Mods and companions we built so blind players can play games that never planned for us. Everything
+here is our own code. No game content is included, and no game files are redistributed.
+
+**It is made with AI, so a lot of bugs may arise.**
+
+These are test builds. If something does not work, the most useful thing you can tell us is what you
+did, what you heard and what you expected instead.
+
+| mod | the game | state | download |
+| --- | --- | --- | --- |
+| [Oolite speech companion](oolite-speech/) | Oolite, the open source Elite | first working build, 24 December 2026: status, market, scanner and the galaxy chart, all by ear | [oolite-speech.zip](https://github.com/blinddevs/mods/releases/download/oolite-speech-v1.0/oolite-speech.zip) |
+| [Summit Sprint](summit-sprint/) | its own game, in the spirit of Hill Climb Racing | complete and playable: five vehicles, five stages, a garage, records | [summit_sprint-2.2-windows.zip](https://github.com/blinddevs/mods/releases/download/summit-sprint-v2.2/summit_sprint-2.2-windows.zip) |
+| [Umineko access mod](umineko/) | Umineko When They Cry | in progress, no download yet | - |
+| [The Coffin of Andy and Leyley access mod](coffin-andy-leyley/) | The Coffin of Andy and Leyley | in progress, no download yet | - |
+
+## Ravenfield
+
+The Ravenfield access mod is not ours to host. It lives in Blindpro's repository:
+https://github.com/blindpro/ravenField-access
+
+## What these have in common
+
+- Windows. The mods are written for the Windows builds of their games.
+- Speech through the screen reader you already use (NVDA, JAWS), with a Windows voice as fallback
+  where the game allows it.
+- Nothing phones home. No telemetry, no accounts, no keys.
+
+## Asking for something
+
+If you want a mod for a game that is not here, say so in the forum thread. A game with a text or
+script layer we can hook is a much easier yes than one that only has audio.
