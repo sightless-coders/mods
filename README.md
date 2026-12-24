@@ -12,7 +12,7 @@ did, what you heard and what you expected instead.
 | --- | --- | --- | --- |
 | [Oolite speech companion](oolite-speech/) | Oolite, the open source Elite | first working build, 24 December 2026: status, market, scanner and the galaxy chart, all by ear | [oolite-speech.zip](https://github.com/sightless-coders/mods/releases/download/oolite-speech-v1.0/oolite-speech.zip) |
 | [Umineko access mod](umineko/) | Umineko When They Cry | in progress, no download yet | - |
-| [The Coffin of Andy and Leyley access mod](coffin-andy-leyley/) | The Coffin of Andy and Leyley | in progress, no download yet | - |
+| [Coffin Access](coffin-andy-leyley/) | The Coffin of Andy and Leyley | works, but the game's only mod loader is broken on the current version and the fix is an unmerged upstream pull request; the zip README gives the branch build and a by-hand install | [coffin-access-0.1.0.zip](https://github.com/sightless-coders/mods/releases/download/coffin-access-v0.1.0/coffin-access-0.1.0.zip) |
 
 ## What these have in common
 
