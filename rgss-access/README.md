@@ -58,6 +58,10 @@ v0.1.
 Checks the escape-code handling, the speech file format, numbered choices, and that the file never
 grows past 40 lines. It runs without RPG Maker because the part it tests does not touch the engine.
 
+**These tests have not been run here.** They need Ruby, and the machine that prepared this release
+did not have it, so what is above is what the tests are written to check, not a result. If you have
+Ruby, run them and tell us what happened.
+
 ## Licence
 
 MIT. Our own code. No game files, no game assets, no game code.
