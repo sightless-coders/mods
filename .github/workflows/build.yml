@@ -1,0 +1,27 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test what decides what to say
+        run: dotnet run --project tests/Tests.csproj -c Release
+
+      - name: Build the plugin
+        run: dotnet build src/BloomtownAccess.csproj -c Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloomtownAccess
+          path: src/bin/Release/BloomtownAccess.dll
