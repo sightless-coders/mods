@@ -70,6 +70,15 @@ internal static class Program
         going.Observe("y", "Here", 1.0);
         Check(going.Take(2.0, 5).Count == 1, "it speaks again when it comes back");
 
+        // An ignored phrase is never said, and does not block the lines after it.
+        var ignored = new ScreenTextQueue(0.1);
+        ignored.IgnoredPhrases.Add("Press");
+        ignored.Observe("hint", "Press E to continue", 0.0);
+        ignored.Observe("line", "You found a key.", 0.01);
+        var kept = ignored.Take(1.0, 5);
+        Check(kept.Count == 1 && kept[0].Text == "You found a key.", "ignored text is skipped, got: " + Texts(kept));
+        Check(ignored.Take(2.0, 5).Count == 0, "the ignored line is not retried forever");
+
         // Read the screen again: everything is offered again.
         var reread = new ScreenTextQueue(0.1);
         reread.Observe("a", "Line one", 0.0);
