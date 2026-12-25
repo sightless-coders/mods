@@ -1,0 +1,69 @@
+# Coromon Access
+
+**It is made with AI, so a lot of bugs may arise.**
+
+Screen reader access for **Coromon**. Version 0.1, MIT licensed. It does not change a single game
+file: it is a mod for the game's own mod loader and a small companion that does the talking.
+
+Status: **build started, never run against the game.** The mod is written against Coromon v1.5.4 and
+passes offline tests. Nobody has played Coromon with it yet, so treat it as something to try, not
+something that works.
+
+## What it does
+
+- Reads dialog aloud as each page appears, without the game's markup
+- Reads battle text as it is written
+- Reads the choices, numbered, so "2" is an answer you can give
+- Reads the game's short popups: item picked up, level up, and so on
+- Says who is speaking in the dialogs that carry a speaker
+
+## Keys
+
+| key | what it does |
+| --- | --- |
+| F1 | say the last line again |
+| F2 | read the squad: name, level, health, fainted |
+| F3 | where you are |
+| F4 | how much gold |
+| F5 | mute or unmute |
+
+Every key can be changed in the game: **Mods** on the title screen, then Coromon Access, then
+Settings.
+
+## Install
+
+1. Install the **chalchiu** mod loader into your Coromon folder, next to `coromon.exe`. Take the
+   latest release from https://github.com/zreezy/chalchiu-coromon/releases and unzip it there. The
+   game window title shows the loader version when it works.
+2. Copy the folder `coromon_access` into `Coromon\mods\`.
+3. Start the companion: `coromon_access\companion\Start-CoromonAccess.cmd`.
+4. Start the game.
+
+The companion needs **PowerShell 7** (https://aka.ms/powershell). It speaks through NVDA or JAWS when
+`Tolk.dll` sits next to it in the companion folder, and through the Windows voice when it does not.
+
+## What is not done
+
+- **Menus are not spoken.** The title screen, the pause menu, the bag and the settings are silent.
+- **The world is not described.** Nothing tells you where you can walk, what is in front of you, or
+  where a trainer is standing.
+- **Battles are read, not driven.** You hear what happened and what the options are, but choosing a
+  skill still means finding it on screen.
+- **It has not been played.** The offline tests are the only checks anyone has run: they load the mod
+  the way the loader does and check what it says. See `tests/run.lua`.
+- The companion has never been run on Windows.
+
+## How it is put together
+
+- `init.lua`, `hooks.lua`, `speech.lua`, `status.lua`, `text.lua`: the mod. It hooks the game's own
+  dialog objects (`classes.interface.dialog.dialog`, `battleDialog`, `BattleCornerDialog`,
+  `RogueDialog`) and its notification toasts, and writes what it finds to `speech.txt` in this folder.
+- `companion/coromon-access.ps1`: reads `speech.txt` and speaks the new lines. It never touches the
+  game.
+- `tests/run.lua`: offline tests. `lua5.1 tests/run.lua /path/to/chalchiu .`
+
+The game's Lua cannot call a screen reader directly, which is why there are two pieces.
+
+## Licence
+
+MIT. Our own code. No game files, no game content, no game code copied.
