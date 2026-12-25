@@ -16,6 +16,7 @@ did, what you heard and what you expected instead.
 | [Coromon Access](coromon-access/) | Coromon | build started: dialog, battle text, choices, popups and screen names spoken, keys for squad, place and gold. Never run against the game | - |
 | [Kindergarten Access](kindergarten-access/) | Kindergarten 2 and 3 | build started: reads the game's text as it appears, with keys to read the whole screen. Never run against the game | - |
 | [Bloomtown Access](bloomtown-access/) | Bloomtown: A Different Story | build started: the same reader, so the text is spoken. Battles, the map and the calendar are not done. Never run against the game | - |
+| [RGSS Access](rgss-access/) | RPG Maker XP, VX and VX Ace games | build started: the message window, choices, battle log, help window and command names are spoken, through a script plus a companion. Needs the game's scripts unpacked; packed games are not covered yet. Never run inside a game | - |
 | [Coffin Access](coffin-andy-leyley/) | The Coffin of Andy and Leyley | works, but the game's only mod loader is broken on the current version and the fix is an unmerged upstream pull request; the zip README gives the branch build and a by-hand install | [coffin-access-0.1.0.zip](https://github.com/sightless-coders/mods/releases/download/coffin-access-v0.1.0/coffin-access-0.1.0.zip) |
 
 ## We need help
@@ -23,7 +24,7 @@ did, what you heard and what you expected instead.
 Doing this alone is not possible. Three things would move it fastest:
 
 - **Testers with the games.** Each mod folder has a `TESTING.md` saying exactly what to do and what to
-  send back. None of the three new mods has ever been run against its game.
+  send back. None of the mods still marked "build started" has ever been run against its game.
 - **People who can read a game's code.** Kindergarten and Bloomtown are Unity Mono and can be
   decompiled; knowing which class shows the dialogue, or holds the battle options, is the difference
   between a screen reader and a game reader. Describe it in words; do not send us game code.

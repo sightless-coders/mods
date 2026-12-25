@@ -11,6 +11,7 @@ download. This file is the map of those branches.
 | `coromon-access` | Coromon | v0.1, offline tests pass, never run against the game |
 | `kindergarten-access` | Kindergarten 2 and 3 | build started, builds and its tests pass, never run against the game |
 | `bloomtown-access` | Bloomtown: A Different Story | build started, builds and its tests pass, never run against the game |
+| `rgss-access` | RPG Maker XP, VX and VX Ace | build started, the offline tests pass, never run inside a game; packed games are not covered |
 
 Crash 4 is an experiment before it is a mod, and the N. Sane Trilogy and Spyro are written off, with
 reasons, in [docs/feasibility.md](docs/feasibility.md).
