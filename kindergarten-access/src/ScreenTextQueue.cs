@@ -42,6 +42,25 @@ namespace KindergartenAccess
 
         public string LastSpoken { get; private set; } = "";
 
+        /// <summary>Text containing any of these is skipped, so a tester can quiet a noisy label.</summary>
+        public List<string> IgnoredPhrases { get; } = new List<string>();
+
+        public bool IsIgnored(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return true;
+            }
+            foreach (var phrase in IgnoredPhrases)
+            {
+                if (!string.IsNullOrEmpty(phrase) && text.IndexOf(phrase, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public int Count
         {
             get { return entries.Count; }
@@ -96,6 +115,11 @@ namespace KindergartenAccess
                 var entry = pair.Value;
                 if (entry.Spoken == entry.Text)
                 {
+                    continue;
+                }
+                if (IsIgnored(entry.Text))
+                {
+                    entry.Spoken = entry.Text;
                     continue;
                 }
                 if (now - entry.ChangedAt < stableSeconds)

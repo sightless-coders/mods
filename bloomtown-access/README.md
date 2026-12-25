@@ -28,6 +28,9 @@ the calendar - is not written.
 Changeable in `BepInEx\config\sightlesscoders.bloomtownaccess.cfg`, with the wait-before-speaking time
 and how many lines can be read per look.
 
+There is also an "ignore text containing" setting, semicolon separated, so a noisy label can be
+quieted without touching code.
+
 ## Install
 
 1. Install **BepInEx 5.4.23.2, 64-bit** into the game folder. That is the version the one existing

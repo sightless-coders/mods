@@ -106,6 +106,55 @@ function hooks_mod.install(speech)
     wrapAnswers(speech, module, "setAnswersForLastText")
   end)
 
+  -- The bigger message boxes: a page of text with a close button.
+  hooks.add("classes.interface.overlays.MessagePopup", function(module)
+    if type(module) ~= "table" then
+      return
+    end
+
+    local function wrap(name)
+      if type(module[name]) ~= "function" then
+        return
+      end
+      detour(module, name, function(original, self, first, ...)
+        local ok, err = pcall(function()
+          local line = textutil.clean(first)
+          if line ~= "" then
+            speech.say(line, true)
+          end
+        end)
+        if not ok then
+          log.error("could not speak a message box: " .. tostring(err))
+        end
+        return original(self, first, ...)
+      end)
+    end
+
+    wrap("new")
+    wrap("newImportant")
+    -- newCustom takes an options table; read the text out of the usual fields if they are there
+    if type(module.newCustom) == "function" then
+      detour(module, "newCustom", function(original, self, options, ...)
+        local ok, err = pcall(function()
+          if type(options) ~= "table" then
+            return
+          end
+          for _, key in ipairs({ "text", "message", "title", "description" }) do
+            local line = textutil.clean(options[key])
+            if line ~= "" then
+              speech.say(line, true)
+              return
+            end
+          end
+        end)
+        if not ok then
+          log.error("could not speak a custom message box: " .. tostring(err))
+        end
+        return original(self, options, ...)
+      end)
+    end
+  end)
+
   -- The short popups: item picked up, level up, "you need a Coromon that can swim".
   hooks.add("classes.interface.overlays.MessageToast", function(module)
     if type(module) ~= "table" or type(module.showAndHide) ~= "function" then

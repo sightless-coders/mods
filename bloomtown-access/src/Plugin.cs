@@ -13,6 +13,7 @@ namespace BloomtownAccess
         private ConfigEntry<int> stableMs;
         private ConfigEntry<int> maxPerScan;
         private ConfigEntry<int> scanIntervalMs;
+        private ConfigEntry<string> ignore;
         private ConfigEntry<KeyCode> readScreenKey;
         private ConfigEntry<KeyCode> repeatKey;
         private ConfigEntry<KeyCode> stopKey;
@@ -32,6 +33,9 @@ namespace BloomtownAccess
             maxPerScan = Config.Bind("Speech", "Lines per scan", 3,
                 "How many new lines can be said each time the screen is looked at.");
             scanIntervalMs = Config.Bind("Speech", "Look at the screen every (ms)", 200, "");
+
+            ignore = Config.Bind("Speech", "Ignore text containing", "",
+                "Semicolon separated. Any text containing one of these is never spoken, for quieting a noisy label.");
 
             readScreenKey = Config.Bind("Keys", "Read the whole screen", KeyCode.F7, "");
             repeatKey = Config.Bind("Keys", "Say the last line again", KeyCode.F8, "");
@@ -67,6 +71,16 @@ namespace BloomtownAccess
         {
             var lines = ScreenScanner.Collect();
             double now = Time.realtimeSinceStartup;
+
+            queue.IgnoredPhrases.Clear();
+            foreach (var phrase in ignore.Value.Split(';'))
+            {
+                var trimmed = phrase.Trim();
+                if (trimmed.Length > 0)
+                {
+                    queue.IgnoredPhrases.Add(trimmed);
+                }
+            }
 
             seen.Clear();
             foreach (var line in lines)

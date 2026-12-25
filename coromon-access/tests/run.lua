@@ -64,6 +64,11 @@ local rogue = {}
 function rogue:addText(speaker, expression, textOrTexts) self.last = textOrTexts end
 function rogue:setAnswersForLastText(answers) self.answers = answers end
 
+local MessagePopup = {}
+function MessagePopup:new(text, onComplete) self.text = text end
+function MessagePopup:newImportant(text) self.text = text end
+function MessagePopup:newCustom(options) self.options = options end
+
 local MessageToast = {}
 function MessageToast:showAndHide(text, options) self.last = text; self.options = options end
 
@@ -93,6 +98,7 @@ package.loaded["classes.interface.dialog.battleDialog"] = battleDialog
 package.loaded["classes.interface.dialog.BattleCornerDialog"] = corner
 package.loaded["classes.interface.dialog.RogueDialog"] = rogue
 package.loaded["classes.interface.overlays.MessageToast"] = MessageToast
+package.loaded["classes.interface.overlays.MessagePopup"] = MessagePopup
 
 -- Screens: one already loaded when the mod starts, one the game requires later
 local titleScreen = { new = function() return "title" end }
@@ -201,6 +207,16 @@ MessageToast:showAndHide("Picked up 3 Potent Spice.", { intent = "success" })
 local list = records()
 check(#list > before and list[#list].text == "Picked up 3 Potent Spice." and list[#list].interrupt == 0,
   "toast spoken without interrupting")
+
+-- Message boxes
+MessagePopup:new("You cannot swim here.")
+check(spoke("You cannot swim here."), "a message box is spoken")
+MessagePopup:newImportant("Your squad is full.")
+check(spoke("Your squad is full."), "an important message box is spoken")
+MessagePopup:newCustom({ text = "A custom box.", other = 1 })
+check(spoke("A custom box."), "a custom message box is read from its text field")
+MessagePopup:newCustom({ nothing = true })
+check(true, "a custom box with no text does not fail")
 
 -- Screen names: said when a screen opens, whether it was already loaded or is loaded later
 titleScreen:new()

@@ -28,6 +28,9 @@ the part that decides what to say has offline tests. Nobody has played Kindergar
 All four are changeable in `BepInEx\config\sightlesscoders.kindergartenaccess.cfg`, along with how
 long a line has to stop changing before it is read.
 
+There is also an "ignore text containing" setting, semicolon separated, so a noisy label can be
+quieted without touching code.
+
 ## Install
 
 1. Install **BepInEx 5.4.x** (the 64-bit build) into the game folder, next to the game's `.exe`. See
