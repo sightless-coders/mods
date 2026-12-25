@@ -9,10 +9,11 @@ download. This file is the map of those branches.
 | branch | the game | state |
 | --- | --- | --- |
 | `coromon-access` | Coromon | v0.1, offline tests pass, never run against the game |
+| `kindergarten-access` | Kindergarten 2 and 3 | build started, builds and its tests pass, never run against the game |
+| `bloomtown-access` | Bloomtown: A Different Story | build started, builds and its tests pass, never run against the game |
 
-Not here yet, in the order we will get to them: `kindergarten-access` (1, 2 and 3),
-`bloomtown-access`. Crash 4 is an experiment before it is a mod, and the N. Sane Trilogy and Spyro
-are written off, with reasons, in [docs/feasibility.md](docs/feasibility.md).
+Crash 4 is an experiment before it is a mod, and the N. Sane Trilogy and Spyro are written off, with
+reasons, in [docs/feasibility.md](docs/feasibility.md).
 
 ## Rules for every branch
 
