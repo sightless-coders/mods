@@ -7,8 +7,9 @@
 # same shape as our other mods, and it avoids depending on how a particular RGSS build exposes
 # Windows calls.
 #
-# Put this script at the top of the game's script list, or install it with the patcher described in
-# README.md. It only reads; it never changes the game's data.
+# Put this script at the BOTTOM of the game's script list, below everything else, or install it with
+# the patcher described in README.md. It has to load after the classes it aliases, and it only reads;
+# it never changes the game's data.
 
 module RGSSAccess
   FILE_NAME = 'rgss_access_speech.txt'
