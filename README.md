@@ -6,8 +6,9 @@ Screen reader access for **Unity remasters of old RPG Maker games**. Version 0.1
 
 This is the same reader as Kindergarten Access and Bloomtown Access: it speaks the text the game puts
 on screen. Status: **never run against any of the games below, and never run inside a game at all.**
-The build and the offline tests run on Windows CI (`.github/workflows/build.yml`); they have not been
-run on the machine that published this release, which has no .NET SDK.
+The build and the offline tests run on Windows CI (`.github/workflows/build.yml`), and the first run
+on this branch passed both: the plugin compiled and the offline tests went green. Nothing has been
+run against a game.
 
 ## Why this exists
 
