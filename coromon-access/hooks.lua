@@ -1,0 +1,129 @@
+-- Where the words come from: the game's own dialog objects and its notification toasts.
+--
+-- Every hook here reads what the game was about to show and speaks it, then lets the game carry on
+-- untouched. Nothing is replaced, so a failure in here cannot change what the game draws.
+
+local textutil = require("text")
+
+local hooks_mod = {}
+
+local function sayPages(speech, value)
+  local pages = textutil.pages(value)
+  for i = 1, #pages do
+    speech.say(pages[i], true)
+  end
+end
+
+local function speakerName(speaker)
+  if type(speaker) == "table" then
+    local ok, name = pcall(function() return speaker:getRogueDialogSpeakerName() end)
+    if ok and name ~= nil then
+      return textutil.clean(name)
+    end
+    return ""
+  end
+  return textutil.clean(speaker)
+end
+
+local function sayAnswers(speech, answers)
+  if type(answers) ~= "table" then
+    return
+  end
+  local labels = {}
+  for i = 1, #answers do
+    local label = textutil.answerLabel(answers[i])
+    if label ~= "" then
+      labels[#labels + 1] = i .. ". " .. label
+    end
+  end
+  if #labels > 0 then
+    speech.say("Choices. " .. table.concat(labels, ". ") .. ".", true)
+  end
+end
+
+local function wrapText(speech, module, name, withSpeaker)
+  if type(module) ~= "table" or type(module[name]) ~= "function" then
+    return false
+  end
+  detour(module, name, function(original, self, first, second, third, ...)
+    local ok, err = pcall(function()
+      if withSpeaker then
+        local who = speakerName(first)
+        local pages = textutil.pages(third)
+        for i = 1, #pages do
+          speech.say(who ~= "" and (who .. ". " .. pages[i]) or pages[i], true)
+        end
+      else
+        sayPages(speech, first)
+      end
+    end)
+    if not ok then
+      log.error("could not speak a line: " .. tostring(err))
+    end
+    return original(self, first, second, third, ...)
+  end)
+  return true
+end
+
+local function wrapAnswers(speech, module, name)
+  if type(module) ~= "table" or type(module[name]) ~= "function" then
+    return false
+  end
+  detour(module, name, function(original, self, answers, ...)
+    local ok, err = pcall(sayAnswers, speech, answers)
+    if not ok then
+      log.error("could not speak the choices: " .. tostring(err))
+    end
+    return original(self, answers, ...)
+  end)
+  return true
+end
+
+function hooks_mod.install(speech)
+  -- Ordinary conversations, the ones that open a dialog box over the world.
+  hooks.add("classes.interface.dialog.dialog", function(module)
+    wrapText(speech, module, "addText", false)
+    wrapAnswers(speech, module, "addQuestion")
+    wrapAnswers(speech, module, "addQuestionAndShowGold")
+    wrapAnswers(speech, module, "addQuestionAndOptionallyShowTrainerHubRecoveriesLeft")
+  end)
+
+  -- Battle text: what happened this turn.
+  hooks.add("classes.interface.dialog.battleDialog", function(module)
+    wrapText(speech, module, "addText", false)
+    wrapAnswers(speech, module, "addQuestion")
+  end)
+
+  -- The corner dialog used inside some battle flows.
+  hooks.add("classes.interface.dialog.BattleCornerDialog", function(module)
+    wrapText(speech, module, "addText", false)
+    wrapAnswers(speech, module, "addQuestion")
+  end)
+
+  -- Rogue mode dialogs carry the speaker with every line.
+  hooks.add("classes.interface.dialog.RogueDialog", function(module)
+    wrapText(speech, module, "addText", true)
+    wrapAnswers(speech, module, "setAnswersForLastText")
+  end)
+
+  -- The short popups: item picked up, level up, "you need a Coromon that can swim".
+  hooks.add("classes.interface.overlays.MessageToast", function(module)
+    if type(module) ~= "table" or type(module.showAndHide) ~= "function" then
+      return
+    end
+    detour(module, "showAndHide", function(original, self, value, options, ...)
+      local ok, err = pcall(function()
+        local line = textutil.clean(value)
+        if line ~= "" then
+          speech.say(line, false)
+        end
+      end)
+      if not ok then
+        log.error("could not speak a toast: " .. tostring(err))
+      end
+      return original(self, value, options, ...)
+    end)
+  end)
+end
+
+return hooks_mod

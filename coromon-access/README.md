@@ -16,6 +16,8 @@ something that works.
 - Reads the choices, numbered, so "2" is an answer you can give
 - Reads the game's short popups: item picked up, level up, and so on
 - Says who is speaking in the dialogs that carry a speaker
+- Says the name of each screen as it opens: title screen, save slots, world map, items, logbook,
+  squad, monster storage, settings, the online screens and the rest
 
 ## Keys
 
@@ -25,6 +27,7 @@ something that works.
 | F2 | read the squad: name, level, health, fainted |
 | F3 | where you are |
 | F4 | how much gold |
+| F6 | which screen you are on |
 | F5 | mute or unmute |
 
 Every key can be changed in the game: **Mods** on the title screen, then Coromon Access, then
@@ -44,7 +47,8 @@ The companion needs **PowerShell 7** (https://aka.ms/powershell). It speaks thro
 
 ## What is not done
 
-- **Menus are not spoken.** The title screen, the pause menu, the bag and the settings are silent.
+- **Menus are named, not read.** You hear "Items" when the bag opens, but nothing tells you what is
+  in it or what is selected. The pause menu is not covered at all.
 - **The world is not described.** Nothing tells you where you can walk, what is in front of you, or
   where a trainer is standing.
 - **Battles are read, not driven.** You hear what happened and what the options are, but choosing a
@@ -63,6 +67,12 @@ The companion needs **PowerShell 7** (https://aka.ms/powershell). It speaks thro
 - `tests/run.lua`: offline tests. `lua5.1 tests/run.lua /path/to/chalchiu .`
 
 The game's Lua cannot call a screen reader directly, which is why there are two pieces.
+
+## Helping
+
+It has never been run against the game, so the most useful thing anyone can do is try it: see
+[TESTING.md](TESTING.md) for the steps and what to send back. If you want to change the code, build
+instructions, the known gaps and what we need most are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
