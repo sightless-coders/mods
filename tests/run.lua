@@ -94,6 +94,12 @@ package.loaded["classes.interface.dialog.BattleCornerDialog"] = corner
 package.loaded["classes.interface.dialog.RogueDialog"] = rogue
 package.loaded["classes.interface.overlays.MessageToast"] = MessageToast
 
+-- Screens: one already loaded when the mod starts, one the game requires later
+local titleScreen = { new = function() return "title" end }
+local itemScreen = { new = function() return "items" end }
+package.loaded["classes.interface.screens.titleScreen"] = titleScreen
+package.preload["classes.interface.screens.itemScreen"] = function() return itemScreen end
+
 ---------------------------------------------------------------------------------------------------
 -- Load the runtime and the mod the way chalchiu does
 ---------------------------------------------------------------------------------------------------
@@ -168,6 +174,10 @@ check(records()[#records()].interrupt == 1, "a dialog line interrupts what is be
 dialog:addText({ "Page one.", "Page two." })
 check(spoke("Page one.") and spoke("Page two."), "every page of a multi-page dialog is spoken")
 
+-- Pages that are small tables holding the text, not plain strings
+dialog:addText({ { text = "A page in a table." }, "A plain page." })
+check(spoke("A page in a table.") and spoke("A plain page."), "table pages are read from their text field")
+
 -- Choices, numbered
 dialog:addQuestion({ "Yes", "No" }, function() end)
 check(spoke("Choices. 1. Yes. 2. No."), "choices are numbered and spoken")
@@ -192,7 +202,18 @@ local list = records()
 check(#list > before and list[#list].text == "Picked up 3 Potent Spice." and list[#list].interrupt == 0,
   "toast spoken without interrupting")
 
+-- Screen names: said when a screen opens, whether it was already loaded or is loaded later
+titleScreen:new()
+check(lastText() == "Title screen", "a screen already loaded when the mod starts is announced when it opens, got: " .. lastText())
+local items = require("classes.interface.screens.itemScreen")
+items:new()
+check(lastText() == "Items", "a screen loaded later is announced when it opens, got: " .. lastText())
+check(itemScreen.new ~= nil, "the screen's own new still runs")
+
 -- Hotkeys
+press("f6")
+check(lastText() == "You are on the Items screen.", "F6 says which screen you are on, got: " .. lastText())
+
 press("f2")
 check(spoke("Swurmy, level 7, 21 of 30 health"), "F2 reads the squad, got: " .. lastText())
 check(spoke("Toruga, level 5, fainted"), "a fainted Coromon is called fainted")

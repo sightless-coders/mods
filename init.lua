@@ -6,6 +6,7 @@
 local speech = require("speech")
 local hooks_mod = require("hooks")
 local status = require("status")
+local screens = require("screens")
 
 local config = settings.define({
   { key = "speak", label = "Speak the game", type = "boolean", default = true,
@@ -14,6 +15,7 @@ local config = settings.define({
   { key = "squad", label = "Key: read the squad", type = "key", default = "f2" },
   { key = "place", label = "Key: where am I", type = "key", default = "f3" },
   { key = "gold", label = "Key: how much gold", type = "key", default = "f4" },
+  { key = "where", label = "Key: which screen am I on", type = "key", default = "f6" },
   { key = "mute", label = "Key: mute or unmute", type = "key", default = "f5" },
 })
 
@@ -33,6 +35,7 @@ config:onChange(function(key)
 end)
 
 hooks_mod.install(speech)
+screens.install(speech)
 
 local function report(fn)
   local ok, line = pcall(fn)
@@ -43,6 +46,10 @@ hotkeys.add(function() return config.repeatKey end, function() speech.repeatLast
 hotkeys.add(function() return config.squad end, function() report(status.squad) end, "Read the squad")
 hotkeys.add(function() return config.place end, function() report(status.place) end, "Where am I")
 hotkeys.add(function() return config.gold end, function() report(status.gold) end, "How much gold")
+hotkeys.add(function() return config.where end, function()
+  local name = screens.current()
+  speech.say(name ~= "" and ("You are on the " .. name .. " screen.") or "No screen has been opened yet.", true)
+end, "Which screen am I on")
 hotkeys.add(function() return config.mute end, function()
   if config.speak then
     speech.say("Speech off.", true) -- said before the mute takes effect
@@ -54,7 +61,7 @@ end, "Mute or unmute")
 
 return {
   name = "Coromon Access",
-  description = "Speaks the game's dialog, battle text, choices and popups, with keys for squad, place and gold.",
+  description = "Speaks the game's dialog, battle text, choices, popups and screen names, with keys for squad, place and gold.",
   author = "Sightless Coders",
   version = "v0.1",
 }
