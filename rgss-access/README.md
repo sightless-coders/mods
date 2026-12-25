@@ -4,8 +4,10 @@
 
 Screen reader access for **RPG Maker XP, VX and VX Ace** games. Version 0.1, MIT licensed.
 
-Status: **written, never run inside a game.** The script passes a Ruby syntax check and its text
-handling has offline tests. Nobody has played an RGSS game with it.
+Status: **written, never run inside a game.** Nobody has played an RGSS game with it. The script
+passes a Ruby syntax check and its text handling has offline tests; neither was run by the machine
+that prepared this release, which had no Ruby. The patcher's own tests did run, and eight of the
+nine passed - see Tests.
 
 This is for the "RPG Maker classics" half of the forum's list. RPG Maker MV and MZ are already
 covered by [The Questers' Whitestick](https://github.com/dengopaiv/QuestersWhitestick), which is
@@ -30,21 +32,39 @@ itself.
 
 ## Install
 
-1. Put `rgss_access.rb` at the **top** of the game's script list, above everything else. This works
-   when you have the game's project open in RPG Maker, or when the game ships its scripts unpacked in
-   `Data\Scripts.rvdata2`.
+1. Add the script to the game's script list. Either put `rgss_access.rb` at the **bottom** of the list
+   in RPG Maker, or run the patcher, which does it for you:
+
+       Patch-Game.cmd "C:\Games\SomeGame"
+
+   The patcher reads the game's script archive, adds our script to the end of the list, and writes a
+   new `Data\Scripts.rvdata2` into the game folder. It never writes to the archive.
 2. Put `companion\` in the game folder and run `Start-RGSSAccess.cmd`. It needs PowerShell 7. For NVDA
    or JAWS, put `Tolk.dll` next to the companion.
 3. Start the game.
 
-**Packed games are not covered yet.** Most shipped VX Ace games keep their scripts inside an encrypted
-`Game.rgss3a`. Adding a script to one of those needs an unpacker and a repacker, and a patcher that
-does it on the player's own copy is not written. That is the next piece of work, and it is why this is
-v0.1.
+## The patcher, and the one thing it assumes
+
+Most shipped VX Ace games keep their scripts inside an encrypted `Game.rgss3a`. `tools/rgss_patcher.py`
+reads that archive and writes the patched script list as a loose `Data\Scripts.rvdata2` in the game
+folder, which leaves the archive exactly as it shipped.
+
+**That assumes RGSS loads a loose file in preference to the archive, and nobody has confirmed that on a
+real game.** If the game still loads its own scripts from the archive, nothing breaks: the mod simply
+never runs, and `rgss_access_speech.txt` never appears. TESTING.md makes that the third check, because
+it is the one that decides whether this route works at all.
+
+What the patcher does do is refuse rather than guess: it stops on an archive it cannot parse, on a
+script list that is not the shape it expects, and on anything that would change an existing script, and
+it checks what it wrote by reading it back.
+
+The archive reader and the script-list writing are tested against Ruby itself: `python3
+tools/test_patcher.py` builds an archive, patches a pretend game, and has Ruby load the result to
+confirm the entry, its encoding and the untouched scripts.
 
 ## What is not done
 
-- **No patcher for packed games**, as above. This is the biggest gap.
+- **The loose-file assumption**, as above: unconfirmed until someone runs it on a packed game.
 - **No hotkeys.** RGSS does not give a script the function keys, so "say that again" and "where am I"
   are not there yet. A companion-side key that re-reads the last line is the likely answer.
 - **No speaker names.** VX Ace message windows have a face, not a name, so the face image is not
@@ -58,9 +78,11 @@ v0.1.
 Checks the escape-code handling, the speech file format, numbered choices, and that the file never
 grows past 40 lines. It runs without RPG Maker because the part it tests does not touch the engine.
 
-**These tests have not been run here.** They need Ruby, and the machine that prepared this release
-did not have it, so what is above is what the tests are written to check, not a result. If you have
-Ruby, run them and tell us what happened.
+**These Ruby tests have not been run here.** They need Ruby, and the machine that prepared this
+release did not have it, so the paragraph above is what the tests are written to check, not a result.
+The patcher's tests need only Python and were run: `python3 tools/test_patcher.py` passes eight of its
+nine checks, and the ninth - Ruby reading back the script list the patcher wrote - is skipped for the
+same reason. If you have Ruby, run both and tell us what happened.
 
 ## Licence
 

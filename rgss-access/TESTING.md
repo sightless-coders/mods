@@ -11,10 +11,13 @@ unpacked, and a screen reader, you can find out whether it works.
 
 ## The check, in order
 
-1. Put `rgss_access.rb` at the top of the script list, above `▼ Material` and everything else.
+1. Add the script to the bottom of the script list, below everything else: either by hand in RPG
+   Maker, or by running `Patch-Game.cmd "the game folder"`.
 2. Start the game, then run `Start-RGSSAccess.cmd` from the game folder.
 3. Does `rgss_access_speech.txt` appear in the game folder as soon as the game starts? If not, the
-   script is not running at all.
+   script is not running at all. **On a packed game this is the check that matters**: if the patch was
+   applied and the file still does not appear, the game is loading its scripts from the archive and
+   this route does not work on that game. Say so and stop there.
 4. Talk to someone. Each page of the message window should be spoken once, with names and numbers
    filled in rather than `\N[1]` and `\V[3]`.
 5. Find a choice. It should be read numbered.
