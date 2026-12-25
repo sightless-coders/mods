@@ -15,6 +15,7 @@ something that works.
 - Reads battle text as it is written
 - Reads the choices, numbered, so "2" is an answer you can give
 - Reads the game's short popups: item picked up, level up, and so on
+- Reads the bigger message boxes that stop the game until you close them
 - Says who is speaking in the dialogs that carry a speaker
 - Says the name of each screen as it opens: title screen, save slots, world map, items, logbook,
   squad, monster storage, settings, the online screens and the rest
