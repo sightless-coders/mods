@@ -8,6 +8,11 @@ here is our own code. No game content is included, and no game files are redistr
 These are test builds. If something does not work, the most useful thing you can tell us is what you
 did, what you heard and what you expected instead.
 
+**Something broken?** [Open an issue](https://github.com/sightless-coders/mods/issues) - one per
+problem, with the mod, your copy and version of the game, and the log attached to the issue (a .log
+or .zip up to 25 MB goes through). No GitHub account? Post it in the
+[forum thread](https://forum.audiogames.net/topic/61424/mods-by-us/) and it gets filed here for you.
+
 | mod | the game | state | download |
 | --- | --- | --- | --- |
 | [Oolite speech companion](oolite-speech/) | Oolite, the open source Elite | first working build, 24 December 2026: status, market, scanner and the galaxy chart, all by ear | [oolite-speech.zip](https://github.com/sightless-coders/mods/releases/download/oolite-speech-v1.0/oolite-speech.zip) |

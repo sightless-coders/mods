@@ -1,0 +1,70 @@
+name: Something is broken
+description: A mod did not do what it should, or the game broke with it loaded.
+title: "[mod] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying it. These are test builds, so "it did not start" is a useful report.
+
+        One report per problem, please. If you have no GitHub account, post the same thing in the
+        forum thread instead and it will be filed here for you.
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Which mod?
+      options:
+        - Coromon Access
+        - Umineko Access
+        - Oolite Speech Companion
+        - HCR Access
+        - Coffin Access
+        - RGSS Access
+        - Kindergarten Access
+        - Bloomtown Access
+        - Unity Remaster Access
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Which copy of the game, and which version?
+      description: Where you bought it (Steam, GOG, itch, the developer's site) and the version number if the game shows one. The engine build matters, so this is not optional.
+      placeholder: Coromon 1.5.4 from GOG
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do?
+      description: The keys you pressed and what you were doing in the game when it went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you heard, or the error text if the game showed or logged one. Paste it as it is.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: textarea
+    id: log
+    attributes:
+      label: Your log file
+      description: |
+        After you submit this, drag the log into a comment on the issue, or click Attach files.
+        A .log or .zip file up to 25 MB goes through. If it is bigger, zip it, or say so and a place
+        to send it will be arranged.
+      placeholder: Attach it in a comment after submitting.
+  - type: checkboxes
+    id: readme
+    attributes:
+      label: Before you send
+      options:
+        - label: I read the mod's page and it says this is a test build that has not been played yet.
+          required: false

@@ -46,6 +46,13 @@ Settings.
 The companion needs **PowerShell 7** (https://aka.ms/powershell). It speaks through NVDA or JAWS when
 `Tolk.dll` sits next to it in the companion folder, and through the Windows voice when it does not.
 
+## Something broken?
+
+[Open an issue](https://github.com/sightless-coders/mods/issues/new?template=bug.yml) with the mod
+named as Coromon Access, your copy of the game and its version, what you did, what you heard, and the
+log attached to the issue. If you have no GitHub account, post the same in the
+[forum thread](https://forum.audiogames.net/topic/61424/mods-by-us/) instead.
+
 ## What is not done
 
 - **Menus are named, not read.** You hear "Items" when the bag opens, but nothing tells you what is
