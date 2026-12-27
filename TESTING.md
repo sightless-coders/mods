@@ -10,6 +10,9 @@ are the person who can find out whether it works. Here is exactly what to do and
 - NVDA or JAWS, and PowerShell 7 for the companion
 - `Tolk.dll` next to the companion if you want it to talk to NVDA or JAWS
 
+On Coromon 1.4.x, delete `mods\mod_info` before starting: the loader's own Mod Info cannot run on
+1.4.x and crashes the game on the title screen. The mod itself runs. See INSTALL.md.
+
 ## The check, in order
 
 1. Start the companion, then the game. The companion window should say which speech it is using, and

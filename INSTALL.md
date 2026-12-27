@@ -37,23 +37,34 @@ Unzip this file so that the game ends up with this:
 The folder name matters: it must be exactly `coromon_access`, lower case, with the underscore. The
 mod writes its speech file inside that folder, and it looks for its own folder by that name.
 
+## One thing first: your game version
+
+Read the version at the bottom of the title screen, or in the window title.
+
+- **Coromon 1.5.4:** keep every mod you have. The title bar should say **7 mod(s) loaded**, and the
+  **Mods** button on the title screen opens the settings.
+- **Coromon 1.4.x:** delete the folder `mods\mod_info`. The loader's own Mod Info does not run on
+  1.4.x: it needs a module 1.4.x does not have (this build supplies a stand-in for that one) and it
+  also uses a screen style that only exists in 1.5.x, which crashes the game on the title screen.
+  That is the loader's mod, not this one. Without it the title bar says **6 mod(s) loaded**, which is
+  expected, and there is no Mods button, so the keys below cannot be rebound. Coromon Access itself
+  runs either way.
+
 ## Steps
 
-1. **If you deleted `mods\mod_info` earlier to stop the crash, put it back.** This build supplies the
-   missing piece that made it crash, so the Mods menu works again and the mod count goes back to 7.
-2. Copy the `coromon_access` folder into `Coromon\mods\`.
-3. Start the companion: double-click `mods\coromon_access\companion\Start-CoromonAccess.cmd`. A
+1. Copy the `coromon_access` folder into `Coromon\mods\`.
+2. Start the companion: double-click `mods\coromon_access\companion\Start-CoromonAccess.cmd`. A
    window opens and stays open; leave it open while you play. It says which voice it is using and
    which file it is reading.
-4. Start the game. The title bar should say **7 mod(s) loaded** (6 if you left `mod_info` out; that
-   is expected and the mod still runs).
-5. What you should hear, in this order:
+3. Start the game. The title bar should say **7 mod(s) loaded** on 1.5.4, or **6** on 1.4.x where
+   `mod_info` is removed, which is expected.
+4. What you should hear, in this order:
    - "Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on."
    - the name of each screen as it opens
    - dialog text, battle text, and the choices numbered
-6. Keys: **F1** say the last line again, **F2** the squad, **F3** where you are, **F4** gold,
-   **F6** which screen, **F5** mute. They can be changed in the game: **Mods** on the title screen,
-   then Coromon Access.
+5. Keys: **F1** say the last line again, **F2** the squad, **F3** where you are, **F4** gold,
+   **F6** which screen, **F5** mute. On 1.5.4 they can be changed in the game: **Mods** on the title
+   screen, then Coromon Access.
 
 To undo it: delete `mods\coromon_access` and stop the companion window. Nothing else was touched.
 
