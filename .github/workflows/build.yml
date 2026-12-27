@@ -73,6 +73,13 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      - name: test the tail reader
+        shell: pwsh
+        run: |
+          # The reading pass has its own test: 0.2 shipped it broken and nothing ran it.
+          dotnet run --project mod/reader/tests/TailTest/TailTest.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: build the reader
         shell: pwsh
         run: |

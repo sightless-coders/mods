@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AssemblyName>TailTest</AssemblyName>
+    <RootNamespace>UminekoReader</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The reader's own file, not a copy of it: the test is worthless if it drifts. -->
+    <Compile Include="../../Tail.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

@@ -11,4 +11,8 @@
   <ItemGroup>
     <Reference Include="System.Speech" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The test project has its own entry point and compiles Tail.cs itself. -->
+    <Compile Remove="tests/**" />
+  </ItemGroup>
 </Project>

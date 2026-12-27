@@ -276,35 +276,11 @@ namespace UminekoReader
                                 if (!pages)
                                     Speech.Speak("The log has no pages in it yet.", true);
                             }
-                            fs.Seek(pos, SeekOrigin.Begin);
-                            long end = fs.Length;
-                            if (end > pos)
+                            pos = Tail.ReadPass(fs, pos, delegate(string line)
                             {
-                                // Read the bytes ourselves. A StreamReader disposed over this
-                                // FileStream closes it, and the old code then asked the closed
-                                // stream for its Position once a second, for ever.
-                                var buf = new byte[end - pos];
-                                int read = 0;
-                                while (read < buf.Length)
-                                {
-                                    int n = fs.Read(buf, read, buf.Length - read);
-                                    if (n <= 0) break;
-                                    read += n;
-                                }
-                                int start = 0;
-                                for (int i = 0; i < read; i++)
-                                {
-                                    if (buf[i] != (byte)'\n') continue;
-                                    int len = i - start;
-                                    if (len > 0 && buf[start + len - 1] == (byte)'\r') len--;
-                                    string line = Encoding.UTF8.GetString(buf, start, len);
-                                    start = i + 1;
-                                    if (line.Length == 0) continue;
-                                    Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
-                                    Handle(line);
-                                }
-                                pos += start;   // only whole lines are consumed
-                            }
+                                Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
+                                Handle(line);
+                            });
                         }
                     }
                     if ((DateTime.UtcNow - lastBeat).TotalSeconds > 60)
