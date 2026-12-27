@@ -2,14 +2,19 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Umineko When They Cry** on Windows. Version 0.1, MIT licensed.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.2, MIT licensed.
 
 Status: **both halves compile for Windows and neither has been run against the game.** The engine
-patch and the reader are built on Windows CI (`.github/workflows/build.yml`), and the run that made
-the 0.1 zip was green. Nothing has been heard in play: not one page of Umineko has been spoken by
-this yet, by us or by anyone else.
+patch and the reader are built on Windows CI (`.github/workflows/build.yml`). Nothing has been heard in
+play: not one page of Umineko has been spoken by this yet, by us or by anyone else.
 
-Download: [umineko-access-v0.1.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.1/umineko-access-v0.1.zip)
+Download: [umineko-access-v0.2.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.2/umineko-access-v0.2.zip)
+
+**0.2 is the first build that can tell you why it failed.** 0.1 wrote nothing at all: its page hook
+sat in a function the engine only calls when the player leaves the right-click menu, so ordinary
+reading never reached it, and the log only opened when the first event arrived. 0.2 hooks the page
+path, opens the log at startup with the paths it tried, and the reader keeps a log of its own. If
+nothing works, the two logs say where it stopped.
 
 ## Why this exists
 
@@ -39,8 +44,11 @@ Two pieces, both in the zip:
 
 ## What is not done
 
-- **Nothing here has been run against the game.** The bridge's hook points, the shape of the lines it
+- **Nothing here has been run against the game.** The bridge's hook point, the shape of the lines it
   writes and the reader's speech are all unverified.
+- **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
+  from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
+  work, send both.
 - **NVDA speech needs a file next to the reader.** It looks for `nvdaControllerClient.dll`, which
   NVDA does not ship under that name any more. Copy `nvdaControllerClient64.dll` from NVDA's program
   folder and rename the copy, or the reader falls back to the Windows voice. `INSTALL.md` has the
@@ -60,8 +68,8 @@ under the same name, put `UminekoReader.exe` next to it, start both.
     dotnet build reader/UminekoReader.csproj -c Release
 
 The engine needs MSYS2's 32-bit mingw, `./configure` and `make` in a clone of the fork at `ba457e42`
-with the three patches applied in order; `.github/workflows/build.yml` does exactly that on a Windows
-runner.
+with the four patches applied in order; `.github/workflows/build.yml` does exactly that on a Windows
+runner and puts the zip in a release.
 
 ## Licence
 

@@ -1,0 +1,212 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index f6bb0f4..093d5e8 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -7,6 +7,10 @@
+ #include <map>
+ #include <string>
+ 
++#ifdef _WIN32
++#include <windows.h>
++#endif
++
+ namespace A11yBridge {
+ 
+ namespace {
+@@ -62,16 +66,77 @@ void writeLine(const std::string& s) {
+     fflush(g_log);
+ }
+ 
++// The folder the running exe sits in, with a trailing separator. The game's
++// working directory is usually the same folder, but not when the game is
++// started from a shortcut, Steam, or a shell in another directory, so the log
++// has to be placed by the exe, not by the working directory.
++std::string exeDir() {
++#ifdef _WIN32
++    char buf[MAX_PATH];
++    DWORD n = GetModuleFileNameA(NULL, buf, MAX_PATH);
++    if (n == 0 || n >= MAX_PATH) return std::string();
++    std::string path(buf, n);
++    size_t slash = path.find_last_of("\\/");
++    if (slash == std::string::npos) return std::string();
++    return path.substr(0, slash + 1);
++#else
++    return std::string();
++#endif
++}
++
++std::string cwd() {
++    char buf[1024];
++    buf[0] = 0;
++#ifdef _WIN32
++    if (!GetCurrentDirectoryA(sizeof buf, buf)) buf[0] = 0;
++#endif
++    return std::string(buf);
++}
++
+ } // namespace
+ 
+ void init() {
+     if (g_inited) return;
+     g_inited = true;
++
++    // Try every place the log could go and remember what happened to each, so
++    // that a log that is empty, or missing, still says why.
++    std::string tried;
+     const char* path = getenv("UMINEKO_A11Y_LOG");
+-    if (!path || !*path) path = "umineko-a11y.jsonl";
+-    g_log = fopen(path, "a");
+-    if (!g_log) g_log = fopen("umineko-a11y.jsonl", "a");
+-    if (g_log) writeLine("{\"t\":\"hello\",\"bridge\":1}");
++    if (path && *path) {
++        g_log = fopen(path, "a");
++        tried += std::string(path) + "=" + (g_log ? "ok" : "fail");
++    }
++    std::string dir = exeDir();
++    if (!g_log && !dir.empty()) {
++        std::string p = dir + "umineko-a11y.jsonl";
++        g_log = fopen(p.c_str(), "a");
++        tried += " | " + p + "=" + (g_log ? "ok" : "fail");
++    }
++    if (!g_log) {
++        g_log = fopen("umineko-a11y.jsonl", "a");
++        tried += std::string(" | umineko-a11y.jsonl (working directory)=") + (g_log ? "ok" : "fail");
++    }
++    if (!g_log) {
++        const char* tmp = getenv("TEMP");
++        if (!tmp || !*tmp) tmp = getenv("TMP");
++        if (tmp && *tmp) {
++            std::string p = std::string(tmp) + "\\umineko-a11y.jsonl";
++            g_log = fopen(p.c_str(), "a");
++            tried += " | " + p + "=" + (g_log ? "ok" : "fail");
++        }
++    }
++    if (!g_log) return;
++
++    writeLine("{\"t\":\"start\",\"bridge\":2,\"exe_dir\":\"" + escape(dir)
++              + "\",\"cwd\":\"" + escape(cwd())
++              + "\",\"tried\":\"" + escape(tried) + "\"}");
++    writeLine("{\"t\":\"hello\",\"bridge\":1}");
++}
++
++void note(const std::string& what) {
++    init();
++    writeLine("{\"t\":\"diag\",\"what\":\"" + escape(what) + "\"}");
+ }
+ 
+ std::string speakerForVoice(const std::string& path) {
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 651a22c..c955f3e 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -41,6 +41,10 @@ void emitMusic(const std::string& file);
+ // Map a voice file path to an English character name; empty when unknown.
+ std::string speakerForVoice(const std::string& path);
+ 
++// A diagnostic record: says what the engine was doing when nothing else was
++// emitted. Opens the log if it is not open yet.
++void note(const std::string& what);
++
+ }
+ 
+ #endif
+diff --git a/src/Ponscripter.cpp b/src/Ponscripter.cpp
+index 9343cdd..415e8fb 100644
+--- a/src/Ponscripter.cpp
++++ b/src/Ponscripter.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ #include <sys/stat.h>
+ #include "version.h"
+ 
+@@ -401,6 +402,11 @@ int main(int argc, char** argv)
+     parseOptionFile(CFG_FILE, ons, preferred_script, hasArchivePath);
+     parseOptions(argc, argv, ons, preferred_script, hasArchivePath);
+ 
++    /* Access mod: open the log here, at startup, whatever happens next. If the
++       game never reaches a page of text the file still exists and says why. */
++    A11yBridge::init();
++    A11yBridge::note("main: options parsed");
++
+     // ----------------------------------------
+     // Run Ponscripter
+ 
+diff --git a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+index 6afcbfa..bf25efe 100644
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ #include "PonscripterMessage.h"
+ #include "resources.h"
+ #include <ctype.h>
+@@ -2057,6 +2058,18 @@ void PonscripterLabel::shadowTextDisplay(SDL_Surface* surface, SDL_Rect &clip)
+ void PonscripterLabel::newPage(bool next_flag)
+ {
+     int j;
++
++    /* Access mod: the page that just finished is still in the text buffer.
++       This is the reading path; restoreTextBuffer is not (it only runs when
++       the player leaves the system menu or opens the history), which is why
++       the first build wrote nothing while the game was being read normally. */
++    {
++        int a11y_lang = current_language;
++        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++        if (a11y_page.length() > 0)
++            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
++    }
+     /* ---------------------------------------- */
+     /* Set forward the text buffer */
+     for (j = 0; j < 2; j++) {
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index bf87c56..f88a8e2 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -267,7 +267,9 @@ void PonscripterLabel::restoreTextBuffer()
+     const char* buffer = current_text_buffer[current_language]->contents;
+     int buffer_count = current_text_buffer[current_language]->contents.length();
+ 
+-    /* Access mod: this page of text is now on screen. */
++    /* Access mod: kept as a diagnostic only. This function runs when the
++       player leaves the system menu or opens the history, not for each page. */
++    A11yBridge::note("restoreTextBuffer: a page was redrawn from the menu");
+     A11yBridge::emitLine(std::string(buffer, buffer_count));
+ 
+     const wchar first_ch = file_encoding->DecodeWithLigatures(buffer, f_info);
+diff --git a/src/ScriptHandler.cpp b/src/ScriptHandler.cpp
+index 621df71..e4e98d1 100644
+--- a/src/ScriptHandler.cpp
++++ b/src/ScriptHandler.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "ScriptHandler.h"
++#include "A11yBridge.h"
+ #include "PonscripterMessage.h"
+ #include "Fontinfo.h"
+ #include <ctype.h>
+@@ -900,6 +901,7 @@ int ScriptHandler::readScript(DirPaths *path, const char* prefer_name)
+     }
+     
+     if (fp == NULL) {
++        A11yBridge::note("script: none found in " + std::string((const char*)script_path));
+         PonscripterMessage(Error, "Missing Game Data",
+             "No game script found. This application must be run "
+             "from a directory containing NScripter, ONScripter, "
+@@ -907,6 +909,9 @@ int ScriptHandler::readScript(DirPaths *path, const char* prefer_name)
+         return -1;
+     }
+ 
++    A11yBridge::note("script: opened " + std::string((const char*)fname)
++                     + " in " + std::string((const char*)script_path));
++
+     if (enc == UTF8) {
+         file_encoding = new UTF8Encoding;
+         utf_encoding = file_encoding;

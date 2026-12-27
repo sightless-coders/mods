@@ -26,17 +26,26 @@ useful bug report.
 
 ## What you should see
 
-- A file `umineko-a11y.jsonl` appears in the game folder as you play. If it does not appear, the
-  engine is not writing and nothing will be spoken.
+- A file `umineko-a11y.jsonl` appears in the game folder as soon as the game starts, before any text.
+  Its first line is a `start` record naming the exe folder, the working directory and every path the
+  engine tried to open. If the file is not there at all, the engine is not the one running.
+- `UminekoReader.log`, beside `UminekoReader.exe`, always. It says when the reader started, which
+  `umineko-a11y.jsonl` it is watching, whether that file exists, and every line it reads. If the
+  reader does nothing, this file says why.
+- The reader says "Umineko reader ready" when it starts, or "Umineko reader ready. No log file yet",
+  which means it is running and waiting for the game.
 - The reader speaks each page once, says the speaker's name when it changes, and reads the choice
   menu.
 - Ctrl+Alt+R repeats the last line, Ctrl+Alt+S stops speech, Ctrl+Alt+N toggles narration-only,
   Ctrl+Alt+Q quits the reader.
+- The game's text is spoken a page at a time. If a page is silent, the reader's log shows whether the
+  line arrived.
 
 ## To undo
 
-Put the backed-up exe back, and delete `UminekoReader.exe` and `umineko-a11y.jsonl`. Nothing else is
-changed: no registry, no installer, no files outside the game folder.
+Put the backed-up exe back, and delete `UminekoReader.exe`, `UminekoReader.log` and
+`umineko-a11y.jsonl`. Nothing else is changed: no registry, no installer, no files outside the game
+folder.
 
 ## If it does not work
 

@@ -19,8 +19,8 @@ jobs:
     name: engine and reader, Windows
     runs-on: windows-latest
     env:
-      TAG: umineko-access-v0.1
-      ZIP: umineko-access-v0.1.zip
+      TAG: umineko-access-v0.2
+      ZIP: umineko-access-v0.2.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,11 +43,11 @@ jobs:
           git checkout ba457e42
           git log --oneline -1
 
-      - name: apply the three patches in order
+      - name: apply the four patches in order
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             crs=$(grep -c $'\r' "$src" || true)
@@ -94,6 +94,7 @@ jobs:
           Copy-Item $exe.FullName dist/UminekoReader.exe
           Copy-Item mod/engine/patches dist/patches -Recurse
           Copy-Item mod/INSTALL.md dist/INSTALL.md
+          Copy-Item mod/DIAGNOSTIC.md dist/DIAGNOSTIC.md
           Copy-Item mod/README.md dist/README.md
           Copy-Item mod/LICENSE dist/LICENSE
           Compress-Archive -Path dist/* -DestinationPath $env:ZIP -Force
@@ -116,7 +117,7 @@ jobs:
           Set-Content -Path release-notes.md -Value $notes -Encoding utf8
           gh release view $env:TAG 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --title "Umineko access 0.1 (test build)" --notes-file release-notes.md --prerelease
+            gh release create $env:TAG --title "Umineko access 0.2 (test build)" --notes-file release-notes.md --prerelease
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } else {
             gh release edit $env:TAG --notes-file release-notes.md

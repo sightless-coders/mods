@@ -62,6 +62,24 @@ namespace UminekoReader
     internal static class Program
     {
         static string logPath = "umineko-a11y.jsonl";
+
+        // The reader writes its own log, always, next to the exe. It is the
+        // only way to tell a reader that is waiting from a reader that never
+        // started: the game's jsonl says nothing about this process.
+        static readonly string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+        static readonly string diagPath = Path.Combine(exeDir, "UminekoReader.log");
+        static readonly object diagLock = new object();
+
+        static void Diag(string message)
+        {
+            try
+            {
+                lock (diagLock)
+                    File.AppendAllText(diagPath,
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + "\r\n");
+            }
+            catch { }
+        }
         static bool announceMusic;
         static string lastSpoken = "";
         static long lastSerial = -1;
@@ -91,6 +109,22 @@ namespace UminekoReader
                 else if (args[i] == "--announce-music") announceMusic = true;
             }
 
+            Diag("reader start");
+            Diag("exe folder: " + exeDir);
+            Diag("working directory: " + Directory.GetCurrentDirectory());
+            Diag("arguments: " + string.Join(" ", args));
+            Diag("runtime: .NET " + Environment.Version + ", " + Environment.OSVersion);
+
+            if (!logGiven)
+            {
+                // The game and this reader sit in the same folder, so the log the
+                // engine writes is next to this exe, not next to whatever folder
+                // the reader was started in. A shortcut with its own "Start in"
+                // used to point the reader at the wrong place.
+                string beside = Path.Combine(exeDir, "umineko-a11y.jsonl");
+                if (File.Exists(beside) || !File.Exists(logPath)) logPath = beside;
+            }
+
             if (!logGiven && !File.Exists(logPath))
             {
                 // The Fata Morgana bridge writes to %APPDATA%; find it without
@@ -98,11 +132,25 @@ namespace UminekoReader
                 string fata = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                     "FataA11y-current.txt");
-                if (File.Exists(fata)) logPath = fata;
+                if (File.Exists(fata)) { logPath = fata; Diag("using the Fata Morgana log: " + fata); }
             }
 
-            Speech.Init();
+            try
+            {
+                Speech.Init();
+                Diag("speech ready");
+            }
+            catch (Exception e)
+            {
+                Diag("speech failed: " + e);
+            }
+
             Console.WriteLine("Reader. Log: " + Path.GetFullPath(logPath));
+            Diag("watching: " + Path.GetFullPath(logPath) + " exists=" + File.Exists(logPath));
+            if (File.Exists(logPath))
+                Speech.Speak("Umineko reader ready.", true);
+            else
+                Speech.Speak("Umineko reader ready. No log file yet: " + Path.GetFileName(logPath) + ".", true);
 
             var tail = new Thread(TailLoop) { IsBackground = true };
             tail.Start();
@@ -137,15 +185,38 @@ namespace UminekoReader
         {
             long pos = 0;
             bool modeDecided = false;
+            bool saidMissing = false;
+            bool saidAppeared = false;
+            DateTime lastBeat = DateTime.UtcNow;
             while (true)
             {
                 try
                 {
-                    if (!File.Exists(logPath)) { Thread.Sleep(200); continue; }
+                    if (!File.Exists(logPath))
+                    {
+                        if (!saidMissing)
+                        {
+                            saidMissing = true;
+                            Diag("no log file yet at " + Path.GetFullPath(logPath));
+                        }
+                        if ((DateTime.UtcNow - lastBeat).TotalSeconds > 60)
+                        {
+                            lastBeat = DateTime.UtcNow;
+                            Diag("still waiting for the log file");
+                        }
+                        Thread.Sleep(500);
+                        continue;
+                    }
+                    if (!saidAppeared)
+                    {
+                        saidAppeared = true;
+                        Diag("log file appeared, " + new FileInfo(logPath).Length + " bytes");
+                    }
                     if (!modeDecided)
                     {
                         stateMode = PeekFirstLine(logPath) == "FATA1";
                         modeDecided = true;
+                        Diag("log format: " + (stateMode ? "state file (FATA1)" : "one JSON object per line"));
                     }
                     if (stateMode)
                     {
@@ -155,21 +226,46 @@ namespace UminekoReader
                     {
                         using (var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                         {
-                            if (pos > fs.Length) pos = 0;          // log was recreated
-                            if (pos == 0) pos = fs.Length;          // start at the end: skip history
+                            if (pos > fs.Length) { pos = 0; Diag("log got shorter, reading it again"); }
+                            if (pos == 0)
+                            {
+                                pos = fs.Length;                     // start at the end: skip history
+                                Diag("starting at the end of the log, skipping " + pos + " bytes");
+                            }
                             fs.Seek(pos, SeekOrigin.Begin);
                             using (var sr = new StreamReader(fs, Encoding.UTF8))
                             {
                                 string line;
                                 while ((line = sr.ReadLine()) != null)
+                                {
+                                    Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
                                     Handle(line);
+                                }
                             }
                             pos = fs.Position;
                         }
                     }
+                    if ((DateTime.UtcNow - lastBeat).TotalSeconds > 60)
+                    {
+                        lastBeat = DateTime.UtcNow;
+                        Diag("alive, read up to " + pos + " of " + new FileInfo(logPath).Length);
+                    }
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException e)
+                {
+                    Diag("cannot read the log: " + e.Message);
+                    Thread.Sleep(500);
+                }
+                catch (UnauthorizedAccessException e)
+                {
+                    Diag("not allowed to read the log: " + e.Message);
+                    Thread.Sleep(500);
+                }
+                catch (Exception e)
+                {
+                    Diag("unexpected error: " + e);
+                    Thread.Sleep(1000);
+                }
                 Thread.Sleep(stateMode ? 120 : 60);
             }
         }
