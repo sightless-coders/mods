@@ -39,6 +39,11 @@ function speech.lastLine()
   return last
 end
 
+-- Where the lines go, for the log: the companion reads the same file.
+function speech.filePath()
+  return "mods/" .. MOD_ID .. "/" .. FILE_NAME
+end
+
 function speech.say(value, interrupt)
   local line = oneLine(value)
   if line == "" then

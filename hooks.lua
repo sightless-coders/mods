@@ -41,8 +41,9 @@ local function sayAnswers(speech, answers)
   end
 end
 
-local function wrapText(speech, module, name, withSpeaker)
+local function wrapText(speech, module, name, withSpeaker, moduleName)
   if type(module) ~= "table" or type(module[name]) ~= "function" then
+    log.warn("nothing to hook: " .. tostring(moduleName) .. "." .. name .. " is not a function in this game version")
     return false
   end
   detour(module, name, function(original, self, first, second, third, ...)
@@ -65,8 +66,9 @@ local function wrapText(speech, module, name, withSpeaker)
   return true
 end
 
-local function wrapAnswers(speech, module, name)
+local function wrapAnswers(speech, module, name, moduleName)
   if type(module) ~= "table" or type(module[name]) ~= "function" then
+    log.warn("nothing to hook: " .. tostring(moduleName) .. "." .. name .. " is not a function in this game version")
     return false
   end
   detour(module, name, function(original, self, answers, ...)
@@ -81,29 +83,33 @@ end
 
 function hooks_mod.install(speech)
   -- Ordinary conversations, the ones that open a dialog box over the world.
-  hooks.add("classes.interface.dialog.dialog", function(module)
-    wrapText(speech, module, "addText", false)
-    wrapAnswers(speech, module, "addQuestion")
-    wrapAnswers(speech, module, "addQuestionAndShowGold")
-    wrapAnswers(speech, module, "addQuestionAndOptionallyShowTrainerHubRecoveriesLeft")
+  local DIALOG = "classes.interface.dialog.dialog"
+  hooks.add(DIALOG, function(module)
+    wrapText(speech, module, "addText", false, DIALOG)
+    wrapAnswers(speech, module, "addQuestion", DIALOG)
+    wrapAnswers(speech, module, "addQuestionAndShowGold", DIALOG)
+    wrapAnswers(speech, module, "addQuestionAndOptionallyShowTrainerHubRecoveriesLeft", DIALOG)
   end)
 
   -- Battle text: what happened this turn.
-  hooks.add("classes.interface.dialog.battleDialog", function(module)
-    wrapText(speech, module, "addText", false)
-    wrapAnswers(speech, module, "addQuestion")
+  local BATTLE = "classes.interface.dialog.battleDialog"
+  hooks.add(BATTLE, function(module)
+    wrapText(speech, module, "addText", false, BATTLE)
+    wrapAnswers(speech, module, "addQuestion", BATTLE)
   end)
 
   -- The corner dialog used inside some battle flows.
-  hooks.add("classes.interface.dialog.BattleCornerDialog", function(module)
-    wrapText(speech, module, "addText", false)
-    wrapAnswers(speech, module, "addQuestion")
+  local CORNER = "classes.interface.dialog.BattleCornerDialog"
+  hooks.add(CORNER, function(module)
+    wrapText(speech, module, "addText", false, CORNER)
+    wrapAnswers(speech, module, "addQuestion", CORNER)
   end)
 
   -- Rogue mode dialogs carry the speaker with every line.
-  hooks.add("classes.interface.dialog.RogueDialog", function(module)
-    wrapText(speech, module, "addText", true)
-    wrapAnswers(speech, module, "setAnswersForLastText")
+  local ROGUE = "classes.interface.dialog.RogueDialog"
+  hooks.add(ROGUE, function(module)
+    wrapText(speech, module, "addText", true, ROGUE)
+    wrapAnswers(speech, module, "setAnswersForLastText", ROGUE)
   end)
 
   -- The bigger message boxes: a page of text with a close button.

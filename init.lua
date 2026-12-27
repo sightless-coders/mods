@@ -7,6 +7,7 @@ local speech = require("speech")
 local hooks_mod = require("hooks")
 local status = require("status")
 local screens = require("screens")
+local compat = require("compat")
 
 local config = settings.define({
   { key = "speak", label = "Speak the game", type = "boolean", default = true,
@@ -25,6 +26,10 @@ end
 
 applyMute()
 speech.start()
+
+-- Coromon 1.4.x has no MessageToast, and chalchiu's own Mod Info crashes on the title screen without
+-- it. Register a do-nothing one before anything else loads, so the other mods keep working.
+compat.installToastFallback()
 config:onChange(function(key)
   if key == "speak" then
     applyMute()
@@ -36,6 +41,11 @@ end)
 
 hooks_mod.install(speech)
 screens.install(speech)
+
+-- Said at load on purpose: if this line is not heard, the companion is not reading speech.txt, and
+-- nothing else the mod says will be heard either.
+log.info("Coromon Access loaded; speech file is " .. speech.filePath())
+speech.say("Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on.", true)
 
 local function report(fn)
   local ok, line = pcall(fn)
