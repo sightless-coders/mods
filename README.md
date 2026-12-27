@@ -2,12 +2,12 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Coromon**. Version 0.1, MIT licensed. It does not change a single game
+Screen reader access for **Coromon**. Version 0.2, MIT licensed. It does not change a single game
 file: it is a mod for the game's own mod loader and a small companion that does the talking.
 
-Status: **build started, never run against the game.** The mod is written against Coromon v1.5.4 and
-passes offline tests. Nobody has played Coromon with it yet, so treat it as something to try, not
-something that works.
+Status: **build started, never run against the game.** The mod is written against Coromon v1.5.4,
+passes offline tests, and now also loads on 1.4.x, where the loader's own Mod Info used to crash.
+Nobody has played Coromon with it yet, so treat it as something to try, not something that works.
 
 ## What it does
 

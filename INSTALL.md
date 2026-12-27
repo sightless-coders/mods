@@ -1,63 +1,73 @@
-# Installing Coromon Access
+# Installing Coromon Access 0.2
 
-Coromon Access is a mod for Coromon's own mod loader, plus a small companion program that does the
-talking. It does not change a single game file.
-
-Unzipping this download gives you a folder called `coromon_access` and four documents. Only the folder
-goes into the game; the documents are for reading.
+A screen reader for Coromon, for Windows. Two pieces: a mod for the game's own mod loader, and a
+small companion that does the talking. Nothing of the game is changed and no game file is touched.
 
 ## What you need
 
-- **Coromon** on Windows, Steam or GOG. The mod is written against **v1.5.4**.
-- The **chalchiu** mod loader, unzipped next to `coromon.exe`:
-  https://github.com/zreezy/chalchiu-coromon/releases
-- **PowerShell 7** for the companion: https://aka.ms/powershell
-- NVDA or JAWS if you want speech through your screen reader. Put `Tolk.dll` next to the companion in
-  `companion\` and it will use NVDA or JAWS; without it the companion speaks through the Windows
-  voice.
+- Coromon on Windows, Steam or GOG. Built against 1.5.4; 1.4.x is handled too (see step 4).
+- The **chalchiu** mod loader in your Coromon folder, next to `coromon.exe`:
+  https://github.com/zreezy/chalchiu-coromon/releases (take the latest release and unzip it into the
+  game folder). When it works, the game's window title shows the loader version and a mod count.
+- **PowerShell 7**: https://aka.ms/powershell
+- NVDA or JAWS. For those, put `Tolk.dll` in the companion folder. Without it the companion falls
+  back to the Windows voice, which your screen reader may not read out.
+
+## Where each piece goes
+
+Unzip this file so that the game ends up with this:
+
+    Coromon\
+      coromon.exe
+      iphlpapi.dll            <- from the chalchiu loader
+      mods\
+        coromon_access\       <- this zip
+          init.lua
+          compat.lua
+          hooks.lua
+          screens.lua
+          speech.lua
+          status.lua
+          text.lua
+          companion\
+            Start-CoromonAccess.cmd
+            coromon-access.ps1
+            Tolk.dll          <- optional, you add this
+
+The folder name matters: it must be exactly `coromon_access`, lower case, with the underscore. The
+mod writes its speech file inside that folder, and it looks for its own folder by that name.
 
 ## Steps
 
-1. Install the loader into the Coromon folder, next to `coromon.exe`. When it works, the game window
-   title shows the loader version.
-2. Copy the folder `coromon_access` from this download into `Coromon\mods\`. Keep the name exactly
-   `coromon_access`, with the underscore: the mod finds itself by that name.
-3. Start the companion: `coromon_access\companion\Start-CoromonAccess.cmd`.
-4. Start the game. You should hear: "Coromon Access is loaded. Press F4 for your gold, F6 for the
-   screen you are on."
+1. **If you deleted `mods\mod_info` earlier to stop the crash, put it back.** This build supplies the
+   missing piece that made it crash, so the Mods menu works again and the mod count goes back to 7.
+2. Copy the `coromon_access` folder into `Coromon\mods\`.
+3. Start the companion: double-click `mods\coromon_access\companion\Start-CoromonAccess.cmd`. A
+   window opens and stays open; leave it open while you play. It says which voice it is using and
+   which file it is reading.
+4. Start the game. The title bar should say **7 mod(s) loaded** (6 if you left `mod_info` out; that
+   is expected and the mod still runs).
+5. What you should hear, in this order:
+   - "Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on."
+   - the name of each screen as it opens
+   - dialog text, battle text, and the choices numbered
+6. Keys: **F1** say the last line again, **F2** the squad, **F3** where you are, **F4** gold,
+   **F6** which screen, **F5** mute. They can be changed in the game: **Mods** on the title screen,
+   then Coromon Access.
 
-## Keys
+To undo it: delete `mods\coromon_access` and stop the companion window. Nothing else was touched.
 
-| key | what it does |
-| --- | --- |
-| F1 | say the last line again |
-| F2 | read the squad: name, level, health, fainted |
-| F3 | where you are |
-| F4 | how much gold |
-| F5 | mute or unmute |
-| F6 | which screen you are on |
+## If you hear nothing
 
-Every key can be changed in the game: **Mods** on the title screen, then Coromon Access, then
-Settings.
+The load line tells us which half to look at, so please send:
 
-## On Coromon 1.4.x
+- `mods\coromon_access\companion.log` (the companion writes it as it runs)
+- `mods\coromon_access\speech.txt` (what the mod wrote)
+- `chalchiu.log` from the game folder
 
-The loader and its own bundled mods are built for 1.5.4. On 1.4.x the loader's **Mod Info** asks for a
-module the game does not have, and the title screen then crashes with "attempt to call method 'new' (a
-nil value)" in `mods\mod_info\main_menu.lua`. Coromon Access ships a compatibility file that stands in
-for that missing module on versions older than 1.5.4, so the other mods load again. The popups that
-module would draw are not drawn, because the game on those versions has nothing to draw them with;
-Coromon Access still speaks the text.
+Heard the load line but nothing after it: the mod is writing and the companion is speaking, so it is
+a hook that does not fit your game version, and `chalchiu.log` now names each one. Heard nothing at
+all: the companion is the half to look at, and `companion.log` says why.
 
-If you still crash at the title screen on 1.4.x, move `mods\mod_info` and `mods\trainer` out of the
-mods folder and report it. That stops the crash but also takes the Mods menu away, so Coromon Access
-settings can only be changed once that is sorted.
-
-## To undo
-
-Delete `Coromon\mods\coromon_access`. Nothing else on your machine is touched.
-
-## If it does not work
-
-`TESTING.md` lists what to send back. Two files matter: `speech.txt` and `companion.log`, both in
-`mods\coromon_access\`. Do not tidy them first.
+Send them to the forum thread (https://forum.audiogames.net/topic/61402/game-ideas-mods-open-sourced-project/)
+or open an issue at https://github.com/sightless-coders/mods/issues and attach the files.
