@@ -1,0 +1,91 @@
+name: release
+
+# Packages Coromon Access and publishes it as a prerelease. No compiling: a Lua mod is files.
+#
+# The zip has to unpack into the shape the game expects, so its root holds exactly:
+#   coromon_access\      the mod folder, with companion\ inside it
+#   INSTALL.md, README.md, TESTING.md, LICENSE
+# A player unzips it, drags coromon_access into Coromon\mods\, and that is the install.
+#
+# Manual only: a push to this branch must not republish anything.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: package the mod, Windows
+    runs-on: windows-latest
+    env:
+      TAG: coromon-access-v0.2
+      ZIP: coromon-access-v0.2.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - name: assemble the download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist\coromon_access | Out-Null
+          Copy-Item mod\*.lua dist\coromon_access\
+          Copy-Item mod\companion dist\coromon_access\companion -Recurse
+          Copy-Item mod\INSTALL.md dist\INSTALL.md
+          Copy-Item mod\README.md dist\README.md
+          Copy-Item mod\TESTING.md dist\TESTING.md
+          Copy-Item mod\LICENSE dist\LICENSE
+
+          # The mod finds itself by this name, so a renamed folder is a broken download.
+          if (-not (Test-Path dist\coromon_access\init.lua)) { throw "coromon_access\init.lua is missing" }
+          if (-not (Test-Path dist\coromon_access\companion\Start-CoromonAccess.cmd)) { throw "the companion is missing" }
+
+          Compress-Archive -Path dist\* -DestinationPath $env:ZIP -Force
+          Get-ChildItem -Recurse dist -File | Select-Object FullName, Length
+          Get-FileHash $env:ZIP -Algorithm SHA256 | Select-Object Hash
+
+      - name: publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # gh looks for a git repository to work out which repo it is talking to, and this
+          # checkout is one directory down, so name the repository instead.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $notes = @'
+# Coromon Access, second test build
+
+A screen reader mod for **Coromon**: dialog, battle text, choices, popups, the speaker's name and the
+name of each screen, through NVDA, JAWS or the Windows voice.
+
+**Nobody has played Coromon with this yet.** The mod is written against Coromon v1.5.4 and passes its
+offline tests; it has not been run against the game. Treat it as something to try, not something that
+works, and please say what happened.
+
+## What is in the zip
+
+- `coromon_access\` - the mod, with its companion inside it. That folder goes into `Coromon\mods\`,
+  with the underscore in the name.
+- `INSTALL.md` - how to install it, and what to do on Coromon 1.4.x.
+- `TESTING.md` - what to try, in order, and which two log files to send back.
+- `README.md`, `LICENSE` - MIT.
+
+It changes no game file. You need your own copy of Coromon and the chalchiu mod loader.
+
+MIT. Our own code.
+'@
+          $notes += "`n`nPackaged from commit ${{ github.sha }} by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+
+          gh release view $env:TAG 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Coromon Access 0.2 (test build)" --notes-file release-notes.md --prerelease
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } else {
+            gh release edit $env:TAG --notes-file release-notes.md
+          }
+          gh release upload $env:TAG $env:ZIP --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view $env:TAG --json url,assets
