@@ -43,11 +43,11 @@ jobs:
           git checkout ba457e42
           git log --oneline -1
 
-      - name: apply the five patches in order
+      - name: apply the six patches in order
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             crs=$(grep -c $'\r' "$src" || true)

@@ -42,6 +42,10 @@ Two pieces, both in the zip:
 | Ctrl+Alt+N | narration only: skip lines the game already voices |
 | Ctrl+Alt+Q | quit the reader |
 
+In the game itself, the arrow keys move between buttons on a screen that has no text to read, and
+Enter or Space presses the one you are on. The reader says "Button 2 of 4" as you move. That is how a
+mouse-only screen, such as the language picker, can be answered without a mouse.
+
 ## What is not done
 
 - **Nothing here has been run against the game.** The bridge's hook point, the shape of the lines it

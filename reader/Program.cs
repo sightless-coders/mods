@@ -405,6 +405,14 @@ namespace UminekoReader
         static void Handle(string json)
         {
             string t = Field(json, "t");
+            if (t == "focus")
+            {
+                string n = Field(json, "n"), of = Field(json, "of");
+                lastSpoken = "Button " + n + " of " + of;
+                lastSpeaker = "";
+                Speech.Speak(lastSpoken, true);
+                return;
+            }
             if (t == "diag")
             {
                 Diag("engine says: " + Field(json, "what"));

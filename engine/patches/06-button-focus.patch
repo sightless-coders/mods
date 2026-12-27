@@ -1,0 +1,113 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 093d5e8..0718c0a 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -139,6 +139,13 @@ void note(const std::string& what) {
+     writeLine("{\"t\":\"diag\",\"what\":\"" + escape(what) + "\"}");
+ }
+ 
++void focus(int n, int of) {
++    init();
++    char head[64];
++    snprintf(head, sizeof head, "{\"t\":\"focus\",\"n\":%d,\"of\":%d}", n, of);
++    writeLine(head);
++}
++
+ std::string speakerForVoice(const std::string& path) {
+     size_t slash = path.find_last_of("/\\");
+     std::string file = (slash == std::string::npos) ? path : path.substr(slash + 1);
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index c955f3e..a6b20b1 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -45,6 +45,10 @@ std::string speakerForVoice(const std::string& path);
+ // emitted. Opens the log if it is not open yet.
+ void note(const std::string& what);
+ 
++// Which of how many clickable items has the keyboard focus. Emitted when the
++// player moves between buttons on a screen that has no text to read.
++void focus(int n, int of);
++
+ }
+ 
+ #endif
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 160aea8..1e63e14 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ #ifdef LINUX
+ #include <sys/types.h>
+ #include <sys/wait.h>
+@@ -703,30 +704,34 @@ void PonscripterLabel::variableEditMode(SDL_KeyboardEvent* event)
+ 
+ void PonscripterLabel::shiftCursorOnButton(int diff)
+ {
+-    // TODO Chronotrig did this, I'm so sorry, I'll fix it later
+-    if (true) {
+-        return;
++    /* Access mod: this was stubbed out, so the arrow keys on a screen full of
++       buttons moved nothing and the only way through such a screen was a mouse.
++       Umineko's language picker is one of those screens. It now walks the real
++       buttons (slot 0 is "no button"), puts the pointer on the middle of the
++       chosen one, and says which one it is. Enter or Space then presses it,
++       through the keyboard-to-button path that already existed. */
++    if (buttons.empty()) return;
++
++    std::vector<int> keys;
++    for (ButtonElt::iterator it = buttons.begin(); it != buttons.end(); ++it) {
++        if (it->first != 0) keys.push_back(it->first);
+     }
+-    if (buttons.size() < 2)
+-	shortcut_mouse_line = buttons.begin();
+-    else if (diff > 0) {
+-	while (diff--) {
+-	    do {
+-		if (shortcut_mouse_line == buttons.begin())
+-		    shortcut_mouse_line = buttons.end();
+-		--shortcut_mouse_line;
+-	    } while (shortcut_mouse_line->first == 0);
+-	}
++    if (keys.empty()) return;
++
++    int index = 0;
++    for (size_t i = 0; i < keys.size(); i++) {
++        if (shortcut_mouse_line != buttons.end() && keys[i] == shortcut_mouse_line->first) {
++            index = (int)i;
++            break;
++        }
+     }
+-    else {
+-	while (diff++) {
+-	    do {
+-		++shortcut_mouse_line;
+-		if (shortcut_mouse_line == buttons.end())
+-		    shortcut_mouse_line = buttons.begin();
+-	    } while (shortcut_mouse_line->first == 0);
+-	}
++
++    if (diff != 0) {
++        int n = (int)keys.size();
++        index = ((index + diff) % n + n) % n;
+     }
++
++    shortcut_mouse_line = buttons.find(keys[index]);
+     ButtonElt& e = shortcut_mouse_line->second;
+ 
+     int x = e.select_rect.x + e.select_rect.w / 2;
+@@ -734,6 +739,11 @@ void PonscripterLabel::shiftCursorOnButton(int diff)
+     if (x < 0) x = 0; else if (x >= screen_width) x = screen_width - 1;
+     if (y < 0) y = 0; else if (y >= screen_height) y = screen_height - 1;
+     warpMouse(x, y);
++    mouseOverCheck(x, y);
++
++    A11yBridge::note("button focus " + std::to_string((long)index + 1)
++                     + " of " + std::to_string((long)keys.size()));
++    A11yBridge::focus(index + 1, (int)keys.size());
+ }
+ 
+ 
