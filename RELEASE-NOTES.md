@@ -1,55 +1,57 @@
-# Umineko access 0.3, test build
+# Umineko access 0.4, test build
 
 **Both halves compile for Windows. Neither has been run against the game.**
 
-This is the third build, made after the first real Steam report. 0.2 did one useful thing: it said
-what was wrong. It wrote its log, and it told us two things at once.
+The third report from a real Steam install: dialogue reads, and every menu is still a picture you need
+a mouse for, so the tester is using OCR to get through the menus. That is the wall this build is for.
 
-## What the report showed, and what changed
+## What changed
 
-**The reader died on its first pass.** `UminekoReader.log` from the tester showed it start, find the
-log 46 seconds later, then throw `ObjectDisposedException: cannot access a closed file` from
-`FileStream.get_Position`, once a second, for ever, and never speak. The cause: the tail loop wrapped
-a `StreamReader` around a `FileStream` and then asked the closed stream for its position. That is
-fixed: the loop now reads the bytes itself, keeps whole lines, holds a half-written line until it is
-complete, and never touches a closed stream. The same code has a test that fails on the old version
-with the tester's own exception and passes on this one.
+**The arrow keys now reach buttons.** `shiftCursorOnButton` in the engine was stubbed out with an early
+return, so the arrow keys on a screen full of buttons moved nothing and the only way through such a
+screen was a mouse. That is why the language picker appeared to need one, and why the game's own menus
+did too. The function now walks the real buttons, puts the pointer on the middle of the chosen one, and
+tells the reader about it. Enter or Space presses the button you are on, through the engine's existing
+keyboard-to-button path.
 
-**The engine wrote a log and then said nothing more.** Its whole log was four lines: `start`, `hello`,
-`main: options parsed`, and `script: opened  in .\` - the script name empty. So the engine got as far
-as opening its script and then never reported a page. 0.3 makes the engine say more, so the next
-report says where it stops:
+**The reader says where you are.** Each move writes a focus record and the reader says "Button 2 of 4".
+That works even when the buttons are pictures with no text of their own, which is what Umineko's menus
+are.
 
-- the script line now names the file it opened and the folder, and whether it was named by `pns.cfg`
-  or found by searching;
-- `main: init ok, event loop starting` and `main: event loop ended` bracket the game's whole life, so
-  an early exit or a crash is visible;
-- `clickNewPage: page buffer is N chars` is written when a page finishes on screen, and the page is
-  emitted there as well as at `newPage`;
-- `clickWait: first sentence drawn` proves the per-sentence path runs at all;
-- `restoreTextBuffer: a page was redrawn from the menu` still marks the menu path.
+**Dialogue is unchanged.** It already worked in 0.3 and nothing here touches it.
 
-**The reader now says what was already in the log.** When it attaches to an existing file it counts
-the records by type and writes that to its log, and if the file holds no pages at all it says so
-aloud: "The log has no pages in it yet." A log full of engine diagnostics and no pages is a different
-report from an empty one, and now it reads that way.
+## What to test, in this order
 
-## Two pieces, both in the zip
+1. **Reach a menu.** Any menu: the language picker if it appears, the title screen's, the in-game
+   right-click menu. Press the up and down arrows. You should hear "Button 1 of N", "Button 2 of N",
+   and so on, wrapping round at the ends.
+2. **Press one.** With the reader naming a button, press Enter or Space. The menu should act on that
+   item, not on whatever the pointer happened to be over.
+3. **Do it without OCR.** Turn OCR off and get through a menu with the arrow keys and Enter alone. If
+   you still need OCR for a particular menu, that menu is the bug report: say which one, and send the
+   log.
+4. **Check dialogue still reads.** One page of story, one choice, one battle of text, if you get that
+   far.
 
-- `ponscr.exe` - Ponscripter, 07th-mod's fork, with the access patch.
-- `UminekoReader.exe` - follows the log and speaks it through NVDA, or the Windows voice.
+## What to send back
+
+- `umineko-a11y.jsonl` from the game folder, and `UminekoReader.log` from beside the reader.
+- Which menu, if any, the arrows still do not reach. The log will show "button focus N of M" lines for
+  every menu that works, so the missing ones stand out.
+- Whether Enter pressed the button the reader named, or a different one.
 
 ## What is proven, and what is not
 
-Proven: the five patches apply to `07th-mod/ponscripter-fork` at `ba457e42`, the engine configures and
-links with MSYS2's 32-bit mingw, the reader builds net48 x64 with no warnings, and the reader's tail
-loop passes a test here that the 0.2 code failed.
+Proven: the six patches apply to `07th-mod/ponscripter-fork` at `ba457e42`, the engine builds on
+Windows CI, the reader builds net48 x64 with no warnings, and the reading pass has a test that runs in
+CI.
 
-Not proven: that the engine emits a page on a real game. That is exactly what 0.3 is asking.
+Not proven: that the arrow keys reach the buttons on a real game. If the menu items are not registered
+as buttons, the keys will still do nothing, and the log will say so by having no "button focus" lines.
 
 ## Installing
 
-`INSTALL.md` in the zip. Back up the game's engine exe first.
+`INSTALL.md` in the zip. Back up the game's engine exe first; that is how you undo it.
 
 ## What it needs
 

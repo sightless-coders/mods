@@ -2,19 +2,22 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Umineko When They Cry** on Windows. Version 0.3, MIT licensed.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.4, MIT licensed.
 
 Status: **both halves compile for Windows and neither has been run against the game.** The engine
 patch and the reader are built on Windows CI (`.github/workflows/build.yml`). Nothing has been heard in
 play: not one page of Umineko has been spoken by this yet, by us or by anyone else.
 
-Download: [umineko-access-v0.3.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.3/umineko-access-v0.3.zip)
+Download: [umineko-access-v0.4.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.4/umineko-access-v0.4.zip)
 
-**0.3 fixes what the first real report found.** 0.2 did its job and said what was wrong: its reader
-died on the first pass with an ObjectDisposedException and never spoke, and the engine wrote four
-lines and then no page at all. 0.3 fixes the reader (with a test the 0.2 code fails) and makes the
-engine report its script, its startup and every page it draws. If it still does not work, the two logs
-say where it stopped.
+**0.4 is for the menus.** Dialogue reads; the menus did not, because the engine function that moves
+the pointer between buttons with the arrow keys had been stubbed out with an early return. It is
+implemented now: the arrows walk the buttons, the reader says "Button 2 of 4", and Enter or Space
+presses the one you are on. Before this, every menu in the game needed a mouse, which is why the
+tester was getting through them with OCR.
+
+0.3 fixed the reader, which used to die on its first pass, and made the engine report its script, its
+startup and every page it draws. 0.2 was the first build that could say why it failed at all.
 
 ## Why this exists
 
