@@ -107,6 +107,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # gh looks for a git repository to work out which repo it is talking to, and this
+          # checkout is one directory down, so name the repository instead.
+          GH_REPO: ${{ github.repository }}
         run: |
           $notes = Get-Content mod/RELEASE-NOTES.md -Raw
           $notes += "`n`nBuilt from commit ${{ github.sha }} on windows-latest by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
