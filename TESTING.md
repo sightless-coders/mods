@@ -27,7 +27,8 @@ as useful as one that it does.
 ## What to send back
 
 - Which step worked and the first that did not
-- `UminekoReader.log` from the game folder, whole. It is small.
+- `UminekoReader.log` from the game folder, whole. It is small, and it now includes a count of what
+  was already in the engine log when the reader attached.
 - The last ten lines of `umineko-a11y.jsonl`, or plainly "not there" if it is not
 - One line that was spoken badly: what you heard and what the screen said
 - Which version of the game you have and where it came from, since the engine build matters

@@ -1,53 +1,60 @@
-# Umineko access 0.2, test build
+# Umineko access 0.3, test build
 
 **Both halves compile for Windows. Neither has been run against the game.**
 
-This is the second build. The first one, 0.1, did nothing on a real game and wrote no log at all. The
-cause was ours and it is fixed here: the bridge was hooked into a function the engine only calls when
-the player leaves the right-click menu or opens the history, never during ordinary reading, and the log
-was only opened when the first event arrived. So nothing arrived, nothing opened, nothing was written.
-No log was the symptom, not a missing file.
+This is the third build, made after the first real Steam report. 0.2 did one useful thing: it said
+what was wrong. It wrote its log, and it told us two things at once.
 
-## What changed
+## What the report showed, and what changed
 
-- The page hook now sits in `PonscripterLabel::newPage()`, which the reading path calls when a page is
-  finished. That is the fix, not the logging.
-- The log is opened at startup, from `main()`, before anything else, and its first line records the
-  exe's folder, the working directory, and every path the bridge tried to open with ok or fail for
-  each. A silent failure is no longer possible.
-- The engine records which script file it opened, or that it found none.
-- The reader writes `UminekoReader.log` beside itself, always: when it started, which file it watches
-  and whether it exists, every line it reads, and every error. It used to swallow read errors with an
-  empty catch.
-- The reader says "Umineko reader ready" aloud, or "No log file yet: umineko-a11y.jsonl", so a blind
-  tester hears whether it is alive.
-- The reader looks for the jsonl beside its own exe rather than in whatever folder it was started from.
+**The reader died on its first pass.** `UminekoReader.log` from the tester showed it start, find the
+log 46 seconds later, then throw `ObjectDisposedException: cannot access a closed file` from
+`FileStream.get_Position`, once a second, for ever, and never speak. The cause: the tail loop wrapped
+a `StreamReader` around a `FileStream` and then asked the closed stream for its position. That is
+fixed: the loop now reads the bytes itself, keeps whole lines, holds a half-written line until it is
+complete, and never touches a closed stream. The same code has a test that fails on the old version
+with the tester's own exception and passes on this one.
+
+**The engine wrote a log and then said nothing more.** Its whole log was four lines: `start`, `hello`,
+`main: options parsed`, and `script: opened  in .\` - the script name empty. So the engine got as far
+as opening its script and then never reported a page. 0.3 makes the engine say more, so the next
+report says where it stops:
+
+- the script line now names the file it opened and the folder, and whether it was named by `pns.cfg`
+  or found by searching;
+- `main: init ok, event loop starting` and `main: event loop ended` bracket the game's whole life, so
+  an early exit or a crash is visible;
+- `clickNewPage: page buffer is N chars` is written when a page finishes on screen, and the page is
+  emitted there as well as at `newPage`;
+- `clickWait: first sentence drawn` proves the per-sentence path runs at all;
+- `restoreTextBuffer: a page was redrawn from the menu` still marks the menu path.
+
+**The reader now says what was already in the log.** When it attaches to an existing file it counts
+the records by type and writes that to its log, and if the file holds no pages at all it says so
+aloud: "The log has no pages in it yet." A log full of engine diagnostics and no pages is a different
+report from an empty one, and now it reads that way.
 
 ## Two pieces, both in the zip
 
-- `ponscr.exe` - Ponscripter, 07th-mod's fork, with the access patch. It writes the page of text, who
-  is speaking, the choices, the right-click menu and music events to `umineko-a11y.jsonl` in the game
-  folder.
-- `UminekoReader.exe` - follows that file and speaks it through NVDA, or the Windows voice when NVDA
-  is not running.
+- `ponscr.exe` - Ponscripter, 07th-mod's fork, with the access patch.
+- `UminekoReader.exe` - follows the log and speaks it through NVDA, or the Windows voice.
 
 ## What is proven, and what is not
 
-Proven: the four patches apply to `07th-mod/ponscripter-fork` at `ba457e42`, the engine configures and
-links with MSYS2's 32-bit mingw, and the reader builds net48 x64 with no warnings. That is all.
+Proven: the five patches apply to `07th-mod/ponscripter-fork` at `ba457e42`, the engine configures and
+links with MSYS2's 32-bit mingw, the reader builds net48 x64 with no warnings, and the reader's tail
+loop passes a test here that the 0.2 code failed.
 
-Not proven: everything else. Nothing here has been heard. Whether the new hook fires on a real game,
-whether the lines it writes are in the order the reader expects, and whether the speech sounds right
-are all still assumptions. Expect it not to work the first time, and please say what happened.
+Not proven: that the engine emits a page on a real game. That is exactly what 0.3 is asking.
 
 ## Installing
 
-`INSTALL.md` in the zip. Back up the game's engine exe first; that is how you undo it.
+`INSTALL.md` in the zip. Back up the game's engine exe first.
 
 ## What it needs
 
 Your own copy of Umineko When They Cry. This zip contains no game files and no game content. For NVDA
 speech, copy `nvdaControllerClient64.dll` from NVDA's folder into the game folder and rename the copy
-to `nvdaControllerClient.dll`; without it the reader uses the Windows voice.
+to `nvdaControllerClient.dll`.
 
 MIT. Our own code. The engine patches apply to 07th-mod/ponscripter-fork at `ba457e42`.

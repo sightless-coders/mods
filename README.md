@@ -2,19 +2,19 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Umineko When They Cry** on Windows. Version 0.2, MIT licensed.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.3, MIT licensed.
 
 Status: **both halves compile for Windows and neither has been run against the game.** The engine
 patch and the reader are built on Windows CI (`.github/workflows/build.yml`). Nothing has been heard in
 play: not one page of Umineko has been spoken by this yet, by us or by anyone else.
 
-Download: [umineko-access-v0.2.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.2/umineko-access-v0.2.zip)
+Download: [umineko-access-v0.3.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.3/umineko-access-v0.3.zip)
 
-**0.2 is the first build that can tell you why it failed.** 0.1 wrote nothing at all: its page hook
-sat in a function the engine only calls when the player leaves the right-click menu, so ordinary
-reading never reached it, and the log only opened when the first event arrived. 0.2 hooks the page
-path, opens the log at startup with the paths it tried, and the reader keeps a log of its own. If
-nothing works, the two logs say where it stopped.
+**0.3 fixes what the first real report found.** 0.2 did its job and said what was wrong: its reader
+died on the first pass with an ObjectDisposedException and never spoke, and the engine wrote four
+lines and then no page at all. 0.3 fixes the reader (with a test the 0.2 code fails) and makes the
+engine report its script, its startup and every page it draws. If it still does not work, the two logs
+say where it stopped.
 
 ## Why this exists
 

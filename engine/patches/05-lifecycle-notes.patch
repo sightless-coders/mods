@@ -1,0 +1,83 @@
+diff --git a/src/Ponscripter.cpp b/src/Ponscripter.cpp
+index 415e8fb..0c064ac 100644
+--- a/src/Ponscripter.cpp
++++ b/src/Ponscripter.cpp
+@@ -413,10 +413,15 @@ int main(int argc, char** argv)
+     const char* s = preferred_script;
+     if (*s == 0) s = NULL;
+ 
+-    if (ons.init(s)) exit(-1);
++    if (ons.init(s)) {
++        A11yBridge::note("main: init failed, exiting");
++        exit(-1);
++    }
++    A11yBridge::note("main: init ok, event loop starting");
+ 
+     ons.eventLoop();
+ 
++    A11yBridge::note("main: event loop ended, exiting normally");
+     exit(0);
+ }
+ 
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index f88a8e2..5a4d379 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -379,6 +379,15 @@ void PonscripterLabel::doClickEnd()
+ 
+ int PonscripterLabel::clickWait(bool display_char)
+ {
++    /* Access mod: one line here is enough to prove the sentence path runs. */
++    {
++        static bool a11y_seen_clickwait = false;
++        if (!a11y_seen_clickwait) {
++            a11y_seen_clickwait = true;
++            A11yBridge::note("clickWait: first sentence drawn");
++        }
++    }
++
+     const char* c = script_h.getStrBuf(string_buffer_offset);
+ 
+     bool enabled = current_read_language == -1 || current_read_language == current_language;
+@@ -437,6 +446,17 @@ int PonscripterLabel::clickWait(bool display_char)
+ 
+ int PonscripterLabel::clickNewPage(bool display_char)
+ {
++    /* Access mod: this is where a page of text finishes on screen. */
++    {
++        int a11y_lang = current_language;
++        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++        A11yBridge::note("clickNewPage: page buffer is "
++                         + std::to_string((long)a11y_page.length()) + " chars");
++        if (a11y_page.length() > 0)
++            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
++    }
++
+     const char* c = script_h.getStrBuf(string_buffer_offset);
+ 
+     bool enabled = current_read_language == -1 || current_read_language == current_language;
+diff --git a/src/ScriptHandler.cpp b/src/ScriptHandler.cpp
+index e4e98d1..e110399 100644
+--- a/src/ScriptHandler.cpp
++++ b/src/ScriptHandler.cpp
+@@ -891,6 +891,7 @@ int ScriptHandler::readScript(DirPaths *path, const char* prefer_name)
+             for (ScriptFilename::iterator ft = script_filenames.begin();
+                  ft != script_filenames.end(); ++ft) {
+                 if ((fp = fileopen(script_path, ft->filename, "rb")) != NULL) {
++                    fname = script_path + ft->filename;
+                     ext = pstr_split_last(ft->filename, '.').second;
+                     encrypt_mode = ft->encryption;
+                     enc = ft->_encoding;
+@@ -909,8 +910,9 @@ int ScriptHandler::readScript(DirPaths *path, const char* prefer_name)
+         return -1;
+     }
+ 
+-    A11yBridge::note("script: opened " + std::string((const char*)fname)
+-                     + " in " + std::string((const char*)script_path));
++    A11yBridge::note("script: opened '" + std::string((const char*)fname)
++                     + "' in folder '" + std::string((const char*)script_path) + "'"
++                     + (prefer_name ? " (named by pns.cfg or the command line)" : " (searched for)"));
+ 
+     if (enc == UTF8) {
+         file_encoding = new UTF8Encoding;

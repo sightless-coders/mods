@@ -181,6 +181,44 @@ namespace UminekoReader
             UnregisterHotKey(IntPtr.Zero, 4);
         }
 
+        // What is already in the log, by record type, so a log full of diagnostics and
+        // no pages reads differently from a log that was never written. Returns true
+        // when the file already holds at least one page.
+        static bool Summarise(FileStream fs)
+        {
+            bool pages = false;
+            try
+            {
+                fs.Seek(0, SeekOrigin.Begin);
+                using (var sr = new StreamReader(fs, Encoding.UTF8, true, 4096, true))
+                {
+                    var counts = new Dictionary<string, int>();
+                    int total = 0;
+                    string line;
+                    while ((line = sr.ReadLine()) != null)
+                    {
+                        total++;
+                        string t = Field(line, "t");
+                        if (t.Length == 0) t = "unknown";
+                        if (t == "line") pages = true;
+                        counts[t] = counts.ContainsKey(t) ? counts[t] + 1 : 1;
+                    }
+                    var parts = new List<string>();
+                    foreach (var kv in counts) parts.Add(kv.Key + "=" + kv.Value);
+                    Diag("already in the log: " + total + " lines (" + string.Join(", ", parts.ToArray()) + ")");
+                }
+            }
+            catch (Exception e)
+            {
+                Diag("could not read the log to summarise it: " + e.Message);
+            }
+            finally
+            {
+                try { fs.Seek(0, SeekOrigin.Begin); } catch { }
+            }
+            return pages;
+        }
+
         static void TailLoop()
         {
             long pos = 0;
@@ -229,20 +267,44 @@ namespace UminekoReader
                             if (pos > fs.Length) { pos = 0; Diag("log got shorter, reading it again"); }
                             if (pos == 0)
                             {
-                                pos = fs.Length;                     // start at the end: skip history
+                                // Start at the end: the pages already on screen are not
+                                // replayed. But say what is in the file, because a log that
+                                // already holds pages is a different report from an empty one.
+                                bool pages = Summarise(fs);
+                                pos = fs.Length;
                                 Diag("starting at the end of the log, skipping " + pos + " bytes");
+                                if (!pages)
+                                    Speech.Speak("The log has no pages in it yet.", true);
                             }
                             fs.Seek(pos, SeekOrigin.Begin);
-                            using (var sr = new StreamReader(fs, Encoding.UTF8))
+                            long end = fs.Length;
+                            if (end > pos)
                             {
-                                string line;
-                                while ((line = sr.ReadLine()) != null)
+                                // Read the bytes ourselves. A StreamReader disposed over this
+                                // FileStream closes it, and the old code then asked the closed
+                                // stream for its Position once a second, for ever.
+                                var buf = new byte[end - pos];
+                                int read = 0;
+                                while (read < buf.Length)
                                 {
+                                    int n = fs.Read(buf, read, buf.Length - read);
+                                    if (n <= 0) break;
+                                    read += n;
+                                }
+                                int start = 0;
+                                for (int i = 0; i < read; i++)
+                                {
+                                    if (buf[i] != (byte)'\n') continue;
+                                    int len = i - start;
+                                    if (len > 0 && buf[start + len - 1] == (byte)'\r') len--;
+                                    string line = Encoding.UTF8.GetString(buf, start, len);
+                                    start = i + 1;
+                                    if (line.Length == 0) continue;
                                     Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
                                     Handle(line);
                                 }
+                                pos += start;   // only whole lines are consumed
                             }
-                            pos = fs.Position;
                         }
                     }
                     if ((DateTime.UtcNow - lastBeat).TotalSeconds > 60)
@@ -367,6 +429,18 @@ namespace UminekoReader
         static void Handle(string json)
         {
             string t = Field(json, "t");
+            if (t == "diag")
+            {
+                Diag("engine says: " + Field(json, "what"));
+                return;
+            }
+            if (t == "start")
+            {
+                Diag("engine start: exe folder " + Field(json, "exe_dir")
+                     + ", working directory " + Field(json, "cwd")
+                     + ", paths tried " + Field(json, "tried"));
+                return;
+            }
             if (t == "line")
             {
                 string spk = Field(json, "spk");

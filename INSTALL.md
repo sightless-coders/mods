@@ -34,6 +34,8 @@ useful bug report.
   reader does nothing, this file says why.
 - The reader says "Umineko reader ready" when it starts, or "Umineko reader ready. No log file yet",
   which means it is running and waiting for the game.
+- If the log holds records but no pages, the reader says "The log has no pages in it yet." That means
+  the engine is running and has not drawn a page, which is the most useful thing to report.
 - The reader speaks each page once, says the speaker's name when it changes, and reads the choice
   menu.
 - Ctrl+Alt+R repeats the last line, Ctrl+Alt+S stops speech, Ctrl+Alt+N toggles narration-only,
