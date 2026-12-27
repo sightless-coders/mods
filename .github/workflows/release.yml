@@ -54,28 +54,7 @@ jobs:
           # checkout is one directory down, so name the repository instead.
           GH_REPO: ${{ github.repository }}
         run: |
-          $notes = @'
-# Coromon Access, second test build
-
-A screen reader mod for **Coromon**: dialog, battle text, choices, popups, the speaker's name and the
-name of each screen, through NVDA, JAWS or the Windows voice.
-
-**Nobody has played Coromon with this yet.** The mod is written against Coromon v1.5.4 and passes its
-offline tests; it has not been run against the game. Treat it as something to try, not something that
-works, and please say what happened.
-
-## What is in the zip
-
-- `coromon_access\` - the mod, with its companion inside it. That folder goes into `Coromon\mods\`,
-  with the underscore in the name.
-- `INSTALL.md` - how to install it, and what to do on Coromon 1.4.x.
-- `TESTING.md` - what to try, in order, and which two log files to send back.
-- `README.md`, `LICENSE` - MIT.
-
-It changes no game file. You need your own copy of Coromon and the chalchiu mod loader.
-
-MIT. Our own code.
-'@
+          $notes = Get-Content mod/RELEASE-NOTES.md -Raw
           $notes += "`n`nPackaged from commit ${{ github.sha }} by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
           Set-Content -Path release-notes.md -Value $notes -Encoding utf8
 
