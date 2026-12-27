@@ -1,0 +1,123 @@
+name: build
+
+# Builds the Umineko access mod on Windows: the engine patch on 07th-mod's Ponscripter fork, and the
+# reader. On a manual run it also publishes the zip as a release, which is the download people get.
+#
+# This lives in the public mods repository on purpose: public repositories use free Actions minutes,
+# and the private repository's artifact storage is full, so a build there cannot be downloaded.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [umineko-access]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: engine and reader, Windows
+    runs-on: windows-latest
+    env:
+      TAG: umineko-access-v0.1
+      ZIP: umineko-access-v0.1.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - name: MSYS2, 32-bit mingw, as the fork's own CI uses
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: false
+          install: git make autoconf automake-wrapper mingw-w64-i686-gcc
+
+      - name: clone the fork at the base commit
+        shell: msys2 {0}
+        run: |
+          echo "autocrlf was: $(git config --get core.autocrlf || echo unset)"
+          git config --global core.autocrlf false
+          git clone https://github.com/07th-mod/ponscripter-fork.git engine
+          cd engine
+          git checkout ba457e42
+          git log --oneline -1
+
+      - name: apply the three patches in order
+        shell: msys2 {0}
+        run: |
+          cd engine
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music; do
+            echo "== $p"
+            src="../mod/engine/patches/$p.patch"
+            crs=$(grep -c $'\r' "$src" || true)
+            echo "lines ending in CR in the patch: $crs"
+            tr -d '\r' < "$src" > "/tmp/$p.patch"
+            git apply --check "/tmp/$p.patch"
+            git apply "/tmp/$p.patch"
+          done
+          git status --short
+
+      - name: configure and make
+        shell: msys2 {0}
+        run: |
+          cd engine
+          ./configure
+          make -j2
+          ls -l src/ponscr.exe
+          sha256sum src/ponscr.exe
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: build the reader
+        shell: pwsh
+        run: |
+          dotnet build mod/reader/UminekoReader.csproj -c Release
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "dotnet build failed; trying MSBuild with the .NET Framework targeting pack"
+            msbuild mod/reader/UminekoReader.csproj /p:Configuration=Release /p:Platform=x64 /verbosity:minimal
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object FullName, Length
+
+      - name: assemble the download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item engine/src/ponscr.exe dist/ponscr.exe
+          $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "no UminekoReader.exe" }
+          Copy-Item $exe.FullName dist/UminekoReader.exe
+          Copy-Item mod/engine/patches dist/patches -Recurse
+          Copy-Item mod/INSTALL.md dist/INSTALL.md
+          Copy-Item mod/README.md dist/README.md
+          Copy-Item mod/LICENSE dist/LICENSE
+          Compress-Archive -Path dist/* -DestinationPath $env:ZIP -Force
+          Get-ChildItem dist | Select-Object Name, Length
+          Get-FileHash $env:ZIP -Algorithm SHA256 | Select-Object Hash
+          (Get-FileHash dist/ponscr.exe -Algorithm SHA256).Hash
+          (Get-FileHash dist/UminekoReader.exe -Algorithm SHA256).Hash
+
+      - name: publish the release
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $notes = Get-Content mod/RELEASE-NOTES.md -Raw
+          $notes += "`n`nBuilt from commit ${{ github.sha }} on windows-latest by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+          gh release view $env:TAG 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Umineko access 0.1 (test build)" --notes-file release-notes.md --prerelease
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } else {
+            gh release edit $env:TAG --notes-file release-notes.md
+          }
+          gh release upload $env:TAG $env:ZIP --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view $env:TAG --json url,assets

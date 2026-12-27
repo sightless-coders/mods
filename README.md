@@ -1,52 +1,69 @@
-# Accessibility mods
-
-Mods and companions we built so blind players can play games that never planned for us. Everything
-here is our own code. No game content is included, and no game files are redistributed.
+# Umineko Access
 
 **It is made with AI, so a lot of bugs may arise.**
 
-These are test builds. If something does not work, the most useful thing you can tell us is what you
-did, what you heard and what you expected instead.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.1, MIT licensed.
 
-| mod | the game | state | download |
-| --- | --- | --- | --- |
-| [Oolite speech companion](oolite-speech/) | Oolite, the open source Elite | first working build, 24 December 2026: status, market, scanner and the galaxy chart, all by ear | [oolite-speech.zip](https://github.com/sightless-coders/mods/releases/download/oolite-speech-v1.0/oolite-speech.zip) |
-| [Umineko access mod](umineko/) | Umineko When They Cry | builds in progress: the engine patch and the screen-reader reader compile for Windows, but neither has been run against the game yet | - |
-| [HCR Access](hcr-access/) | Hill Climb Racing on PC (Microsoft Store build 1.41.1.0 x86) | first build: coins, gems and pickups spoken, fuel unconfirmed, distance not mapped, and it has never been run against the game | [hcr-access.zip](https://github.com/sightless-coders/mods/releases/download/hcr-access-v0.2/hcr-access.zip) |
-| [Coromon Access](coromon-access/) | Coromon | build started: dialog, battle text, choices, popups and screen names spoken, keys for squad, place and gold. Never run against the game | - |
-| [Kindergarten Access](kindergarten-access/) | Kindergarten 2 and 3 | build started: reads the game's text as it appears, with keys to read the whole screen. Never run against the game | - |
-| [Bloomtown Access](bloomtown-access/) | Bloomtown: A Different Story | build started: the same reader, so the text is spoken. Battles, the map and the calendar are not done. Never run against the game | - |
-| [RGSS Access](rgss-access/) | RPG Maker XP, VX and VX Ace games | build started: the message window, choices, battle log, help window and command names are spoken, through a script plus a companion. A patcher adds the script to a packed game without touching its archive, but whether the engine loads the loose script file is unconfirmed. Never run inside a game; its Ruby tests have not been run here either | - |
-| [Unity Remaster Access](unity-remaster-access/) | Unity remasters of old RPG Maker games, Corpse Party (2021) first | build started: the same screen reader as Kindergarten and Bloomtown, with its own plugin id and settings, F7 to read the screen and F8 to F10 for repeat, stop and mute. Never run against a game | - |
-| [Coffin Access](coffin-andy-leyley/) | The Coffin of Andy and Leyley | works, but the game's only mod loader is broken on the current version and the fix is an unmerged upstream pull request; the zip README gives the branch build and a by-hand install | [coffin-access-0.1.0.zip](https://github.com/sightless-coders/mods/releases/download/coffin-access-v0.1.0/coffin-access-0.1.0.zip) |
+Status: **both halves compile for Windows and neither has been run against the game.** The engine
+patch and the reader are built on Windows CI (`.github/workflows/build.yml`), and the run that made
+the 0.1 zip was green. Nothing has been heard in play: not one page of Umineko has been spoken by
+this yet, by us or by anyone else.
 
-## We need help
+Download: [umineko-access-v0.1.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.1/umineko-access-v0.1.zip)
 
-Doing this alone is not possible. Three things would move it fastest:
+## Why this exists
 
-- **Testers with the games.** Each mod folder has a `TESTING.md` saying exactly what to do and what to
-  send back. None of the mods still marked "build started" has ever been run against its game.
-- **People who can read a game's code.** Kindergarten and Bloomtown are Unity Mono and can be
-  decompiled; knowing which class shows the dialogue, or holds the battle options, is the difference
-  between a screen reader and a game reader. Describe it in words; do not send us game code.
-- **Second pairs of eyes on the code.** Each mod folder has a `CONTRIBUTING.md` with the build
-  commands, what is known to be broken, and what a change has to pass.
+The forum's ideas thread asked for Umineko. It does not run on Ren'Py, so the reader we use for
+Ren'Py games does not carry over. It runs on **Ponscripter**, 07th-mod's fork of ONScripter, and that
+is what this patches.
 
-## Asked for, and what we can do about it
+## What it does
 
-Five more games were asked for in the forum's ideas thread. Which of them can be made playable by
-ear, which cannot, and why: [docs/feasibility.md](docs/feasibility.md). In short: Coromon, Kindergarten
-2 and 3 and Bloomtown have builds started, Kindergarten 1 still needs a keyboard mode, Crash 4 is an
-experiment rather than a promise, and the N. Sane Trilogy and Spyro cannot be made playable by ear.
+Two pieces, both in the zip:
 
-## What these have in common
+- **ponscr.exe**, the patched engine. It writes what the game is showing - the page of text, who is
+  speaking, the choice menu, the right-click menu, music events - to `umineko-a11y.jsonl` in the game
+  folder.
+- **UminekoReader.exe**, a small console reader that follows that file and speaks each page, the
+  speaker's name when it changes, and the choices. NVDA first, the Windows voice when NVDA is not
+  running. It does not touch the game: no input injection, no screen reading, no overlay.
 
-- Windows. The mods are written for the Windows builds of their games.
-- Speech through the screen reader you already use (NVDA, JAWS), with a Windows voice as fallback
-  where the game allows it.
-- Nothing phones home. No telemetry, no accounts, no keys.
+## Keys
 
-## Asking for something
+| key | what it does |
+| --- | --- |
+| Ctrl+Alt+R | say the last line again |
+| Ctrl+Alt+S | stop speaking |
+| Ctrl+Alt+N | narration only: skip lines the game already voices |
+| Ctrl+Alt+Q | quit the reader |
 
-If you want a mod for a game that is not here, say so in the forum thread. A game with a text or
-script layer we can hook is a much easier yes than one that only has audio.
+## What is not done
+
+- **Nothing here has been run against the game.** The bridge's hook points, the shape of the lines it
+  writes and the reader's speech are all unverified.
+- **NVDA speech needs a file next to the reader.** It looks for `nvdaControllerClient.dll`, which
+  NVDA does not ship under that name any more. Copy `nvdaControllerClient64.dll` from NVDA's program
+  folder and rename the copy, or the reader falls back to the Windows voice. `INSTALL.md` has the
+  steps.
+- **It speaks the text, not the meaning.** There is no map of the game's menus, no idea what is
+  selected, and no handling of full-screen graphics.
+- **The engine patch is pinned.** It applies to `07th-mod/ponscripter-fork` at `ba457e42`. A game
+  install whose engine is a different build may not take this exe.
+
+## Install
+
+See [INSTALL.md](INSTALL.md). Short version: back up the engine exe, put `ponscr.exe` in its place
+under the same name, put `UminekoReader.exe` next to it, start both.
+
+## Building
+
+    dotnet build reader/UminekoReader.csproj -c Release
+
+The engine needs MSYS2's 32-bit mingw, `./configure` and `make` in a clone of the fork at `ba457e42`
+with the three patches applied in order; `.github/workflows/build.yml` does exactly that on a Windows
+runner.
+
+## Licence
+
+MIT. Our own code. No game files, no game content, no game code. `reader/Nvda.cs` is MIT code from
+Nornageste-mh/Framework, credited in that file.

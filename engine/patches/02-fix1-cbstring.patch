@@ -1,0 +1,22 @@
+diff --git a/src/PonscripterLabel_command.cpp b/src/PonscripterLabel_command.cpp
+index 331c6b1..e144b53 100644
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -1051,7 +1051,7 @@ int PonscripterLabel::selectCommand(const pstring& cmd)
+             std::vector<std::string> a11y_items;
+             for (SelectElt::iterator it = select_links.begin();
+                  it != select_links.end(); ++it)
+-                a11y_items.push_back(it->text.c_str());
++                a11y_items.push_back(std::string((const char *)it->text));
+             A11yBridge::emitChoices(a11y_items);
+         }
+ 
+@@ -2745,7 +2745,7 @@ int PonscripterLabel::dwaveCommand(const pstring& cmd)
+         if (play_mode == WAVE_PRELOAD) fmt |= SOUND_PRELOAD;
+         pstring voice_file = script_h.readStrValue();
+         /* Access mod: the voice file names the character who is speaking. */
+-        A11yBridge::setVoice(voice_file.c_str());
++        A11yBridge::setVoice(std::string((const char *)voice_file));
+         playSound(voice_file, fmt, loop_flag, ch);
+     }
+ 

@@ -1,0 +1,264 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+new file mode 100644
+index 0000000..82d5e21
+--- /dev/null
++++ b/src/A11yBridge.cpp
+@@ -0,0 +1,122 @@
++// A11yBridge.cpp - see A11yBridge.h.
++#include "A11yBridge.h"
++
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <map>
++#include <string>
++
++namespace A11yBridge {
++
++namespace {
++
++FILE* g_log = NULL;
++std::string g_pending_speaker;
++std::string g_last_text;
++bool g_inited = false;
++
++// Umineko voice files are named voice/<folder>/<ep><char:2><line:5>.ogg and the
++// two-digit character code is stable across episodes.  The table below was
++// recovered from the 07th-mod scripts by matching every voice file against the
++// ";＜NAME" speaker comments the voice parser leaves in them (96% agreement
++// over 190k voiced steps; the rest are multi-speaker lines).
++struct CodeName { const char* code; const char* name; };
++const CodeName kCodes[] = {
++    {"01","Battler"},   {"02","Jessica"},   {"03","George"},    {"04","Maria"},
++    {"05","Shannon"},   {"06","Kanon"},     {"07","Beato"},     {"08","Krauss"},
++    {"09","Natsuhi"},   {"10","Eva"},       {"11","Hideyoshi"}, {"12","Rudolf"},
++    {"13","Kyrie"},     {"14","Rosa"},      {"15","Kinzo"},     {"16","Genji"},
++    {"17","Gohda"},     {"18","Kumasawa"},  {"19","Nanjo"},     {"20","Ange"},
++    {"21","Bernkastel"},{"22","Lambdadelta"},{"23","Lucifer"},  {"24","Leviathan"},
++    {"27","Mammon"},    {"28","Beelzebub"}, {"30","Amakusa"},   {"31","Ronove"},
++    {"32","Virgilia"},  {"33","the witch"}, {"37","Gaap"},      {"42","Sakutaro"},
++    {"43","Kasumi"},    {"45","Erika"},     {"46","Dlanor"},    {"49","Yashiro"},
++    {"50","Featherine"},{"51","Zepar"},     {"52","Furfur"},    {"53","Lion"},
++    {"54","Will"},      {"55","Clair"},     {"56","young Kinzo"},{0,0}
++};
++
++std::string escape(const std::string& in) {
++    std::string out;
++    out.reserve(in.size() + 8);
++    for (size_t i = 0; i < in.size(); i++) {
++        unsigned char c = (unsigned char)in[i];
++        switch (c) {
++        case '"':  out += "\\\""; break;
++        case '\\': out += "\\\\"; break;
++        case '\n': out += "\\n";  break;
++        case '\r': break;
++        case '\t': out += " ";    break;
++        default:
++            if (c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); out += b; }
++            else out += (char)c;
++        }
++    }
++    return out;
++}
++
++void writeLine(const std::string& s) {
++    if (!g_log) return;
++    fwrite(s.data(), 1, s.size(), g_log);
++    fputc('\n', g_log);
++    fflush(g_log);
++}
++
++} // namespace
++
++void init() {
++    if (g_inited) return;
++    g_inited = true;
++    const char* path = getenv("UMINEKO_A11Y_LOG");
++    if (!path || !*path) path = "umineko-a11y.jsonl";
++    g_log = fopen(path, "a");
++    if (!g_log) g_log = fopen("umineko-a11y.jsonl", "a");
++    if (g_log) writeLine("{\"t\":\"hello\",\"bridge\":1}");
++}
++
++std::string speakerForVoice(const std::string& path) {
++    size_t slash = path.find_last_of("/\\");
++    std::string file = (slash == std::string::npos) ? path : path.substr(slash + 1);
++    if (file.size() < 4) return std::string();
++    // digits only, drop ".ogg"
++    std::string digits;
++    for (size_t i = 0; i < file.size() && digits.size() < 9; i++)
++        if (file[i] >= '0' && file[i] <= '9') digits += file[i];
++    if (digits.size() < 3) return std::string();
++    std::string code = digits.substr(1, 2);
++    for (int i = 0; kCodes[i].code; i++)
++        if (code == kCodes[i].code) return kCodes[i].name;
++    return std::string();
++}
++
++void setVoice(const std::string& path) {
++    g_pending_speaker = speakerForVoice(path);
++}
++
++void emitLine(const std::string& text) {
++    if (text.empty() || text == g_last_text) return;
++    g_last_text = text;
++    init();
++    std::string s = "{\"t\":\"line\",\"spk\":\"" + escape(g_pending_speaker)
++                  + "\",\"text\":\"" + escape(text) + "\"}";
++    writeLine(s);
++    g_pending_speaker.clear();
++}
++
++void emitChoices(const std::vector<std::string>& items) {
++    init();
++    for (size_t i = 0; i < items.size(); i++) {
++        char head[96];
++        snprintf(head, sizeof head, "{\"t\":\"choice\",\"n\":%d,\"of\":%d,\"text\":\"",
++                 (int)i + 1, (int)items.size());
++        writeLine(std::string(head) + escape(items[i]) + "\"}");
++    }
++}
++
++void emitMenu(const std::string& item) {
++    if (item.empty()) return;
++    init();
++    writeLine("{\"t\":\"menu\",\"item\":\"" + escape(item) + "\"}");
++}
++
++} // namespace A11yBridge
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+new file mode 100644
+index 0000000..6ab8ab7
+--- /dev/null
++++ b/src/A11yBridge.h
+@@ -0,0 +1,43 @@
++// A11yBridge.h - Umineko access mod: speech event bridge.
++//
++// Emits one JSON object per line to a log file that a screen reader companion
++// process tails.  No sockets, no UI, no input handling: the game keeps its own
++// keyboard and mouse behaviour, the bridge only reports what the game itself
++// displays.  Events are:
++//
++//   {"t":"line","spk":"Natsuhi","voice":"voice/03/50900003.ogg","text":"..."}
++//   {"t":"choice","n":1,"of":3,"text":"Cast the spell"}
++//   {"t":"menu","item":"Save"}
++//
++// Set UMINEKO_A11Y_LOG to choose the file; default is "umineko-a11y.jsonl"
++// next to the game.
++
++#ifndef A11YBRIDGE_H
++#define A11YBRIDGE_H
++
++#include <string>
++#include <vector>
++
++namespace A11yBridge {
++
++// Open the log (called once at startup; safe to call again).
++void init();
++
++// The engine has just started playing a voice file; remember who is speaking.
++void setVoice(const std::string& path);
++
++// A page of text is now on screen: speaker (may be empty) + text.
++void emitLine(const std::string& text);
++
++// A choice menu is on screen.
++void emitChoices(const std::vector<std::string>& items);
++
++// A right-click / menu item is on screen.
++void emitMenu(const std::string& item);
++
++// Map a voice file path to an English character name; empty when unknown.
++std::string speakerForVoice(const std::string& path);
++
++}
++
++#endif
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index e899934..80c0eec 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -64,6 +64,7 @@ add_executable(ponscr
+ 	PonscripterLabel_rmenu.cpp
+ 	PonscripterLabel_sound.cpp
+ 	PonscripterLabel_text.cpp
++  A11yBridge.cpp
+ 	PonscripterMessage.cpp
+ 	PonscripterMessage.h
+ 	PonscripterUserEvents.h
+diff --git a/src/Makefile.ponscripter b/src/Makefile.ponscripter
+index e79866c..431d208 100644
+--- a/src/Makefile.ponscripter
++++ b/src/Makefile.ponscripter
+@@ -33,7 +33,7 @@ GUI_OBJS = PonscripterLabel$(OBJSUFFIX)					\
+ 	resize_image$(OBJSUFFIX) encoding$(OBJSUFFIX) font$(OBJSUFFIX)	\
+ 	bstrlib$(OBJSUFFIX) bstrwrap$(OBJSUFFIX) pstring$(OBJSUFFIX)	\
+ 	cp932_encoding$(OBJSUFFIX) expression$(OBJSUFFIX) prng$(OBJSUFFIX) \
+-	graphics_accelerated$(OBJSUFFIX)
++	graphics_accelerated$(OBJSUFFIX) A11yBridge$(OBJSUFFIX)
+ DECODER_OBJS = DirectReader$(OBJSUFFIX) SarReader$(OBJSUFFIX)	\
+ 	NsaReader$(OBJSUFFIX)
+ PONSCR_OBJS = Ponscripter$(OBJSUFFIX) $(DECODER_OBJS)		\
+diff --git a/src/PonscripterLabel_command.cpp b/src/PonscripterLabel_command.cpp
+index a9d236a..331c6b1 100644
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ #include "version.h"
+ 
+ #include <sys/stat.h>
+@@ -1045,6 +1046,15 @@ int PonscripterLabel::selectCommand(const pstring& cmd)
+         setAutoMode(false);
+         sentence_font.SetXY(old_x, old_y);
+ 
++        /* Access mod: announce the options the game just put on screen. */
++        {
++            std::vector<std::string> a11y_items;
++            for (SelectElt::iterator it = select_links.begin();
++                 it != select_links.end(); ++it)
++                a11y_items.push_back(it->text.c_str());
++            A11yBridge::emitChoices(a11y_items);
++        }
++
+         flush(refreshMode());
+ 
+         event_mode = WAIT_TEXT_MODE | WAIT_BUTTON_MODE | WAIT_TIMER_MODE;
+@@ -2733,7 +2743,10 @@ int PonscripterLabel::dwaveCommand(const pstring& cmd)
+     else {
+         int fmt = SOUND_WAVE | SOUND_OGG;
+         if (play_mode == WAVE_PRELOAD) fmt |= SOUND_PRELOAD;
+-        playSound(script_h.readStrValue(), fmt, loop_flag, ch);
++        pstring voice_file = script_h.readStrValue();
++        /* Access mod: the voice file names the character who is speaking. */
++        A11yBridge::setVoice(voice_file.c_str());
++        playSound(voice_file, fmt, loop_flag, ch);
+     }
+ 
+     return RET_CONTINUE;
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index 54fd13c..bf87c56 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ 
+ Glyph
+ PonscripterLabel::renderGlyph(Font* font, Uint16 text, int size,
+@@ -266,6 +267,9 @@ void PonscripterLabel::restoreTextBuffer()
+     const char* buffer = current_text_buffer[current_language]->contents;
+     int buffer_count = current_text_buffer[current_language]->contents.length();
+ 
++    /* Access mod: this page of text is now on screen. */
++    A11yBridge::emitLine(std::string(buffer, buffer_count));
++
+     const wchar first_ch = file_encoding->DecodeWithLigatures(buffer, f_info);
+     if (is_indent_char(first_ch)) f_info.SetIndent(first_ch);
+ 

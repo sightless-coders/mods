@@ -1,0 +1,67 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 82d5e21..f6bb0f4 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -113,6 +113,12 @@ void emitChoices(const std::vector<std::string>& items) {
+     }
+ }
+ 
++void emitMusic(const std::string& file) {
++    if (file.empty()) return;
++    init();
++    writeLine("{\"t\":\"bgm\",\"file\":\"" + escape(file) + "\"}");
++}
++
+ void emitMenu(const std::string& item) {
+     if (item.empty()) return;
+     init();
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 6ab8ab7..651a22c 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -35,6 +35,9 @@ void emitChoices(const std::vector<std::string>& items);
+ // A right-click / menu item is on screen.
+ void emitMenu(const std::string& item);
+ 
++// Background music changed; file is the path the engine is playing.
++void emitMusic(const std::string& file);
++
+ // Map a voice file path to an English character name; empty when unknown.
+ std::string speakerForVoice(const std::string& path);
+ 
+diff --git a/src/PonscripterLabel_command.cpp b/src/PonscripterLabel_command.cpp
+index e144b53..20797fa 100644
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -1638,6 +1638,8 @@ int PonscripterLabel::mp3Command(const pstring& cmd)
+     music_play_loop_flag = loop_flag;
+ 
+     music_file_name = script_h.readStrValue();
++    /* Access mod: report the background music the engine is about to play. */
++    A11yBridge::emitMusic(std::string((const char *)music_file_name));
+     playSound(music_file_name,
+ 	      SOUND_WAVE | SOUND_OGG_STREAMING | SOUND_MP3 | SOUND_MIDI,
+ 	      music_play_loop_flag, MIX_BGM_CHANNEL);
+diff --git a/src/PonscripterLabel_rmenu.cpp b/src/PonscripterLabel_rmenu.cpp
+index 7b4f79a..de627a7 100644
+--- a/src/PonscripterLabel_rmenu.cpp
++++ b/src/PonscripterLabel_rmenu.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ 
+ void PonscripterLabel::enterSystemCall()
+ {
+@@ -186,6 +187,10 @@ void PonscripterLabel::executeSystemMenu()
+             flush(refreshMode());
+         }
+ 
++        /* Access mod: the right-click menu is on screen; report its items. */
++        for (RMenuElt::iterator it = rmenu.begin(); it != rmenu.end(); ++it)
++            A11yBridge::emitMenu(std::string((const char *)it->label));
++
+         flushEvent();
+         event_mode = WAIT_BUTTON_MODE;
+         refreshMouseOverButton();
