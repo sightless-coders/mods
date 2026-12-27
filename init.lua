@@ -44,7 +44,7 @@ screens.install(speech)
 
 -- Said at load on purpose: if this line is not heard, the companion is not reading speech.txt, and
 -- nothing else the mod says will be heard either.
-log.info("Coromon Access loaded; speech file is " .. speech.filePath())
+log.info("Coromon Access loaded. " .. speech.stats())
 speech.say("Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on.", true)
 
 local function report(fn)

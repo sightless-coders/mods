@@ -64,7 +64,11 @@ The companion needs **PowerShell 7** (https://aka.ms/powershell). It speaks thro
   dialog objects (`classes.interface.dialog.dialog`, `battleDialog`, `BattleCornerDialog`,
   `RogueDialog`) and its notification toasts, and writes what it finds to `speech.txt` in this folder.
 - `companion/coromon-access.ps1`: reads `speech.txt` and speaks the new lines. It never touches the
-  game.
+  game, and it writes `companion.log` beside `speech.txt`: the file it opened, whether it exists, and
+  every line it spoke, so a session that says nothing still says why.
+- `compat.lua`: Coromon 1.4.x has no `MessageToast` module, and chalchiu's own Mod Info crashes on the
+  title screen without it. On versions older than 1.5.4 the mod registers a do-nothing stand-in, so
+  the other mods load and the mod count stays at 7. On 1.5.4 it does nothing.
 - `tests/run.lua`: offline tests. `lua5.1 tests/run.lua /path/to/chalchiu .`
 
 The game's Lua cannot call a screen reader directly, which is why there are two pieces.

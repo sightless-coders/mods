@@ -21,7 +21,8 @@ local seq = 0
 local records = {}
 local muted = false
 local last = ""
-local warned = false
+local writes = 0
+local failures = 0
 
 local function oneLine(value)
   return (tostring(value):gsub("[\r\n\t]+", " "))
@@ -69,19 +70,37 @@ function speech.flush()
     out[#out + 1] = records[i].seq .. "\t" .. records[i].interrupt .. "\t" .. records[i].text
   end
 
+  local body = table.concat(out, "\n") .. "\n"
   local ok = false
   if chalchiu and chalchiu.write_mod_file then
-    ok = chalchiu.write_mod_file(MOD_ID, FILE_NAME, table.concat(out, "\n") .. "\n")
+    ok = chalchiu.write_mod_file(MOD_ID, FILE_NAME, body)
   end
-  if not ok and not warned then
-    warned = true
-    log.error("could not write " .. FILE_NAME .. ". Is the mod folder named " .. MOD_ID .. "?")
+  if ok then
+    writes = writes + 1
+  else
+    failures = failures + 1
+    -- said once, then occasionally: a tester's log should not fill up with the same line
+    if failures == 1 or failures % 50 == 0 then
+      log.error("could not write " .. FILE_NAME .. " (" .. failures .. " failure(s)). Is the mod folder named "
+        .. MOD_ID .. "?")
+    end
   end
+  return ok
+end
+
+-- What the speech side is doing, for chalchiu.log: the file, how many records it holds, and whether
+-- the writes are landing. If a tester hears nothing, this says whether the mod ever wrote anything.
+function speech.stats()
+  return speech.filePath() .. ": " .. #records .. " record(s) kept, " .. writes .. " write(s), "
+    .. failures .. " failure(s)"
 end
 
 -- Write the file at load, so the companion can find it before anything is said.
 function speech.start()
   speech.flush()
+  if seq % 25 == 0 then
+    log.info(speech.stats())
+  end
 end
 
 function speech.repeatLast()
