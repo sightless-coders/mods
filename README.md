@@ -11,7 +11,7 @@ did, what you heard and what you expected instead.
 | mod | the game | state | download |
 | --- | --- | --- | --- |
 | [Oolite speech companion](oolite-speech/) | Oolite, the open source Elite | first working build, 24 December 2026: status, market, scanner and the galaxy chart, all by ear | [oolite-speech.zip](https://github.com/sightless-coders/mods/releases/download/oolite-speech-v1.0/oolite-speech.zip) |
-| [Umineko access mod](umineko/) | Umineko When They Cry | builds in progress: the engine patch and the screen-reader reader compile for Windows, but neither has been run against the game yet | - |
+| [Umineko access mod](umineko/) | Umineko When They Cry | test build, 27 December 2026: the engine patch and the reader compile for Windows and are here to download, but neither has been run against the game yet | [umineko-access-v0.1.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.1/umineko-access-v0.1.zip) |
 | [HCR Access](hcr-access/) | Hill Climb Racing on PC (Microsoft Store build 1.41.1.0 x86) | first build: coins, gems and pickups spoken, fuel unconfirmed, distance not mapped, and it has never been run against the game | [hcr-access.zip](https://github.com/sightless-coders/mods/releases/download/hcr-access-v0.2/hcr-access.zip) |
 | [Coromon Access](coromon-access/) | Coromon | build started: dialog, battle text, choices, popups and screen names spoken, keys for squad, place and gold. Never run against the game | - |
 | [Kindergarten Access](kindergarten-access/) | Kindergarten 2 and 3 | build started: reads the game's text as it appears, with keys to read the whole screen. Never run against the game | - |

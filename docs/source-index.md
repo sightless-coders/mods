@@ -13,6 +13,7 @@ download. This file is the map of those branches.
 | `bloomtown-access` | Bloomtown: A Different Story | build started, builds and its tests pass, never run against the game |
 | `rgss-access` | RPG Maker XP, VX and VX Ace | build started: the patcher's Python tests pass, the Ruby tests have not been run, and the loose-file precedence is unconfirmed on a real game |
 | `unity-remaster-access` | Unity remasters of old RPG Maker games (Corpse Party 2021 first) | build started: built by Windows CI, never run against a game |
+| `umineko-access` | Umineko When They Cry | v0.1: the engine patch and the reader build on Windows CI, which also publishes the zip, and neither has been run against the game |
 
 Crash 4 is an experiment before it is a mod, and the N. Sane Trilogy and Spyro are written off, with
 reasons, in [docs/feasibility.md](docs/feasibility.md).
