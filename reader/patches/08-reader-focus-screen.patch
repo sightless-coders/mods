@@ -1,0 +1,97 @@
+diff --git a/reader/Program.cs b/reader/Program.cs
+index b7f6568..59b8514 100644
+--- a/reader/Program.cs
++++ b/reader/Program.cs
+@@ -44,6 +44,7 @@ namespace UminekoReader
+         public static void Speak(string text, bool interrupt)
+         {
+             if (string.IsNullOrEmpty(text)) return;
++            Program.Diag("speak: " + text);
+             if (useNvda) Nvda.Speak(text, interrupt);
+             else
+             {
+@@ -70,7 +71,7 @@ namespace UminekoReader
+         static readonly string diagPath = Path.Combine(exeDir, "UminekoReader.log");
+         static readonly object diagLock = new object();
+ 
+-        static void Diag(string message)
++        internal static void Diag(string message)
+         {
+             try
+             {
+@@ -86,6 +87,7 @@ namespace UminekoReader
+         static bool stateMode;
+         static bool logGiven;
+         static string lastSpeaker = "";
++        static string lastScreen = "";
+ 
+         const int MOD_ALT = 0x1, MOD_CONTROL = 0x2;
+         const int WM_HOTKEY = 0x0312;
+@@ -408,18 +410,66 @@ namespace UminekoReader
+             if (t == "focus")
+             {
+                 string n = Field(json, "n"), of = Field(json, "of");
+-                lastSpoken = "Button " + n + " of " + of;
++                string label = Field(json, "label");
++                // Bridge 3 sends the name of the button. A build without it sends
++                // the position only, so the older wording still works.
++                lastSpoken = label.Length > 0
++                    ? label + ", button " + n + " of " + of
++                    : "Button " + n + " of " + of;
+                 lastSpeaker = "";
+                 Speech.Speak(lastSpoken, true);
+                 return;
+             }
++            if (t == "screen")
++            {
++                // The whole menu, once, when it appears: what is on this screen.
++                string of = Field(json, "of");
++                var names = new List<string>();
++                int i = json.IndexOf("\"buttons\":[", StringComparison.Ordinal);
++                if (i >= 0)
++                {
++                    int p = i + 11;
++                    while (p < json.Length && json[p] != ']')
++                    {
++                        if (json[p] == '"')
++                        {
++                            var sb = new StringBuilder();
++                            p++;
++                            while (p < json.Length && json[p] != '"')
++                            {
++                                if (json[p] == '\\' && p + 1 < json.Length) { sb.Append(json[p + 1]); p += 2; continue; }
++                                sb.Append(json[p]); p++;
++                            }
++                            names.Add(sb.ToString());
++                        }
++                        p++;
++                    }
++                }
++                var keep = new List<string>();
++                foreach (string one in names) if (one.Length > 0) keep.Add(one);
++                if (keep.Count == 0) return;
++                string spoken = "Menu: " + string.Join(", ", keep.ToArray())
++                    + ". " + (of.Length > 0 ? of : keep.Count.ToString()) + " buttons.";
++                if (spoken == lastScreen) return;
++                lastScreen = spoken;
++                lastSpoken = spoken;
++                lastSpeaker = "";
++                Speech.Speak(spoken, true);
++                return;
++            }
+             if (t == "diag")
+             {
+                 Diag("engine says: " + Field(json, "what"));
+                 return;
+             }
++            if (t == "hello")
++            {
++                Diag("engine hello, bridge " + Field(json, "bridge"));
++                return;
++            }
+             if (t == "start")
+             {
++                Diag("engine bridge " + Field(json, "bridge"));
+                 Diag("engine start: exe folder " + Field(json, "exe_dir")
+                      + ", working directory " + Field(json, "cwd")
+                      + ", paths tried " + Field(json, "tried"));

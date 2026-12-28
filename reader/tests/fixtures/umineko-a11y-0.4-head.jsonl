@@ -1,0 +1,30 @@
+{"t":"start","bridge":2,"exe_dir":"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Umineko\\","cwd":"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Umineko","tried":" | C:\\Program Files (x86)\\Steam\\steamapps\\common\\Umineko\\umineko-a11y.jsonl=ok"}
+{"t":"hello","bridge":1}
+{"t":"diag","what":"main: options parsed"}
+{"t":"diag","what":"script: opened '.\\0.utf' in folder '.\\' (searched for)"}
+{"t":"diag","what":"main: init ok, event loop starting"}
+{"t":"diag","what":"button focus 2 of 4"}
+{"t":"focus","n":2,"of":4}
+{"t":"diag","what":"button focus 2 of 4"}
+{"t":"focus","n":2,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}
+{"t":"focus","n":1,"of":4}
+{"t":"diag","what":"button focus 1 of 4"}

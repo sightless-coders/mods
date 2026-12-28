@@ -1,7 +1,11 @@
 name: build
 
 # Builds the Umineko access mod on Windows: the engine patch on 07th-mod's Ponscripter fork, and the
-# reader. On a manual run it also publishes the zip as a release, which is the download people get.
+# reader, as two separate jobs so a broken reader fails on its own and never reaches a tester. A
+# third job puts the two together and, on a manual run, publishes the zip as a release.
+#
+# Every artifact name carries the mod version and the bridge protocol version the engine was built
+# with, so a tester never has to guess which exe they have.
 #
 # This lives in the public mods repository on purpose: public repositories use free Actions minutes,
 # and the private repository's artifact storage is full, so a build there cannot be downloaded.
@@ -14,13 +18,16 @@ on:
 permissions:
   contents: write
 
+env:
+  VERSION: "0.5"
+  BRIDGE: "3"
+  TAG: umineko-access-v0.5
+  ZIP: umineko-access-v0.5.zip
+
 jobs:
-  windows:
-    name: engine and reader, Windows
+  engine:
+    name: engine, ponscr.exe (v0.5, bridge 3)
     runs-on: windows-latest
-    env:
-      TAG: umineko-access-v0.4
-      ZIP: umineko-access-v0.4.zip
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,20 +50,21 @@ jobs:
           git checkout ba457e42
           git log --oneline -1
 
-      - name: apply the six patches in order
+      - name: apply the patches in order
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
-            crs=$(grep -c $'\r' "$src" || true)
-            echo "lines ending in CR in the patch: $crs"
+            if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
             tr -d '\r' < "$src" > "/tmp/$p.patch"
             git apply --check "/tmp/$p.patch"
             git apply "/tmp/$p.patch"
           done
           git status --short
+          echo "== the bridge version this build carries"
+          grep -n "BRIDGE_VERSION = " src/A11yBridge.h
 
       - name: configure and make
         shell: msys2 {0}
@@ -66,6 +74,21 @@ jobs:
           make -j2
           ls -l src/ponscr.exe
           sha256sum src/ponscr.exe
+
+      - name: upload ponscr.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: ponscr-v0.5-bridge3-windows-x86
+          path: engine/src/ponscr.exe
+          if-no-files-found: error
+
+  reader:
+    name: reader, UminekoReader.exe (v0.5, bridge 3)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -91,24 +114,85 @@ jobs:
           }
           Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object FullName, Length
 
+      - name: smoke test against a real 0.4 log
+        shell: pwsh
+        run: |
+          # The head of the 28 December log a tester sent from Steam, then the records a bridge 3
+          # engine writes. The reader starts at the end of the file and follows it, as it does in
+          # the game, so the new records are appended after it is running.
+          $dir = Join-Path $env:RUNNER_TEMP "smoke"
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          Copy-Item "mod/reader/tests/fixtures/umineko-a11y-0.4-head.jsonl" "$dir/umineko-a11y.jsonl"
+          $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "no UminekoReader.exe was built" }
+          Copy-Item $exe.FullName "$dir/UminekoReader.exe"
+          $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
+          Start-Sleep -Seconds 4
+          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-0.5-tail.jsonl")
+          Start-Sleep -Seconds 4
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          $logPath = "$dir/UminekoReader.log"
+          if (-not (Test-Path $logPath)) { throw "the reader wrote no log" }
+          Get-Content $logPath | Select-Object -Last 25
+          $log = Get-Content $logPath -Raw
+          $want = @(
+            @("no pages",              "the 0.4 head has no page in it and the reader must say so"),
+            @("speak: system, button 3 of 4", "a labelled focus record must be spoken with its name"),
+            @("speak: Button 1 of 4",  "a focus record with no label must still be spoken"),
+            @("speak: Menu: clear, language, system, old sprites", "the screen list must be spoken"),
+            @("speak: Natsuhi. It was a quiet night.", "a page must be spoken with its speaker"),
+            @("speak: Choice 1 of 2: Cast the spell", "a choice must be spoken")
+          )
+          $bad = 0
+          foreach ($w in $want) {
+            if ($log -notmatch [regex]::Escape($w[0])) { Write-Host "MISSING: $($w[1])"; $bad++ }
+          }
+          if ($bad -gt 0) { throw "$bad of $($want.Count) smoke checks failed" }
+          Write-Host "all smoke checks passed"
+
+      - name: upload UminekoReader.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: umineko-reader-v0.5-bridge3-windows
+          path: mod/reader/bin/**/UminekoReader.exe
+          if-no-files-found: error
+
+  package:
+    name: package and release
+    runs-on: windows-latest
+    needs: [engine, reader]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ponscr-v0.5-bridge3-windows-x86
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: umineko-reader-v0.5-bridge3-windows
+          path: dist
+
       - name: assemble the download
         shell: pwsh
         run: |
-          New-Item -ItemType Directory dist | Out-Null
-          Copy-Item engine/src/ponscr.exe dist/ponscr.exe
-          $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
-          if (-not $exe) { throw "no UminekoReader.exe" }
-          Copy-Item $exe.FullName dist/UminekoReader.exe
+          # The reader artifact keeps the folder the exe was built in, so put it at the top.
+          $exe = Get-ChildItem dist -Recurse -Filter UminekoReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "the reader artifact did not contain UminekoReader.exe" }
+          Copy-Item $exe.FullName dist/UminekoReader.exe -Force
           Copy-Item mod/engine/patches dist/patches -Recurse
           Copy-Item mod/INSTALL.md dist/INSTALL.md
           Copy-Item mod/DIAGNOSTIC.md dist/DIAGNOSTIC.md
           Copy-Item mod/README.md dist/README.md
           Copy-Item mod/LICENSE dist/LICENSE
-          Compress-Archive -Path dist/* -DestinationPath $env:ZIP -Force
           Get-ChildItem dist | Select-Object Name, Length
-          Get-FileHash $env:ZIP -Algorithm SHA256 | Select-Object Hash
+          Compress-Archive -Path dist/* -DestinationPath $env:ZIP -Force
           (Get-FileHash dist/ponscr.exe -Algorithm SHA256).Hash
           (Get-FileHash dist/UminekoReader.exe -Algorithm SHA256).Hash
+          Get-FileHash $env:ZIP -Algorithm SHA256 | Select-Object Hash
 
       - name: publish the release
         if: github.event_name == 'workflow_dispatch'
@@ -124,7 +208,7 @@ jobs:
           Set-Content -Path release-notes.md -Value $notes -Encoding utf8
           gh release view $env:TAG 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --title "Umineko access 0.4 (test build)" --notes-file release-notes.md --prerelease
+            gh release create $env:TAG --title "Umineko access 0.5 (test build)" --notes-file release-notes.md --prerelease
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } else {
             gh release edit $env:TAG --notes-file release-notes.md
