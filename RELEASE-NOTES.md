@@ -1,26 +1,45 @@
-# Umineko access 0.9, test build
+# Umineko access 0.10, test build
 
-**This build changes nothing except logging. Nothing about how the mod reads, names or speaks has
-been touched.**
+**Still a finding-out build. One real change, the rest is logging.**
 
-The speaker's name is still missing from every line. The name comes from the voice file the line
-plays, and 0.8 read that name and got nothing, so the next thing needed is the name itself.
+0.9's four log lines answered the first half of the question: the game does hand the name over, and
+all four names it showed were sounds, not people.
 
-## What it adds
+## What the four lines showed
 
-Four lines in the log at the start of a session, and nothing else:
+```
+voice name 'ME\A3_05051.WAV' -> ''
+voice name 'SE\bell1.wav'    -> ''
+voice name 'SE\A5_07201.WAV' -> ''
+voice name 'SE\A6_24636.WAV' -> ''
+```
 
-- The first four voice names the game hands over, and what each one turned into. For example:
-  `voice name 'nan_1e1' -> 'Nanjo'`.
-- The first four pages, and the speaker that went out with each: `page emitted with speaker 'Nanjo'`.
+`SE\` is the game's sound-effect folder and `ME\` its music-and-ambience folder. The game plays those
+through the same command it plays voices through, and it plays several of them before any character
+speaks, so the four-line window filled up with door slams and bell tolls before a voice ever arrived.
 
-Between them they say whether the name arrives at all, in what shape, and whether it survives to the
-page. If no voice-name line appears at all, the game is not playing voices the way the mod expects,
-and that is the answer too.
+## What changed
+
+**A sound can no longer be named as a person.** Anything handed over from `SE\` or `ME\` is refused
+before any name lookup runs. Without that, a sound file whose number happened to land on a character
+code could have been announced as that character.
+
+**The log now looks past the sounds.** The first twelve names that are not sound effects are written
+down instead of the first four of everything, and the first sound effect is noted once so the two can
+be told apart.
+
+**Each of the first four pages says what was live when it went out**, including the names that had
+just gone by:
+
+```
+page emitted with speaker 'Nanjo', last names: voice\nan_1e1.ogg | SE\bell1.wav
+```
+
+That line is the one that will settle it: it shows whether a voice name was sitting there when the
+page was spoken, and if not, what was.
 
 ## What to send
 
-Both files as usual: `umineko-a11y.jsonl` and `UminekoReader.log`. Ten seconds of story after the
-first page is enough; the lines appear at the very start.
+Both files as usual, after ten or twenty pages of story. The lines appear at the start of the log.
 
-Everything else is as it was in 0.8, including the check list.
+Nothing else is touched. Reading, naming and speaking behave exactly as they did in 0.9.

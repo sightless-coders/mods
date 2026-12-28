@@ -1,0 +1,82 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -323,7 +323,20 @@
+     {0,0}
+ };
+ 
++bool isSoundNotSpeech(const std::string& path) {
++    /* The game plays sound effects and music stings through the same command
++       that plays voices: the first run on 0.9 logged SE\\bell1.wav and
++       ME\\A3_05051.WAV among the voice names. Those are not people, and no rule
++       of ours may name one. */
++    if (path.size() < 3) return false;
++    char a = (char)toupper((unsigned char)path[0]);
++    char b = (char)toupper((unsigned char)path[1]);
++    if (path[2] != '\\' && path[2] != '/') return false;
++    return (a == 'S' && b == 'E') || (a == 'M' && b == 'E');
++}
++
+ std::string speakerForVoice(const std::string& path) {
++    if (isSoundNotSpeech(path)) return std::string();
+     size_t slash = path.find_last_of("/\\");
+     std::string file = (slash == std::string::npos) ? path : path.substr(slash + 1);
+     if (file.size() < 4) return std::string();
+@@ -365,20 +378,34 @@
+     return std::string();
+ }
+ 
++/* The last few names handed over, oldest first. The page line below prints
++   them, so one session shows which name was live when a page went out. */
++std::string g_recent[4];
++int g_recent_at = 0;
++
+ void setVoice(const std::string& path) {
+-    /* The first few voice names go into the log. A tester's session is the only
+-       place that shows what this build is really handed, and when the speaker
+-       comes out empty this line says whether the name arrived at all, in what
+-       shape, and what it turned into. If no such line appears, dwave is not
+-       being called and the name is coming from somewhere else entirely. */
++    /* The first few names that are not sound effects go into the log. A tester's
++       session is the only place that shows what this build is really handed.
++       0.9 logged the first four of everything and caught only sound effects, so
++       the sounds are skipped here and the window is wider. */
+     static int logged = 0;
+-    if (logged < 4) {
++    static int sounds = 0;
++    bool sound = isSoundNotSpeech(path);
++    if (sound) sounds++;
++    std::string p = path.size() > 120 ? path.substr(0, 120) : path;
++    g_recent[g_recent_at] = p;
++    g_recent_at = (g_recent_at + 1) % 4;
++    if (!sound && logged < 12) {
+         logged++;
+         init();
+-        std::string p = path.size() > 120 ? path.substr(0, 120) : path;
+         writeLine("{\"t\":\"diag\",\"what\":\"voice name '" + escape(p)
+                   + "' -> '" + escape(speakerForVoice(path)) + "'\"}");
+     }
++    else if (sound && sounds == 1) {
++        init();
++        writeLine("{\"t\":\"diag\",\"what\":\"first sound effect through the voice command: '"
++                  + escape(p) + "'\"}");
++    }
+     g_pending_speaker = speakerForVoice(path);
+ }
+ 
+@@ -405,8 +432,15 @@
+         static int logged = 0;
+         if (logged < 4) {
+             logged++;
++            std::string recent;
++            for (int i = 0; i < 4; i++) {
++                int at = (g_recent_at + i) % 4;
++                if (g_recent[at].empty()) continue;
++                if (!recent.empty()) recent += " | ";
++                recent += g_recent[at];
++            }
+             writeLine("{\"t\":\"diag\",\"what\":\"page emitted with speaker '"
+-                      + escape(g_pending_speaker) + "'\"}");
++                      + escape(g_pending_speaker) + "', last names: " + escape(recent) + "\"}");
+         }
+     }
+     std::string s = "{\"t\":\"line\",\"spk\":\"" + escape(g_pending_speaker)
