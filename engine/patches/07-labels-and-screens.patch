@@ -1,0 +1,231 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 0718c0a..42747b6 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -1,6 +1,7 @@
+ // A11yBridge.cpp - see A11yBridge.h.
+ #include "A11yBridge.h"
+ 
++#include <cctype>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+@@ -128,10 +129,11 @@ void init() {
+     }
+     if (!g_log) return;
+ 
+-    writeLine("{\"t\":\"start\",\"bridge\":2,\"exe_dir\":\"" + escape(dir)
++    writeLine("{\"t\":\"start\",\"bridge\":" + std::to_string((long)BRIDGE_VERSION)
++              + ",\"exe_dir\":\"" + escape(dir)
+               + "\",\"cwd\":\"" + escape(cwd())
+               + "\",\"tried\":\"" + escape(tried) + "\"}");
+-    writeLine("{\"t\":\"hello\",\"bridge\":1}");
++    writeLine("{\"t\":\"hello\",\"bridge\":" + std::to_string((long)BRIDGE_VERSION) + "}");
+ }
+ 
+ void note(const std::string& what) {
+@@ -139,11 +141,89 @@ void note(const std::string& what) {
+     writeLine("{\"t\":\"diag\",\"what\":\"" + escape(what) + "\"}");
+ }
+ 
+-void focus(int n, int of) {
++void focus(int n, int of, const std::string& label) {
+     init();
+-    char head[64];
+-    snprintf(head, sizeof head, "{\"t\":\"focus\",\"n\":%d,\"of\":%d}", n, of);
+-    writeLine(head);
++    char head[96];
++    snprintf(head, sizeof head, "{\"t\":\"focus\",\"n\":%d,\"of\":%d,\"label\":\"", n, of);
++    writeLine(std::string(head) + escape(label) + "\"}");
++}
++
++void buttonScreen(const std::vector<std::string>& labels) {
++    if (labels.empty()) return;
++    init();
++    /* One line per screen, and only when the screen changes: a screen that is
++       redrawn (a repaint, a mouse move) must not repeat itself. */
++    static std::string last;
++    std::string joined;
++    char buf[64];
++    snprintf(buf, sizeof buf, "{\"t\":\"screen\",\"of\":%d,\"buttons\":[", (int)labels.size());
++    joined = buf;
++    for (size_t i = 0; i < labels.size(); i++) {
++        if (i) joined += ",";
++        joined += "\"" + escape(labels[i]) + "\"";
++    }
++    joined += "]}";
++    if (joined == last) return;
++    last = joined;
++    writeLine(joined);
++}
++
++std::string buttonLabel(const std::string& raw, bool is_text) {
++    std::string s = raw;
++    if (s.empty()) return s;
++
++    if (is_text) {
++        /* A text button keeps its string after the last ';' of the image code,
++           and the 07th-mod scripts prefix it with the language: "en\Text". */
++        size_t semi = s.find_last_of(';');
++        if (semi != std::string::npos) s = s.substr(semi + 1);
++        if (s.size() > 3 && s[2] == '\\'
++            && isalpha((unsigned char)s[0]) && isalpha((unsigned char)s[1]))
++            s = s.substr(3);
++        /* Drop the inline colour/size codes, "^~c4~" and friends. */
++        std::string plain;
++        for (size_t i = 0; i < s.size(); ) {
++            if (s[i] == '^' && i + 1 < s.size() && s[i + 1] == '~') {
++                size_t end = s.find('~', i + 2);
++                i = (end == std::string::npos) ? s.size() : end + 1;
++                continue;
++            }
++            plain += s[i++];
++        }
++        while (!plain.empty() && (plain[0] == ' ' || plain[0] == '\t')) plain.erase(0, 1);
++        while (!plain.empty() && (plain[plain.size() - 1] == ' ' || plain[plain.size() - 1] == '\t'))
++            plain.erase(plain.size() - 1);
++        return plain;
++    }
++
++    /* An image name: bmp\r_click\r_btn_system.png -> system. */
++    size_t slash = s.find_last_of("/\\");
++    if (slash != std::string::npos) s = s.substr(slash + 1);
++    size_t dot = s.find_last_of('.');
++    if (dot != std::string::npos && dot > 0) s = s.substr(0, dot);
++
++    const char* prefixes[] = {"r_btn_", "btn_", "r_", 0};
++    for (int i = 0; prefixes[i]; i++) {
++        size_t n = strlen(prefixes[i]);
++        if (s.size() > n && s.compare(0, n, prefixes[i]) == 0) { s = s.substr(n); break; }
++    }
++    if (s.size() > 4 && s.compare(s.size() - 4, 4, "_lsp") == 0) s.erase(s.size() - 4);
++    for (size_t i = 0; i < s.size(); i++)
++        if (s[i] == '_' || s[i] == '-') s[i] = ' ';
++
++    /* Names that are not words. Each one is the script's own shorthand: the
++       sprite toggle is r_btn_oimages / r_btn_nimages for the old and new
++       sprite sets, and the menu calls its music and extra list the grimoire. */
++    struct Alias { const char* name; const char* spoken; };
++    static const Alias aliases[] = {
++        {"oimages", "old sprites"}, {"nimages", "new sprites"},
++        {"grim", "grimoire"},       {"char", "characters"},
++        {0, 0}
++    };
++    for (int i = 0; aliases[i].name; i++)
++        if (s == aliases[i].name) return aliases[i].spoken;
++
++    return s;
+ }
+ 
+ std::string speakerForVoice(const std::string& path) {
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index a6b20b1..5b5c89c 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -20,6 +20,12 @@
+ 
+ namespace A11yBridge {
+ 
++// Bridge protocol version. Bumped whenever the set of events, or the meaning of
++// a field, changes. It is written on the first line of every log and again in
++// the hello line, so a tester's file always says which contract produced it and
++// the reader can report the same number.
++const int BRIDGE_VERSION = 3;
++
+ // Open the log (called once at startup; safe to call again).
+ void init();
+ 
+@@ -45,9 +51,19 @@ std::string speakerForVoice(const std::string& path);
+ // emitted. Opens the log if it is not open yet.
+ void note(const std::string& what);
+ 
+-// Which of how many clickable items has the keyboard focus. Emitted when the
+-// player moves between buttons on a screen that has no text to read.
+-void focus(int n, int of);
++// Which of how many clickable items has the keyboard focus, and what that item
++// is. label is the engine's own name for the button: the text of a text button
++// (the ones the select command builds), or the image name of a sprite button,
++// which is how every Umineko menu is drawn. Empty when the engine has no name.
++void focus(int n, int of, const std::string& label);
++
++// A screen of buttons has just appeared. labels are all of them, in order, so
++// the player can hear the menu before moving around inside it.
++void buttonScreen(const std::vector<std::string>& labels);
++
++// Turn a button's raw name into something a person can hear. is_text is true
++// when raw is the button's own visible text rather than an image path.
++std::string buttonLabel(const std::string& raw, bool is_text);
+ 
+ }
+ 
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 1e63e14..6a0fe17 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -741,9 +741,41 @@ void PonscripterLabel::shiftCursorOnButton(int diff)
+     warpMouse(x, y);
+     mouseOverCheck(x, y);
+ 
+-    A11yBridge::note("button focus " + std::to_string((long)index + 1)
+-                     + " of " + std::to_string((long)keys.size()));
+-    A11yBridge::focus(index + 1, (int)keys.size());
++    /* Access mod: name every button on this screen, then say which one has the
++       focus and what it is. The names are the engine's own: a text button's
++       text (the select command builds those, and stores the words in the
++       sprite's file name), or the image name of a sprite button, which is how
++       Umineko draws every menu it has - there is no caption string to read for
++       those, because the words are baked into the bitmap. */
++    std::vector<std::string> a11y_labels;
++    for (size_t i = 0; i < keys.size(); i++) {
++        ButtonElt::iterator bit = buttons.find(keys[i]);
++        if (bit == buttons.end()) { a11y_labels.push_back(std::string()); continue; }
++        ButtonElt& be = bit->second;
++        std::string label;
++        if (be.button_type == ButtonElt::SPRITE_BUTTON ||
++            be.button_type == ButtonElt::EX_SPRITE_BUTTON) {
++            int sn = be.sprite_no;
++            if (sn >= 0 && sn < ONS_MIX_CHANNELS) {
++                AnimationInfo& si = sprite_info[sn];
++                label = A11yBridge::buttonLabel(
++                    std::string((const char *)si.file_name),
++                    si.trans_mode == AnimationInfo::TRANS_STRING);
++            }
++        }
++        else if (be.anim[0]) {
++            label = A11yBridge::buttonLabel(
++                std::string((const char *)be.anim[0]->file_name),
++                be.anim[0]->trans_mode == AnimationInfo::TRANS_STRING);
++        }
++        a11y_labels.push_back(label);
++    }
++
++    /* diff == 0 is the first frame of a button screen: list the whole menu
++       once, so the player hears what is on it before walking around it. */
++    if (diff == 0) A11yBridge::buttonScreen(a11y_labels);
++
++    A11yBridge::focus(index + 1, (int)keys.size(), a11y_labels[index]);
+ }
+ 
+ 
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index 5a4d379..8649743 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -446,17 +446,6 @@ int PonscripterLabel::clickWait(bool display_char)
+ 
+ int PonscripterLabel::clickNewPage(bool display_char)
+ {
+-    /* Access mod: this is where a page of text finishes on screen. */
+-    {
+-        int a11y_lang = current_language;
+-        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+-        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-        A11yBridge::note("clickNewPage: page buffer is "
+-                         + std::to_string((long)a11y_page.length()) + " chars");
+-        if (a11y_page.length() > 0)
+-            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
+-    }
+-
+     const char* c = script_h.getStrBuf(string_buffer_offset);
+ 
+     bool enabled = current_read_language == -1 || current_read_language == current_language;
