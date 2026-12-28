@@ -1,0 +1,166 @@
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -60,6 +60,7 @@
+ // A screen of buttons has just appeared. labels are all of them, in order, so
+ // the player can hear the menu before moving around inside it.
+ void buttonScreen(const std::vector<std::string>& labels);
++void buttonDetail(const std::vector<std::string>& detail);
+ 
+ // Turn a button's raw name into something a person can hear. is_text is true
+ // when raw is the button's own visible text rather than an image path.
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -214,6 +214,23 @@
+     writeLine(joined);
+ }
+ 
++/* What the engine holds for a button it could not name. Written once per
++   screen, only when a button came out nameless: it is how the next log says
++   where that menu keeps its words. */
++void buttonDetail(const std::vector<std::string>& detail) {
++    if (detail.empty()) return;
++    static std::string last;
++    std::string joined;
++    for (size_t i = 0; i < detail.size(); i++) {
++        if (i) joined += " | ";
++        joined += detail[i];
++    }
++    if (joined == last) return;
++    last = joined;
++    init();
++    writeLine("{\"t\":\"diag\",\"what\":\"nameless buttons: " + escape(joined) + "\"}");
++}
++
+ std::string buttonLabel(const std::string& raw, bool is_text) {
+     std::string s = raw;
+     if (s.empty()) return s;
+@@ -272,11 +289,47 @@
+     return s;
+ }
+ 
++/* The voice file names the speaker. The 07th-mod scripts call
++   "dwave 0, <code>_<scene>e<n>" and the code is the character's own short name:
++   nan_1e1 is Nanjo, bea_3e2069 is Beatrice. The table below was built from the
++   game's own script, 0.utf, by pairing every dwave file name with the ";＜NAME"
++   comment that follows its line (the comment the voice parser writes there).
++   A code with no certain pairing is left out on purpose: a wrong name is worse
++   for the player than no name. */
++struct LetterCode { const char* code; const char* name; };
++const LetterCode kLetterCodes[] = {
++    {"ama","Amakusa"},  {"ar","Maria"},     {"bea","Beatrice"}, {"ber","Bernkastel"},
++    {"but","Battler"},  {"enj","Ange"},     {"es","Jessica"},   {"eva","Eva"},
++    {"gap","Gaap"},     {"gen","Genji"},    {"geo","George"},   {"goh","Gohda"},
++    {"hid","Hideyoshi"},{"jes","Jessica"},  {"kan","Kanon"},    {"kas","Kasumi"},
++    {"kin","Kinzo"},    {"kir","Kyrie"},    {"kla","Krauss"},   {"kum","Kumasawa"},
++    {"lam","Lambdadelta"},{"mar","Maria"},  {"nan","Nanjo"},    {"nat","Natsuhi"},
++    {"os","Rosa"},      {"ron","Ronove"},   {"ros","Rosa"},     {"rud","Rudolf"},
++    {"sak","Sakutaro"}, {"sha","Shannon"},  {"ut","Battler"},   {"wal","Virgilia"},
++    {0,0}
++};
++
+ std::string speakerForVoice(const std::string& path) {
+     size_t slash = path.find_last_of("/\\");
+     std::string file = (slash == std::string::npos) ? path : path.substr(slash + 1);
+     if (file.size() < 4) return std::string();
+-    // digits only, drop ".ogg"
++
++    /* The lettered sets: bea_3e2069.ogg, voice\bea_3e2069.ogg. */
++    size_t us = file.find('_');
++    if (us >= 2 && us <= 4) {
++        std::string code = file.substr(0, us);
++        bool alpha = true;
++        for (size_t i = 0; i < code.size(); i++)
++            if (!isalpha((unsigned char)code[i])) { alpha = false; break; }
++        if (alpha)
++            for (int i = 0; kLetterCodes[i].code; i++)
++                if (code == kLetterCodes[i].code) return kLetterCodes[i].name;
++    }
++
++    /* The numbered sets: 50900003.ogg, where the two digits after the first
++       are the character. The digits are taken from the file name only - the
++       folder above it (voice\03\) is a chapter number, and counting it in is
++       why the first build read every speaker as unknown. */
+     std::string digits;
+     for (size_t i = 0; i < file.size() && digits.size() < 9; i++)
+         if (file[i] >= '0' && file[i] <= '9') digits += file[i];
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -748,32 +748,54 @@
+        Umineko draws every menu it has - there is no caption string to read for
+        those, because the words are baked into the bitmap. */
+     std::vector<std::string> a11y_labels;
++    std::vector<std::string> a11y_detail;
+     for (size_t i = 0; i < keys.size(); i++) {
+         ButtonElt::iterator bit = buttons.find(keys[i]);
+         if (bit == buttons.end()) { a11y_labels.push_back(std::string()); continue; }
+         ButtonElt& be = bit->second;
+-        std::string label;
+-        if (be.button_type == ButtonElt::SPRITE_BUTTON ||
+-            be.button_type == ButtonElt::EX_SPRITE_BUTTON) {
++        const char* raw_image = "";
++        const char* raw_file  = "";
++        int trans = -1;
++        if (be.isSprite()) {
+             int sn = be.sprite_no;
+-            if (sn >= 0 && sn < ONS_MIX_CHANNELS) {
++            /* MAX_SPRITE_NUM, not ONS_MIX_CHANNELS: that constant is the audio
++               channel count (50), and the bar's buttons sit on sprite numbers
++               in the hundreds, so the whole lookup was skipped and every one
++               of the four came back empty. */
++            if (sn >= 0 && sn < MAX_SPRITE_NUM) {
+                 AnimationInfo& si = sprite_info[sn];
+-                /* A picture sprite keeps its file name in image_name and leaves
+-                   file_name empty; only a text sprite keeps its words in
+-                   file_name. Reading file_name for both is why the first build
+-                   named one button out of five screens. */
+-                if (si.trans_mode == AnimationInfo::TRANS_STRING)
+-                    label = A11yBridge::buttonLabel(std::string((const char *)si.file_name), true);
+-                else
+-                    label = A11yBridge::buttonLabel(std::string((const char *)si.image_name), false);
++                raw_image = (const char *)si.image_name;
++                raw_file  = (const char *)si.file_name;
++                if (!raw_image) raw_image = "";
++                if (!raw_file)  raw_file  = "";
++                trans = si.trans_mode;
+             }
+         }
+         else if (be.anim[0]) {
+             AnimationInfo* a = be.anim[0];
+-            if (a->trans_mode == AnimationInfo::TRANS_STRING)
+-                label = A11yBridge::buttonLabel(std::string((const char *)a->file_name), true);
+-            else
+-                label = A11yBridge::buttonLabel(std::string((const char *)a->image_name), false);
++            raw_image = (const char *)a->image_name;
++            raw_file  = (const char *)a->file_name;
++            if (!raw_image) raw_image = "";
++            if (!raw_file)  raw_file  = "";
++            trans = a->trans_mode;
++        }
++        /* A text button keeps its words in file_name; a picture button keeps
++           the picture's name in image_name. Try both, words first, so a button
++           that has a name at all is named. */
++        std::string label;
++        if (trans == AnimationInfo::TRANS_STRING && *raw_file)
++            label = A11yBridge::buttonLabel(std::string(raw_file), true);
++        else if (*raw_image)
++            label = A11yBridge::buttonLabel(std::string(raw_image), false);
++        else if (*raw_file)
++            label = A11yBridge::buttonLabel(std::string(raw_file), false);
++        if (label.empty()) {
++            /* A button we could not name. Say what the engine holds for it, so
++               the next log settles where the name is. */
++            char d[512];
++            snprintf(d, sizeof d, "key %d type %d sprite %d trans %d image '%s' file '%s'",
++                     keys[i], (int)be.button_type, be.sprite_no, trans, raw_image, raw_file);
++            a11y_detail.push_back(std::string(d));
+         }
+         a11y_labels.push_back(label);
+     }
+@@ -781,6 +803,7 @@
+     /* diff == 0 is the first frame of a button screen: list the whole menu
+        once, so the player hears what is on it before walking around it. */
+     if (diff == 0) A11yBridge::buttonScreen(a11y_labels);
++    if (diff == 0 && !a11y_detail.empty()) A11yBridge::buttonDetail(a11y_detail);
+ 
+     A11yBridge::focus(index + 1, (int)keys.size(), a11y_labels[index]);
+ }

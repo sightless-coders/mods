@@ -19,14 +19,14 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.6"
+  VERSION: "0.7"
   BRIDGE: "3"
-  TAG: umineko-access-v0.6
-  ZIP: umineko-access-v0.6.zip
+  TAG: umineko-access-v0.7
+  ZIP: umineko-access-v0.7.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.6, bridge 3)
+    name: engine, ponscr.exe (v0.7, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -78,12 +78,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.6-bridge3-windows-x86
+          name: ponscr-v0.7-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.6, bridge 3)
+    name: reader, UminekoReader.exe (v0.7, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +156,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.6-bridge3-windows
+          name: umineko-reader-v0.7-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -171,12 +171,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.6-bridge3-windows-x86
+          name: ponscr-v0.7-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.6-bridge3-windows
+          name: umineko-reader-v0.7-bridge3-windows
           path: dist
 
       - name: assemble the download
@@ -211,7 +211,7 @@ jobs:
           Set-Content -Path release-notes.md -Value $notes -Encoding utf8
           gh release view $env:TAG 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --title "Umineko access $env:VERSION (test build)" --notes-file release-notes.md --prerelease
+            gh release create $env:TAG --title "Umineko access 0.5 (test build)" --notes-file release-notes.md --prerelease
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } else {
             gh release edit $env:TAG --notes-file release-notes.md
