@@ -1,0 +1,253 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -481,6 +481,11 @@
+ };
+ 
+ int g_script_names_seen = 0;
++/* The page being held for its speaker; see emitLine. */
++bool g_page_pending = false;
++std::string g_page_text;
++std::string g_page_speaker;
++bool g_page_speech = false;
+ std::string g_pending_script_name;   /* as the script wrote it */
+ std::string g_pending_script_en;     /* mapped English, empty when unknown */
+ 
+@@ -511,7 +516,7 @@
+     return std::string();
+ }
+ 
+-void setScriptName(const std::string& comment) {
++void setScriptName(const std::string& comment, const std::string& next) {
+     if (comment.empty() || comment[0] != ';') return;
+     std::string line = comment;
+     while (!line.empty() && (unsigned char)line[line.size() - 1] <= ' ')
+@@ -543,53 +548,91 @@
+     g_pending_script_name = name;
+     g_pending_script_en = englishForScriptName(name);
+ 
++    /* A name that arrives after its page is still that page's name: the page is
++       held until the engine waits for input, so it is right here to receive it. */
++    if (g_page_pending && g_page_speech && g_page_speaker.empty())
++        g_page_speaker = g_pending_script_en;
++
+     static int logged = 0;
+     if (logged < 24) {
+         logged++;
+         init();
++        std::string ahead = next.size() > 100 ? next.substr(0, 100) : next;
+         writeLine("{\"t\":\"diag\",\"what\":\"script name line: '" + escape(name)
+-                  + "' -> '" + escape(g_pending_script_en) + "'\"}");
++                  + "' -> '" + escape(g_pending_script_en)
++                  + "', next line: '" + escape(ahead) + "'\"}");
+     }
+ }
+ 
+-void emitLine(const std::string& text) {
+-    if (text.empty() || text == g_last_text) return;
+-    /* The engine can hand the same page over again with more of it written: a
+-       redraw, or a page that grows before it is retired. The player has already
+-       heard the start, so only the new part is said. Without this the same
+-       paragraph came out twice, the second time with the next one stuck on. */
+-    std::string fresh = text;
+-    if (!g_last_text.empty() && text.size() > g_last_text.size()
+-        && text.compare(0, g_last_text.size(), g_last_text) == 0) {
+-        fresh = text.substr(g_last_text.size());
+-        while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n'))
+-            fresh.erase(0, 1);
+-        if (fresh.empty()) { g_last_text = text; return; }
++/* ---- the page buffer -------------------------------------------------- */
++
++/* A page is held for a moment instead of being written the instant it is
++   finished, because the script's name line for a speech can arrive just after
++   that speech's text. 0.13 wrote the page immediately, so a name that arrived
++   late was applied to the next page and every speaker was one line behind - the
++   worst kind of wrong, because the player believes the wrong person said it.
++   The page is flushed when the engine comes back to wait for input, which is
++   after the whole script burst for that page has been read, so a late name
++   still reaches the page it belongs to and an early one is already there. */
++
++/* Does this page read as something a character says? The script opens a great
++   many lines with a run of dots, so the test looks past those first. */
++bool looksLikeSpeech(const std::string& text) {
++    size_t at = 0;
++    while (at < text.size() && (text[at] == ' ' || text[at] == '\n'
++                                || text[at] == '\r' || text[at] == '\t'))
++        at++;
++    if (at < text.size() && text[at] == '.') {
++        size_t k = at;
++        while (k < text.size() && (text[k] == '.' || text[k] == ' ')) k++;
++        if (k < text.size() && (text[k] == '"' || text[k] == 0xe2)) at = k;
+     }
+-    g_last_text = text;
+-    init();
++    if (at >= text.size()) return false;
++    char c0 = text[at];
++    /* a straight quote, a curly quote, or a dash for a broken-off line */
++    return c0 == '"' || c0 == 0xe2 || c0 == '-';
++}
+ 
+-    /* Who is speaking, in the order we can trust: a voice file name, then the
+-       script's own name line. The script name is used only for a page that
+-       reads as speech, because the name covers the speech that follows it and
+-       narration between two speeches must not be read as if the character were
+-       saying it. */
+-    std::string speaker = g_pending_speaker;
+-    if (speaker.empty() && !g_pending_script_name.empty()) {
+-        size_t first = 0;
+-        while (first < fresh.size() && (fresh[first] == ' ' || fresh[first] == '\n'))
+-            first++;
+-        if (first < fresh.size()) {
+-            char c0 = fresh[first];
+-            /* a straight quote, a curly quote, or a dash for a broken-off line */
+-            if (c0 == '"' || c0 == 0xe2 || c0 == '-')
+-                speaker = g_pending_script_en;
+-        }
++/* A page that opens with a run of dots is spoken from its first real word: the
++   reader says "dot" for every one of them, and this script starts a great many
++   lines that way. */
++std::string spokenText(const std::string& text) {
++    /* Skip a run of dots, fullwidth stops, ellipses and spaces. */
++    size_t q = 0;
++    while (q < text.size() && (text[q] == ' ' || text[q] == '\t'
++                               || text[q] == '\r' || text[q] == '\n'))
++        q++;
++    bool quoted = false;
++    if (q < text.size() && (text[q] == '"' || (unsigned char)text[q] == 0xe2)) {
++        quoted = true;
++        q += ((unsigned char)text[q] == 0xe2) ? 3 : 1;   /* a curly quote is three bytes */
++    }
++    size_t at = q;
++    while (at < text.size()) {
++        char c = text[at];
++        if (c == '.' || c == ' ' || c == '\t' || c == '\r' || c == '\n') { at++; continue; }
++        if (at + 2 < text.size() && (unsigned char)text[at] == 0xe3
++            && (unsigned char)text[at + 1] == 0x80 && (unsigned char)text[at + 2] == 0x82)
++            { at += 3; continue; }                        /* the fullwidth full stop */
++        if (at + 2 < text.size() && (unsigned char)text[at] == 0xe2
++            && (unsigned char)text[at + 1] == 0x80 && (unsigned char)text[at + 2] == 0xa6)
++            { at += 3; continue; }                        /* the horizontal ellipsis */
++        break;
+     }
++    if (at == q) return text;                             /* nothing to strip */
++    if (!quoted) return text.substr(at);
++    /* keep the opening quote and drop the dots behind it, so it reads as
++       "Again instead of "dot dot dot dot dot dot Again */
++    return text.substr(0, q) + text.substr(at);
++}
++
++void flushPage() {
++    if (!g_page_pending) return;
++    std::string speaker = g_page_speaker;
++    if (speaker.empty() && g_page_speech && !g_pending_script_name.empty())
++        speaker = g_pending_script_en;
++    init();
+     {
+-        /* The other half of the voice question: a page goes out with whatever
+-           speaker was waiting. If the voice names look right in the log and this
+-           line still says none, the name is being lost between the two. */
+         static int logged = 0;
+         if (logged < 4) {
+             logged++;
+@@ -608,9 +651,43 @@
+                       + ", last names: " + escape(recent) + "\"}");
+         }
+     }
+-    std::string s = "{\"t\":\"line\",\"spk\":\"" + escape(speaker)
+-                  + "\",\"text\":\"" + escape(fresh) + "\"}";
+-    writeLine(s);
++    writeLine("{\"t\":\"line\",\"spk\":\"" + escape(speaker)
++              + "\",\"text\":\"" + escape(spokenText(g_page_text)) + "\"}");
++    g_page_pending = false;
++    g_page_text.clear();
++    g_page_speaker.clear();
++    g_page_speech = false;
++}
++
++/* Called when the engine comes back to wait for input. */
++void flushPending() {
++    flushPage();
++}
++
++void emitLine(const std::string& text) {
++    if (text.empty() || text == g_last_text) return;
++    /* The engine can hand the same page over again with more of it written: a
++       redraw, or a page that grows before it is retired. The player has already
++       heard the start, so only the new part is said. Without this the same
++       paragraph came out twice, the second time with the next one stuck on. */
++    std::string fresh = text;
++    if (!g_last_text.empty() && text.size() > g_last_text.size()
++        && text.compare(0, g_last_text.size(), g_last_text) == 0) {
++        fresh = text.substr(g_last_text.size());
++        while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n'))
++            fresh.erase(0, 1);
++        if (fresh.empty()) { g_last_text = text; return; }
++    }
++    g_last_text = text;
++
++    flushPage();   /* the page before this one is finished; speak it now */
++
++    g_page_text = fresh;
++    g_page_speech = looksLikeSpeech(fresh);
++    g_page_speaker = g_pending_speaker;
++    if (g_page_speaker.empty() && g_page_speech && !g_pending_script_name.empty())
++        g_page_speaker = g_pending_script_en;
++    g_page_pending = true;
+     g_pending_speaker.clear();
+ }
+ 
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -32,9 +32,14 @@
+ // The engine has just started playing a voice file; remember who is speaking.
+ void setVoice(const std::string& path);
+ 
+-// The engine has just read a comment line from the script. If it ends in a
+-// Japanese character it is the script's own marker for who speaks next.
+-void setScriptName(const std::string& comment);
++// The engine has just read a comment line from the script. If it is a name
++// line it marks who is speaking; next is the line that follows it, kept so a
++// report can show whether the name sits before or after its speech.
++void setScriptName(const std::string& comment, const std::string& next);
++
++// The engine is back at the point where it waits for the player. A page that
++// was being held for its speaker is written now.
++void flushPending();
+ 
+ // A page of text is now on screen: speaker (may be empty) + text.
+ void emitLine(const std::string& text);
+--- a/src/ScriptHandler.cpp
++++ b/src/ScriptHandler.cpp
+@@ -224,8 +224,18 @@
+         } while (ch != 0x0a && ch != '\0');
+         /* Access mod: the script marks the speaker with a comment line of its
+            own, so every comment is offered to the bridge. Anything that is not
+-           a name line is ignored there. */
+-        A11yBridge::setScriptName(std::string((const char *)string_buffer));
++           a name line is ignored there. The line after the comment goes with
++           it, so the log can show whether a name sits before or after the
++           speech it belongs to. */
++        {
++            const char* ahead = buf;
++            if (*ahead == 0x0a) ahead++;
++            size_t n = 0;
++            while (ahead[n] != 0 && ahead[n] != 0x0a && ahead[n] != 0x0d && n < 120)
++                n++;
++            A11yBridge::setScriptName(std::string((const char *)string_buffer),
++                                      std::string(ahead, n));
++        }
+     }
+     else if (ch & 0x80
+              || (ch >= '0' && ch <= '9')
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1331,6 +1331,10 @@
+     SDL_GetMouseState(&last_mouse_x, &last_mouse_y);
+ 
+     while (SDL_WaitEvent(&event)) {
++        /* Access mod: the engine is back at the point where it waits for the
++           player, which is after the whole script burst for the current page
++           has been read. A page held for its speaker is written here. */
++        A11yBridge::flushPending();
+         // ignore continous SDL_MOUSEMOTION
+         while (event.type == SDL_MOUSEMOTION) {
+             if (SDL_PeepEvents(&tmp_event, 1, SDL_PEEKEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT) == 0) break;

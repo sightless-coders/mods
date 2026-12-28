@@ -1,36 +1,40 @@
-# Umineko access 0.13 (test build)
+# Umineko access 0.14 (test build)
 
-One change from 0.12: the name line is recognised by its bracket, not by ending in Japanese.
+Two things fixed: the speaker was one line behind, and lines that open with a run of dots were read
+as a string of "dot dot dot" before the words.
 
-## What 0.12 got wrong
+## The latch
 
-0.12 counted every comment that ended in a Japanese character as a speaker marker. The vanilla script
-is full of those - menu labels, section headings, the whole define block - so its counter read 2961 by
-the fourth page, and the first twenty-four names it logged were things like 部活用　クイック, 観音開き
-and メッセージスピード: club activity quick, double doors, message speed. None of them is a person,
-and no line came out named.
+0.13 named every page from whatever name line had been read so far. The script writes a speech, then
+its name line, so by the time a page was written the name for that page had not arrived yet - and the
+name that did arrive landed on the next page. Every speaker was one line behind, which is the worst
+kind of wrong: the player believes the wrong person said it.
 
-The marker is a semicolon and the fullwidth less-than bracket together, the way the script writes
-`;＜霧江` for Kyrie. The bracket is what separates a name line from every other Japanese comment in
-the file. 0.13 requires it, and a comment without it is ignored before anything else is looked at.
+0.14 holds each page until the engine comes back to the point where it waits for the player. By then
+the whole script burst for that page has been read, including the name line that follows it, so a
+late name still reaches the page it belongs to and a name that arrives first is already in place.
+Narration is still never named, and a speech that runs over two pages keeps its speaker on both.
 
-## What that means for the count
+The log now also carries the line that follows each name line, so a report shows directly whether
+the name sits before or after its speech.
 
-The count on each page line now only goes up on a real name line, so it means what it says. A run
-that reports 0 for a whole session says the vanilla script has no `;＜` name lines in the story
-sections at all - the 07th-Mod patch is what puts them there - and then no build can name anybody
-from a vanilla script.
+## The dots
+
+Lines like "...Very few people would associate that color" and "............Again." were read with
+every dot spoken. A page is now spoken from its first real word, keeping the opening quote but
+dropping the dots behind it: "Again.  ...So, you still have not."
 
 ## Checked before publishing
 
-- patch 15 applies clean on ba457e42 in order after 01 through 14
-- `A11yBridge.cpp` passes g++ -fsyntax-only against the fork's own headers with zero errors
-- a harness on the real code: `;＜霧江` maps to Kyrie; `;メニューの内容` is ignored; `;＜エフェクト`
-  is taken as a name line but has no certain English and stays silent; `;＜南條` maps to Nanjo;
-  `; ＜ 朱志香` with spaces still maps to Jessica; and the quoted page after them carries the name
+- patch 16 applies clean on ba457e42 in order after 01 through 15
+- A11yBridge.cpp, ScriptHandler.cpp, PonscripterLabel_event.cpp, PonscripterLabel_sound.cpp and
+  PonscripterLabel_command.cpp all pass g++ -fsyntax-only against the fork's own headers, no errors
+- harness on the real code, four cases: a name arriving after its page names that page; a name
+  arriving before its page names it; narration with a name arriving after it stays unnamed; the next
+  speech page keeps the speaker; and the dot runs are stripped from both a quoted and an unquoted
+  line
 
 ## What to send back
 
-`umineko-a11y.jsonl` and `UminekoReader.log` from one session and how long you played, twenty pages
-or so. The page lines carry the count, and the first name lines are logged with the English they
-turned into.
+`umineko-a11y.jsonl` and `UminekoReader.log` from one session, twenty pages or so, and whether the
+names now match the speaker in the text.
