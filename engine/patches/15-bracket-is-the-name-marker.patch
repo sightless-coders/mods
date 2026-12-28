@@ -1,0 +1,43 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -516,19 +516,28 @@
+     std::string line = comment;
+     while (!line.empty() && (unsigned char)line[line.size() - 1] <= ' ')
+         line.erase(line.size() - 1);
+-    if (line.size() < 2) return;
+-    if (!isJapaneseCode(lastCodePoint(line))) return;
++    if (line.size() < 5) return;   /* semicolon, bracket and at least a name */
+ 
+-    std::string name = line.substr(1);
+-    while (!name.empty() && (name[0] == ' ' || name[0] == '\t')) name.erase(0, 1);
+-    /* the marker the script uses is the fullwidth less-than, U+FF1C */
+-    if (name.size() >= 3 && (unsigned char)name[0] == 0xef
+-        && (unsigned char)name[1] == 0xbc && (unsigned char)name[2] == 0x9c)
+-        name.erase(0, 3);
+-    else if (!name.empty() && name[0] == '<')
+-        name.erase(0, 1);
+-    while (!name.empty() && (name[0] == ' ' || name[0] == '\t')) name.erase(0, 1);
+-    if (name.empty()) return;
++    /* The marker is the semicolon and the fullwidth less-than bracket together.
++       0.12 accepted any comment that ended in Japanese, and the vanilla script
++       has thousands of those - menu labels, section headings, the whole define
++       block - so its counter ran into the thousands and none of what it caught
++       was a person. The bracket is what separates a name line from every other
++       Japanese comment in the file. */
++    size_t at = 1;
++    while (at < line.size() && (line[at] == ' ' || line[at] == '\t')) at++;
++    if (at + 2 < line.size() && (unsigned char)line[at] == 0xef
++        && (unsigned char)line[at + 1] == 0xbc && (unsigned char)line[at + 2] == 0x9c)
++        at += 3;                              /* the fullwidth less-than, U+FF1C */
++    else if (at < line.size() && line[at] == '<')
++        at += 1;
++    else
++        return;
++    while (at < line.size() && (line[at] == ' ' || line[at] == '\t')) at++;
++    if (at >= line.size()) return;
++
++    std::string name = line.substr(at);
++    if (!isJapaneseCode(lastCodePoint(name))) return;
+ 
+     g_script_names_seen++;
+     g_pending_script_name = name;

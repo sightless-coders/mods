@@ -1,55 +1,36 @@
-# Umineko access 0.12 (test build)
+# Umineko access 0.13 (test build)
 
-0.12 takes the speaker from the script, not from voices. On a plain Steam install there are no
-voices to listen to, so this is the only place the game says who is talking.
+One change from 0.12: the name line is recognised by its bracket, not by ending in Japanese.
 
-## Where the name comes from
+## What 0.12 got wrong
 
-The script marks the speaker with a line of its own: a line starting with a semicolon and ending in a
-Japanese character, holding the character's Japanese name. 07th-Mod's own script parser treats those
-lines as exactly that, and the engine skips them as comments. 0.12 catches each one as the engine
-passes it, holds it, and puts the English name on the speech that follows.
+0.12 counted every comment that ended in a Japanese character as a speaker marker. The vanilla script
+is full of those - menu labels, section headings, the whole define block - so its counter read 2961 by
+the fourth page, and the first twenty-four names it logged were things like 部活用　クイック, 観音開き
+and メッセージスピード: club activity quick, double doors, message speed. None of them is a person,
+and no line came out named.
 
-A name is only used on a page that reads as speech, so narration between two speeches is read
-without a name instead of being read as if the character were saying it. The name stays in place
-across narration until the script names someone else.
+The marker is a semicolon and the fullwidth less-than bracket together, the way the script writes
+`;＜霧江` for Kyrie. The bracket is what separates a name line from every other Japanese comment in
+the file. 0.13 requires it, and a comment without it is ignored before anything else is looked at.
 
-The Japanese is mapped to English by a table inside the build. A name with no certain entry is not
-spoken at all, and the log says so. A wrong name is worse for the player than no name.
+## What that means for the count
 
-## What the log will say, either way
+The count on each page line now only goes up on a real name line, so it means what it says. A run
+that reports 0 for a whole session says the vanilla script has no `;＜` name lines in the story
+sections at all - the 07th-Mod patch is what puts them there - and then no build can name anybody
+from a vanilla script.
 
-Every page line carries how many name lines have been seen so far, so a run that finds none says so
-instead of leaving a gap:
+## Checked before publishing
 
-    page emitted with speaker 'Kyrie', script name lines seen: 7, last names: ...
-    page emitted with speaker '', script name lines seen: 0 (none yet), last names: ...
-
-The first 24 names are logged with the English they turned into, so an unmapped name shows as:
-
-    script name line: '<the name>' -> ''
-
-**This is the question 0.12 answers.** If the count stays at 0 for a whole session, then the plain
-Steam script carries no speaker information at all - the same 07th-Mod patch that adds the voices is
-what puts those name lines in. In that case no build can name the speaker from a vanilla script, and
-the honest choice is the 07th-Mod patch or living without names. If the count goes up, the names are
-there and what is left is filling in the table.
-
-## What else is unchanged
-
-The voice hook from 0.11 is still there and still correct, it just has nothing to do on this install.
-Menus, the four-button bar, button names and the reader are the same as 0.11.
+- patch 15 applies clean on ba457e42 in order after 01 through 14
+- `A11yBridge.cpp` passes g++ -fsyntax-only against the fork's own headers with zero errors
+- a harness on the real code: `;＜霧江` maps to Kyrie; `;メニューの内容` is ignored; `;＜エフェクト`
+  is taken as a name line but has no certain English and stays silent; `;＜南條` maps to Nanjo;
+  `; ＜ 朱志香` with spaces still maps to Jessica; and the quoted page after them carries the name
 
 ## What to send back
 
-`umineko-a11y.jsonl` and `UminekoReader.log` from one session, and how long you played. Start a new
-session rather than a saved one, and read twenty pages or so - enough for several characters to
-speak.
-
-## What a good run looks like
-
-- Speech lines are spoken with a name: "Nanjo. ......Kinzo-san, ...your body only appears to be
-  well..."
-- Narration between speeches is spoken with no name in front of it.
-- The page diag lines show the count going up.
-- No name is ever spoken for a line that the text itself makes clear is someone else.
+`umineko-a11y.jsonl` and `UminekoReader.log` from one session and how long you played, twenty pages
+or so. The page lines carry the count, and the first name lines are logged with the English they
+turned into.
