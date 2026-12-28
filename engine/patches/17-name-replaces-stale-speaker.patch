@@ -1,0 +1,32 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -549,12 +549,17 @@
+     g_pending_script_en = englishForScriptName(name);
+ 
+     /* A name that arrives after its page is still that page's name: the page is
+-       held until the engine waits for input, so it is right here to receive it. */
+-    if (g_page_pending && g_page_speech && g_page_speaker.empty())
++       held until the engine waits for input, so it is right here to receive it.
++       0.14 only filled an empty speaker, so a page that had inherited the
++       previous speaker kept it and a two-hander still came out one line behind.
++       A name line that arrives while a page is waiting replaces what that page
++       was holding: the script writes the speech first and its name after, so the
++       name is the later and the better fact. */
++    if (g_page_pending && g_page_speech)
+         g_page_speaker = g_pending_script_en;
+ 
+     static int logged = 0;
+-    if (logged < 24) {
++    if (logged < 60) {
+         logged++;
+         init();
+         std::string ahead = next.size() > 100 ? next.substr(0, 100) : next;
+@@ -634,7 +639,7 @@
+     init();
+     {
+         static int logged = 0;
+-        if (logged < 4) {
++        if (logged < 60) {
+             logged++;
+             std::string recent;
+             for (int i = 0; i < 4; i++) {
