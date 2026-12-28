@@ -1,0 +1,118 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -324,15 +324,22 @@
+ };
+ 
+ bool isSoundNotSpeech(const std::string& path) {
+-    /* The game plays sound effects and music stings through the same command
+-       that plays voices: the first run on 0.9 logged SE\\bell1.wav and
+-       ME\\A3_05051.WAV among the voice names. Those are not people, and no rule
+-       of ours may name one. */
+-    if (path.size() < 3) return false;
+-    char a = (char)toupper((unsigned char)path[0]);
+-    char b = (char)toupper((unsigned char)path[1]);
+-    if (path[2] != '\\' && path[2] != '/') return false;
+-    return (a == 'S' && b == 'E') || (a == 'M' && b == 'E');
++    /* The game puts sound effects, music stings and system sounds through the
++       same playback call as voices: 0.9 caught SE\\bell1.wav and ME\\A3_05051.WAV,
++       0.10 caught sys_se\\mizu_d2.wav. None of those is a person, and no rule of
++       ours may name one. Every one of them carries a folder that is not the
++       voice folder, while a character's file is either bare (nan_1e1) or under
++       voice\\ (the engine's own tutorial writes voice\\27\\50700001.ogg). So the
++       folder decides, not the letters: matching SE and ME by their first two
++       letters missed sys_se, and the next naming scheme would miss it again. */
++    if (path.find_first_of("/\\") == std::string::npos) return false;
++    std::string lower = path;
++    for (size_t i = 0; i < lower.size(); i++)
++        lower[i] = (char)tolower((unsigned char)lower[i]);
++    if (lower.find("voice\\") != std::string::npos ||
++        lower.find("voice/") != std::string::npos)
++        return false;
++    return true;
+ }
+ 
+ std::string speakerForVoice(const std::string& path) {
+@@ -384,29 +391,36 @@
+ int g_recent_at = 0;
+ 
+ void setVoice(const std::string& path) {
+-    /* The first few names that are not sound effects go into the log. A tester's
+-       session is the only place that shows what this build is really handed.
+-       0.9 logged the first four of everything and caught only sound effects, so
+-       the sounds are skipped here and the window is wider. */
++    if (path.empty()) return;
++    /* Called from playSound, which is the one place every sound the engine
++       starts has to pass: the dwave family, the dv family, menu click voices,
++       music. Hooking the dwave command alone was the 0.10 mistake - six
++       minutes of dialogue and it only ever saw sound effects, so either the
++       voice goes in by another door or the game is not playing voices at all.
++       One choke point answers both. */
+     static int logged = 0;
+     static int sounds = 0;
+     bool sound = isSoundNotSpeech(path);
+-    if (sound) sounds++;
+     std::string p = path.size() > 120 ? path.substr(0, 120) : path;
+     g_recent[g_recent_at] = p;
+     g_recent_at = (g_recent_at + 1) % 4;
++    std::string who = speakerForVoice(path);
+     if (!sound && logged < 12) {
+         logged++;
+         init();
+         writeLine("{\"t\":\"diag\",\"what\":\"voice name '" + escape(p)
+-                  + "' -> '" + escape(speakerForVoice(path)) + "'\"}");
++                  + "' -> '" + escape(who) + "'\"}");
+     }
+-    else if (sound && sounds == 1) {
++    else if (sound && sounds == 0) {
+         init();
+         writeLine("{\"t\":\"diag\",\"what\":\"first sound effect through the voice command: '"
+                   + escape(p) + "'\"}");
+     }
+-    g_pending_speaker = speakerForVoice(path);
++    if (sound) sounds++;
++    /* A sound never names anyone, and it never takes a name away either: a bell
++       toll played after a voice used to clear the speaker, so the page went out
++       with the right name already forgotten. */
++    if (!sound) g_pending_speaker = who;
+ }
+ 
+ void emitLine(const std::string& text) {
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -2745,10 +2745,9 @@
+     else {
+         int fmt = SOUND_WAVE | SOUND_OGG;
+         if (play_mode == WAVE_PRELOAD) fmt |= SOUND_PRELOAD;
+-        pstring voice_file = script_h.readStrValue();
+-        /* Access mod: the voice file names the character who is speaking. */
+-        A11yBridge::setVoice(std::string((const char *)voice_file));
+-        playSound(voice_file, fmt, loop_flag, ch);
++        /* Access mod: the voice hook lives in playSound, not here. See
++           A11yBridge::setVoice for why one choke point replaced this one. */
++        playSound(script_h.readStrValue(), fmt, loop_flag, ch);
+     }
+ 
+     return RET_CONTINUE;
+--- a/src/PonscripterLabel_sound.cpp
++++ b/src/PonscripterLabel_sound.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ #include "PonscripterUserEvents.h"
+ #ifdef LINUX
+ #include <signal.h>
+@@ -175,6 +176,12 @@
+     if ( !audio_open_flag ) return SOUND_NONE;
+     if (filename.length() == 0) return SOUND_NONE;
+ 
++    /* Access mod: every sound the engine starts comes through here, whatever
++       command asked for it, so a voice file name is the character speaking. It
++       is recorded before the length check below, so a name whose file the game
++       cannot find still reaches the log instead of vanishing silently. */
++    A11yBridge::setVoice(std::string((const char *)filename));
++
+     long length = script_h.cBR->getFileLength( filename );
+     if (length == 0) {
+         errorAndCont(filename + " not found");
