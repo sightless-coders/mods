@@ -39,7 +39,9 @@ for it. Send the log and that line says where the words for that menu are kept.
 
 ## What this build does not do
 
-- Speaker names cover the main cast of these story arcs. A minor character whose voice files carry no
-  name in the script stays silent instead of being guessed at.
+- Speaker names cover the whole cast of these story arcs, including Eva-Beatrice and the seven sisters.
+  A character whose voice files carry no name in the script stays silent instead of being guessed at.
+- A page of text that has two different speakers on it is announced with the last of them. Pages are
+  almost always one speaker, but a mixed page will name only one.
 - It says what a button is called, not what it does.
 - Voices, music and pictures are untouched.

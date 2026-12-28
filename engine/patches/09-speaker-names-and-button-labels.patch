@@ -10,7 +10,7 @@
  // when raw is the button's own visible text rather than an image path.
 --- a/src/A11yBridge.cpp
 +++ b/src/A11yBridge.cpp
-@@ -214,6 +214,23 @@
+@@ -214,6 +214,28 @@
      writeLine(joined);
  }
  
@@ -19,6 +19,10 @@
 +   where that menu keeps its words. */
 +void buttonDetail(const std::vector<std::string>& detail) {
 +    if (detail.empty()) return;
++    /* A cap as well as the repeat check: this line exists to be read once, and
++       a log that fills with it is worse than no diagnostic at all. */
++    static int written = 0;
++    if (written >= 8) return;
 +    static std::string last;
 +    std::string joined;
 +    for (size_t i = 0; i < detail.size(); i++) {
@@ -27,6 +31,7 @@
 +    }
 +    if (joined == last) return;
 +    last = joined;
++    written++;
 +    init();
 +    writeLine("{\"t\":\"diag\",\"what\":\"nameless buttons: " + escape(joined) + "\"}");
 +}
@@ -34,7 +39,7 @@
  std::string buttonLabel(const std::string& raw, bool is_text) {
      std::string s = raw;
      if (s.empty()) return s;
-@@ -272,11 +289,47 @@
+@@ -272,11 +294,62 @@
      return s;
  }
  
@@ -48,12 +53,15 @@
 +struct LetterCode { const char* code; const char* name; };
 +const LetterCode kLetterCodes[] = {
 +    {"ama","Amakusa"},  {"ar","Maria"},     {"bea","Beatrice"}, {"ber","Bernkastel"},
-+    {"but","Battler"},  {"enj","Ange"},     {"es","Jessica"},   {"eva","Eva"},
-+    {"gap","Gaap"},     {"gen","Genji"},    {"geo","George"},   {"goh","Gohda"},
-+    {"hid","Hideyoshi"},{"jes","Jessica"},  {"kan","Kanon"},    {"kas","Kasumi"},
++    {"but","Battler"},  {"ea","Beatrice"},  {"enj","Ange"},     {"es","Jessica"},
++    {"ev2","Eva-Beatrice"},                 {"eva","Eva"},      {"gap","Gaap"},
++    {"gen","Genji"},    {"geo","George"},   {"goh","Gohda"},    {"hid","Hideyoshi"},
++    {"jes","Jessica"},  {"kan","Kanon"},    {"kas","Kasumi"},   {"kaw","the captain"},
 +    {"kin","Kinzo"},    {"kir","Kyrie"},    {"kla","Krauss"},   {"kum","Kumasawa"},
 +    {"lam","Lambdadelta"},{"mar","Maria"},  {"nan","Nanjo"},    {"nat","Natsuhi"},
-+    {"os","Rosa"},      {"ron","Ronove"},   {"ros","Rosa"},     {"rud","Rudolf"},
++    {"oko","Okonogi"},  {"os","Rosa"},      {"rg1","Lucifer"},  {"rg2","Leviathan"},
++    {"rg3","Satan"},    {"rg4","Belphegor"},{"rg5","Mammon"},   {"rg6","Beelzebub"},
++    {"rg7","Asmodeus"}, {"ron","Ronove"},   {"ros","Rosa"},     {"rud","Rudolf"},
 +    {"sak","Sakutaro"}, {"sha","Shannon"},  {"ut","Battler"},   {"wal","Virgilia"},
 +    {0,0}
 +};
@@ -64,16 +72,28 @@
      if (file.size() < 4) return std::string();
 -    // digits only, drop ".ogg"
 +
-+    /* The lettered sets: bea_3e2069.ogg, voice\bea_3e2069.ogg. */
++    /* The lettered sets: bea_3e2069.ogg, voice\bea_3e2069.ogg. A code is a
++       letter and up to three more letters or digits, because the script also
++       uses ev2 for Eva-Beatrice and rg1..rg7 for the seven sisters, and those
++       are the same shape as a name. Case does not matter: the script writes
++       RG7 in places where it writes rg7 in others. */
 +    size_t us = file.find('_');
 +    if (us >= 2 && us <= 4) {
 +        std::string code = file.substr(0, us);
-+        bool alpha = true;
-+        for (size_t i = 0; i < code.size(); i++)
-+            if (!isalpha((unsigned char)code[i])) { alpha = false; break; }
-+        if (alpha)
++        bool shaped = isalpha((unsigned char)code[0]) != 0;
++        for (size_t i = 1; i < code.size() && shaped; i++)
++            if (!isalnum((unsigned char)code[i])) shaped = false;
++        if (shaped) {
++            for (size_t i = 0; i < code.size(); i++)
++                code[i] = (char)tolower((unsigned char)code[i]);
 +            for (int i = 0; kLetterCodes[i].code; i++)
 +                if (code == kLetterCodes[i].code) return kLetterCodes[i].name;
++            /* A lettered name we do not know stays nameless. Falling through
++               to the numbered rule below would read the digits of the voice
++               number as a character and name the wrong person: na2_1e1 would
++               come out as the character numbered 11. */
++            return std::string();
++        }
 +    }
 +
 +    /* The numbered sets: 50900003.ogg, where the two digits after the first
@@ -85,7 +105,7 @@
          if (file[i] >= '0' && file[i] <= '9') digits += file[i];
 --- a/src/PonscripterLabel_event.cpp
 +++ b/src/PonscripterLabel_event.cpp
-@@ -748,32 +748,54 @@
+@@ -748,32 +748,57 @@
         Umineko draws every menu it has - there is no caption string to read for
         those, because the words are baked into the bitmap. */
      std::vector<std::string> a11y_labels;
@@ -150,13 +170,16 @@
 +            /* A button we could not name. Say what the engine holds for it, so
 +               the next log settles where the name is. */
 +            char d[512];
++            /* sprite_no is only set for a sprite button; on a plain button it
++               is whatever the struct was built with, so it is not printed. */
 +            snprintf(d, sizeof d, "key %d type %d sprite %d trans %d image '%s' file '%s'",
-+                     keys[i], (int)be.button_type, be.sprite_no, trans, raw_image, raw_file);
++                     keys[i], (int)be.button_type, be.isSprite() ? be.sprite_no : -1,
++                     trans, raw_image, raw_file);
 +            a11y_detail.push_back(std::string(d));
          }
          a11y_labels.push_back(label);
      }
-@@ -781,6 +803,7 @@
+@@ -781,6 +806,7 @@
      /* diff == 0 is the first frame of a button screen: list the whole menu
         once, so the player hears what is on it before walking around it. */
      if (diff == 0) A11yBridge::buttonScreen(a11y_labels);
