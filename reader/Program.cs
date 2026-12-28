@@ -98,6 +98,7 @@ namespace UminekoReader
         static string lastSpeaker = "";
         static string lastScreen = "";
         static string lastFocus = "";
+        static string lastLine = "";
 
         const int MOD_ALT = 0x1, MOD_CONTROL = 0x2;
         const int WM_HOTKEY = 0x0312;
@@ -234,6 +235,8 @@ namespace UminekoReader
         static void TailLoop()
         {
             long pos = 0;
+            bool started = false;
+            bool skipToEnd = false;
             bool modeDecided = false;
             bool saidMissing = false;
             bool saidAppeared = false;
@@ -276,12 +279,21 @@ namespace UminekoReader
                     {
                         using (var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                         {
-                            if (pos > fs.Length) { pos = 0; Diag("log got shorter, reading it again"); }
-                            if (pos == 0)
+                            if (pos > fs.Length) { pos = 0; skipToEnd = true; Diag("log got shorter, reading it again"); }
+                            // Start at the end once, not on every pass. This used to run
+                            // whenever pos was 0, which is what it is while the log is
+                            // empty: the reader then re-skipped to the end sixty times a
+                            // second, said "no pages in it yet" every time, and swallowed
+                            // whatever arrived in between. A player who starts the reader
+                            // before the game heard that line over and over and lost the
+                            // first page.
+                            if (pos == 0 && (skipToEnd || !started))
                             {
-                                // Start at the end: the pages already on screen are not
-                                // replayed. But say what is in the file, because a log that
-                                // already holds pages is a different report from an empty one.
+                                skipToEnd = false;
+                                started = true;
+                                // The pages already on screen are not replayed. But say what
+                                // is in the file, because a log that already holds pages is a
+                                // different report from an empty one.
                                 bool pages = Summarise(fs);
                                 pos = fs.Length;
                                 Diag("starting at the end of the log, skipping " + pos + " bytes");
@@ -290,8 +302,20 @@ namespace UminekoReader
                             }
                             pos = Tail.ReadPass(fs, pos, delegate(string line)
                             {
-                                Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
-                                Handle(line);
+                                // One bad line must not stop the reader. An exception from
+                                // here used to escape ReadPass before it returned the new
+                                // position, so the same line was read again on the next pass
+                                // for ever: one malformed record and every page after it was
+                                // lost, silently.
+                                try
+                                {
+                                    Diag("read: " + (line.Length > 300 ? line.Substring(0, 300) : line));
+                                    Handle(line);
+                                }
+                                catch (Exception e)
+                                {
+                                    Diag("skipped a line the reader could not read: " + e.Message);
+                                }
                             });
                         }
                     }
@@ -496,12 +520,22 @@ namespace UminekoReader
                 string spk = Field(json, "spk");
                 string text = Field(json, "text");
                 if (text.Length == 0) return;
+                // A page is a few hundred characters. A record far longer than that
+                // is a corrupted line, and handing it to the voice would tie the
+                // speech engine up for minutes. Read the start and say so.
+                if (text.Length > 4000)
+                    text = text.Substring(0, 4000) + " ... the rest of this line was too long to read.";
                 if (Speech.NarrationOnly && spk.Length > 0) return;
                 var sb = new StringBuilder();
                 if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
                 sb.Append(Strip(text));
                 lastSpeaker = spk;
-                lastSpoken = sb.ToString();
+                // The bridge leaves out a page it has already sent, but an older
+                // bridge does not, and this reader has to work with those too: the
+                // same line twice in a row is the same line, not a new page.
+                if (sb.ToString() == lastLine) return;
+                lastLine = sb.ToString();
+                lastSpoken = lastLine;
                 Speech.Speak(lastSpoken, true);
             }
             else if (t == "choice")
@@ -536,6 +570,10 @@ namespace UminekoReader
         // synthesizer does not read them as punctuation.
         static string Strip(string s)
         {
+            // U+FFFD is what a byte sequence that was not valid UTF-8 turns into.
+            // A log that lost a byte somewhere would otherwise be read out as
+            // "replacement character" in the middle of a sentence.
+            s = s.Replace("\uFFFD", "");
             s = s.Trim();
             if (s.Length > 1 && s[0] == '"') s = s.Substring(1);
             if (s.Length > 0 && s[s.Length - 1] == '"') s = s.Substring(0, s.Length - 1);

@@ -1,0 +1,78 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -101,8 +101,14 @@
+ 
+ void writeLine(const std::string& s) {
+     if (!g_log) return;
+-    fwrite(s.data(), 1, s.size(), g_log);
+-    fputc('\n', g_log);
++    /* The newline goes in the same write. Two copies of the game can be running
++       at once - a tester leaving one open and starting another - and each write
++       to an appended file is atomic on its own; a body and a newline written
++       separately can interleave into one long line that the reader then cannot
++       parse. */
++    std::string line = s;
++    line += '\n';
++    fwrite(line.data(), 1, line.size(), g_log);
+     fflush(g_log);
+ }
+ 
+@@ -322,34 +328,33 @@
+     std::string file = (slash == std::string::npos) ? path : path.substr(slash + 1);
+     if (file.size() < 4) return std::string();
+ 
+-    /* The lettered sets: bea_3e2069.ogg, voice\bea_3e2069.ogg. A code is a
+-       letter and up to three more letters or digits, because the script also
+-       uses ev2 for Eva-Beatrice and rg1..rg7 for the seven sisters, and those
+-       are the same shape as a name. Case does not matter: the script writes
+-       RG7 in places where it writes rg7 in others. */
+-    size_t us = file.find('_');
+-    if (us >= 2 && us <= 4) {
++    if (isalpha((unsigned char)file[0])) {
++        /* A lettered name: bea_3e2069.ogg, voice\\bea_3e2069.ogg. The code is a
++           letter and up to three more letters or digits, because the script
++           also uses ev2 for Eva-Beatrice and rg1..rg7 for the seven sisters.
++           Case does not matter: it writes RG7 where it writes rg7 elsewhere.
++           An unknown code stays nameless. Falling through to the numbered rule
++           would read digits out of the voice number and name the wrong person,
++           and so would a name like staf1010.ogg, which is why that rule only
++           ever sees names that begin with a digit. */
++        size_t us = file.find('_');
++        if (us < 2 || us > 4) return std::string();
+         std::string code = file.substr(0, us);
+-        bool shaped = isalpha((unsigned char)code[0]) != 0;
+-        for (size_t i = 1; i < code.size() && shaped; i++)
+-            if (!isalnum((unsigned char)code[i])) shaped = false;
+-        if (shaped) {
+-            for (size_t i = 0; i < code.size(); i++)
+-                code[i] = (char)tolower((unsigned char)code[i]);
+-            for (int i = 0; kLetterCodes[i].code; i++)
+-                if (code == kLetterCodes[i].code) return kLetterCodes[i].name;
+-            /* A lettered name we do not know stays nameless. Falling through
+-               to the numbered rule below would read the digits of the voice
+-               number as a character and name the wrong person: na2_1e1 would
+-               come out as the character numbered 11. */
+-            return std::string();
+-        }
++        if (!isalpha((unsigned char)code[0])) return std::string();
++        for (size_t i = 1; i < code.size(); i++)
++            if (!isalnum((unsigned char)code[i])) return std::string();
++        for (size_t i = 0; i < code.size(); i++)
++            code[i] = (char)tolower((unsigned char)code[i]);
++        for (int i = 0; kLetterCodes[i].code; i++)
++            if (code == kLetterCodes[i].code) return kLetterCodes[i].name;
++        return std::string();
+     }
+ 
+-    /* The numbered sets: 50900003.ogg, where the two digits after the first
+-       are the character. The digits are taken from the file name only - the
+-       folder above it (voice\03\) is a chapter number, and counting it in is
+-       why the first build read every speaker as unknown. */
++    /* The numbered sets: 50900003.ogg, where the two digits after the first are
++       the character. The digits are taken from the file name only - the folder
++       above it (voice\\03\\) is a chapter number, and counting it in is why the
++       first build read every speaker as unknown. */
++    if (!isdigit((unsigned char)file[0])) return std::string();
+     std::string digits;
+     for (size_t i = 0; i < file.size() && digits.size() < 9; i++)
+         if (file[i] >= '0' && file[i] <= '9') digits += file[i];
