@@ -1,0 +1,40 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -366,6 +366,19 @@
+ }
+ 
+ void setVoice(const std::string& path) {
++    /* The first few voice names go into the log. A tester's session is the only
++       place that shows what this build is really handed, and when the speaker
++       comes out empty this line says whether the name arrived at all, in what
++       shape, and what it turned into. If no such line appears, dwave is not
++       being called and the name is coming from somewhere else entirely. */
++    static int logged = 0;
++    if (logged < 4) {
++        logged++;
++        init();
++        std::string p = path.size() > 120 ? path.substr(0, 120) : path;
++        writeLine("{\"t\":\"diag\",\"what\":\"voice name '" + escape(p)
++                  + "' -> '" + escape(speakerForVoice(path)) + "'\"}");
++    }
+     g_pending_speaker = speakerForVoice(path);
+ }
+ 
+@@ -385,6 +398,17 @@
+     }
+     g_last_text = text;
+     init();
++    {
++        /* The other half of the voice question: a page goes out with whatever
++           speaker was waiting. If the voice names look right in the log and this
++           line still says none, the name is being lost between the two. */
++        static int logged = 0;
++        if (logged < 4) {
++            logged++;
++            writeLine("{\"t\":\"diag\",\"what\":\"page emitted with speaker '"
++                      + escape(g_pending_speaker) + "'\"}");
++        }
++    }
+     std::string s = "{\"t\":\"line\",\"spk\":\"" + escape(g_pending_speaker)
+                   + "\",\"text\":\"" + escape(fresh) + "\"}";
+     writeLine(s);
