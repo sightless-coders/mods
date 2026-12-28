@@ -1,0 +1,162 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 42747b6..798f714 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -19,6 +19,7 @@ namespace {
+ FILE* g_log = NULL;
+ std::string g_pending_speaker;
+ std::string g_last_text;
++std::string g_last_focus;
+ bool g_inited = false;
+ 
+ // Umineko voice files are named voice/<folder>/<ep><char:2><line:5>.ogg and the
+@@ -41,20 +42,58 @@ const CodeName kCodes[] = {
+     {"54","Will"},      {"55","Clair"},     {"56","young Kinzo"},{0,0}
+ };
+ 
++// One UTF-8 sequence at p, of at most n bytes. False when the bytes are not a
++// well-formed sequence, which is what the engine's glyph codes look like.
++bool utf8Seq(const unsigned char* p, size_t n, size_t& len) {
++    unsigned char c = p[0];
++    if (c < 0x80) { len = 1; return true; }
++    size_t need;
++    unsigned int cp;
++    if ((c & 0xE0) == 0xC0)      { need = 1; cp = c & 0x1F; }
++    else if ((c & 0xF0) == 0xE0) { need = 2; cp = c & 0x0F; }
++    else if ((c & 0xF8) == 0xF0) { need = 3; cp = c & 0x07; }
++    else return false;
++    if (n < need + 1) return false;
++    for (size_t i = 1; i <= need; i++) {
++        if ((p[i] & 0xC0) != 0x80) return false;
++        cp = (cp << 6) | (p[i] & 0x3F);
++    }
++    if (need == 1 && cp < 0x80) return false;              // overlong
++    if (need == 2 && cp < 0x800) return false;
++    if (need == 3 && (cp < 0x10000 || cp > 0x10FFFF)) return false;
++    if (cp >= 0xD800 && cp <= 0xDFFF) return false;         // a lone surrogate
++    len = need + 1;
++    return true;
++}
++
++// The text of one JSON string. What goes in is the engine's text buffer, which
++// is the script's own bytes: valid UTF-8 for the words, but also the glyph
++// codes the game's font uses for its special characters - the dash pair in
++// front of a line of dialogue arrives as 0x17 0x17 and a raw 0xff. Those are
++// not UTF-8, so the reader's parser turns them into a replacement character and
++// tries to pronounce it. They are dropped here instead, leaving one space where
++// they stood.
+ std::string escape(const std::string& in) {
+     std::string out;
+     out.reserve(in.size() + 8);
+-    for (size_t i = 0; i < in.size(); i++) {
+-        unsigned char c = (unsigned char)in[i];
+-        switch (c) {
+-        case '"':  out += "\\\""; break;
+-        case '\\': out += "\\\\"; break;
+-        case '\n': out += "\\n";  break;
+-        case '\r': break;
+-        case '\t': out += " ";    break;
+-        default:
+-            if (c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); out += b; }
+-            else out += (char)c;
++    bool dropped = false;
++    const unsigned char* p = (const unsigned char*)in.c_str();
++    for (size_t i = 0; i < in.size(); ) {
++        unsigned char c = p[i];
++        if (c == '\n') { out += "\\n"; dropped = false; i++; continue; }
++        if (c == '\r') { i++; continue; }
++        if (c == '"')  { out += "\\\""; dropped = false; i++; continue; }
++        if (c == '\\') { out += "\\\\"; dropped = false; i++; continue; }
++        if (c < 0x20)  { dropped = true; i++; continue; }
++        size_t len = 0;
++        if (utf8Seq(p + i, in.size() - i, len)) {
++            if (dropped) { out += ' '; dropped = false; }
++            out.append(in, i, len);
++            i += len;
++        }
++        else {
++            dropped = true;
++            i++;
+         }
+     }
+     return out;
+@@ -145,7 +184,13 @@ void focus(int n, int of, const std::string& label) {
+     init();
+     char head[96];
+     snprintf(head, sizeof head, "{\"t\":\"focus\",\"n\":%d,\"of\":%d,\"label\":\"", n, of);
+-    writeLine(std::string(head) + escape(label) + "\"}");
++    std::string line = std::string(head) + escape(label) + "\"}";
++    /* The engine redraws many times a second, and every redraw asks which
++       button is focused. Only a change is worth a record and a word: one run of
++       this said "1 of 4" 1,911 times in a row. */
++    if (line == g_last_focus) return;
++    g_last_focus = line;
++    writeLine(line);
+ }
+ 
+ void buttonScreen(const std::vector<std::string>& labels) {
+@@ -165,6 +210,7 @@ void buttonScreen(const std::vector<std::string>& labels) {
+     joined += "]}";
+     if (joined == last) return;
+     last = joined;
++    g_last_focus.clear();     // a new screen may start at the same position
+     writeLine(joined);
+ }
+ 
+@@ -247,10 +293,22 @@ void setVoice(const std::string& path) {
+ 
+ void emitLine(const std::string& text) {
+     if (text.empty() || text == g_last_text) return;
++    /* The engine can hand the same page over again with more of it written: a
++       redraw, or a page that grows before it is retired. The player has already
++       heard the start, so only the new part is said. Without this the same
++       paragraph came out twice, the second time with the next one stuck on. */
++    std::string fresh = text;
++    if (!g_last_text.empty() && text.size() > g_last_text.size()
++        && text.compare(0, g_last_text.size(), g_last_text) == 0) {
++        fresh = text.substr(g_last_text.size());
++        while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n'))
++            fresh.erase(0, 1);
++        if (fresh.empty()) { g_last_text = text; return; }
++    }
+     g_last_text = text;
+     init();
+     std::string s = "{\"t\":\"line\",\"spk\":\"" + escape(g_pending_speaker)
+-                  + "\",\"text\":\"" + escape(text) + "\"}";
++                  + "\",\"text\":\"" + escape(fresh) + "\"}";
+     writeLine(s);
+     g_pending_speaker.clear();
+ }
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 6a0fe17..a28abc4 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -758,15 +758,22 @@ void PonscripterLabel::shiftCursorOnButton(int diff)
+             int sn = be.sprite_no;
+             if (sn >= 0 && sn < ONS_MIX_CHANNELS) {
+                 AnimationInfo& si = sprite_info[sn];
+-                label = A11yBridge::buttonLabel(
+-                    std::string((const char *)si.file_name),
+-                    si.trans_mode == AnimationInfo::TRANS_STRING);
++                /* A picture sprite keeps its file name in image_name and leaves
++                   file_name empty; only a text sprite keeps its words in
++                   file_name. Reading file_name for both is why the first build
++                   named one button out of five screens. */
++                if (si.trans_mode == AnimationInfo::TRANS_STRING)
++                    label = A11yBridge::buttonLabel(std::string((const char *)si.file_name), true);
++                else
++                    label = A11yBridge::buttonLabel(std::string((const char *)si.image_name), false);
+             }
+         }
+         else if (be.anim[0]) {
+-            label = A11yBridge::buttonLabel(
+-                std::string((const char *)be.anim[0]->file_name),
+-                be.anim[0]->trans_mode == AnimationInfo::TRANS_STRING);
++            AnimationInfo* a = be.anim[0];
++            if (a->trans_mode == AnimationInfo::TRANS_STRING)
++                label = A11yBridge::buttonLabel(std::string((const char *)a->file_name), true);
++            else
++                label = A11yBridge::buttonLabel(std::string((const char *)a->image_name), false);
+         }
+         a11y_labels.push_back(label);
+     }

@@ -19,14 +19,14 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.5"
+  VERSION: "0.6"
   BRIDGE: "3"
-  TAG: umineko-access-v0.5
-  ZIP: umineko-access-v0.5.zip
+  TAG: umineko-access-v0.6
+  ZIP: umineko-access-v0.6.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.5, bridge 3)
+    name: engine, ponscr.exe (v0.6, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -78,12 +78,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.5-bridge3-windows-x86
+          name: ponscr-v0.6-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.5, bridge 3)
+    name: reader, UminekoReader.exe (v0.6, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
           Copy-Item $exe.FullName "$dir/UminekoReader.exe"
           $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
           Start-Sleep -Seconds 4
-          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-0.5-tail.jsonl")
+          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-0.6-tail.jsonl")
           Start-Sleep -Seconds 4
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           $logPath = "$dir/UminekoReader.log"
@@ -147,13 +147,16 @@ jobs:
           foreach ($w in $want) {
             if ($log -notmatch [regex]::Escape($w[0])) { Write-Host "MISSING: $($w[1])"; $bad++ }
           }
-          if ($bad -gt 0) { throw "$bad of $($want.Count) smoke checks failed" }
+          # The tail holds the same position twice in a row: it must be said once.
+          $dupes = ([regex]::Matches($log, [regex]::Escape("speak: Button 1 of 4"))).Count
+          if ($dupes -ne 1) { Write-Host "MISSING: a repeated focus must be spoken once, it was spoken $dupes times"; $bad++ }
+          if ($bad -gt 0) { throw "$bad of $($want.Count + 1) smoke checks failed" }
           Write-Host "all smoke checks passed"
 
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.5-bridge3-windows
+          name: umineko-reader-v0.6-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -168,12 +171,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.5-bridge3-windows-x86
+          name: ponscr-v0.6-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.5-bridge3-windows
+          name: umineko-reader-v0.6-bridge3-windows
           path: dist
 
       - name: assemble the download

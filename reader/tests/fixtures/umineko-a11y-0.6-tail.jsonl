@@ -1,6 +1,7 @@
 {"t":"screen","of":4,"buttons":["clear","language","system","old sprites"]}
 {"t":"focus","n":3,"of":4,"label":"system"}
 {"t":"focus","n":1,"of":4,"label":""}
+{"t":"focus","n":1,"of":4,"label":""}
 {"t":"line","spk":"Natsuhi","text":"It was a quiet night."}
 {"t":"choice","n":1,"of":2,"text":"Cast the spell"}
 {"t":"choice","n":2,"of":2,"text":"Do not cast the spell"}

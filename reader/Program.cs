@@ -45,11 +45,20 @@ namespace UminekoReader
         {
             if (string.IsNullOrEmpty(text)) return;
             Program.Diag("speak: " + text);
-            if (useNvda) Nvda.Speak(text, interrupt);
-            else
+            // A machine with no audio device, or a broken voice, must not take the
+            // reader down with it: the log still says what should have been said.
+            try
             {
-                if (interrupt) sapi.SpeakAsyncCancelAll();
-                sapi.SpeakAsync(text);
+                if (useNvda) Nvda.Speak(text, interrupt);
+                else
+                {
+                    if (interrupt) sapi.SpeakAsyncCancelAll();
+                    sapi.SpeakAsync(text);
+                }
+            }
+            catch (Exception e)
+            {
+                Program.Diag("speech failed: " + e.Message);
             }
         }
 
@@ -88,6 +97,7 @@ namespace UminekoReader
         static bool logGiven;
         static string lastSpeaker = "";
         static string lastScreen = "";
+        static string lastFocus = "";
 
         const int MOD_ALT = 0x1, MOD_CONTROL = 0x2;
         const int WM_HOTKEY = 0x0312;
@@ -416,6 +426,11 @@ namespace UminekoReader
                 lastSpoken = label.Length > 0
                     ? label + ", button " + n + " of " + of
                     : "Button " + n + " of " + of;
+                // The engine now writes one record per change, but the same
+                // position arriving twice in a row is still not worth saying
+                // twice: a reader that repeats itself talks over the game.
+                if (lastSpoken == lastFocus) return;
+                lastFocus = lastSpoken;
                 lastSpeaker = "";
                 Speech.Speak(lastSpoken, true);
                 return;
@@ -452,6 +467,7 @@ namespace UminekoReader
                     + ". " + (of.Length > 0 ? of : keep.Count.ToString()) + " buttons.";
                 if (spoken == lastScreen) return;
                 lastScreen = spoken;
+                lastFocus = "";
                 lastSpoken = spoken;
                 lastSpeaker = "";
                 Speech.Speak(spoken, true);
