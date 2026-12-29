@@ -41,6 +41,14 @@ namespace UminekoReader
             }
         }
 
+        // Which voice Init picked, in the words the reader says aloud. Nothing
+        // recorded this before: a run whose menus came out of the Windows voice
+        // looked exactly like an NVDA run in the log.
+        public static string VoiceName
+        {
+            get { return useNvda ? "NVDA" : "the Windows voice, NVDA not found"; }
+        }
+
         public static void Speak(string text, bool interrupt)
         {
             if (string.IsNullOrEmpty(text)) return;
@@ -151,7 +159,6 @@ namespace UminekoReader
             try
             {
                 Speech.Init();
-                Diag("speech ready");
             }
             catch (Exception e)
             {
@@ -160,10 +167,17 @@ namespace UminekoReader
 
             Console.WriteLine("Reader. Log: " + Path.GetFullPath(logPath));
             Diag("watching: " + Path.GetFullPath(logPath) + " exists=" + File.Exists(logPath));
-            if (File.Exists(logPath))
-                Speech.Speak("Umineko reader ready.", true);
-            else
-                Speech.Speak("Umineko reader ready. No log file yet: " + Path.GetFileName(logPath) + ".", true);
+
+            // One line, said aloud and written to the log, naming the voice. It is
+            // read off the choice Init already made, so it costs no second probe
+            // and nothing waits on it; a machine whose speech failed still gets
+            // the line in the log, which is where a missing NVDA has to show up.
+            string ready = "Umineko reader ready, speaking through " + Speech.VoiceName + ".";
+            if (!File.Exists(logPath))
+                ready = "Umineko reader ready, speaking through " + Speech.VoiceName +
+                        ". No log file yet: " + Path.GetFileName(logPath) + ".";
+            Diag(ready);
+            Speech.Speak(ready, true);
 
             var tail = new Thread(TailLoop) { IsBackground = true };
             tail.Start();

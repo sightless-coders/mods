@@ -32,8 +32,10 @@ useful bug report.
 - `UminekoReader.log`, beside `UminekoReader.exe`, always. It says when the reader started, which
   `umineko-a11y.jsonl` it is watching, whether that file exists, and every line it reads. If the
   reader does nothing, this file says why.
-- The reader says "Umineko reader ready" when it starts, or "Umineko reader ready. No log file yet",
-  which means it is running and waiting for the game.
+- The reader says "Umineko reader ready" when it starts, and names the voice it got: "speaking through
+  NVDA", or "speaking through the Windows voice, NVDA not found" if step 4's file is missing or NVDA is
+  not running. With no log file yet it adds "No log file yet", which means it is running and waiting for
+  the game. The same line is in `UminekoReader.log`, so a run can be checked without hearing it.
 - If the log holds records but no pages, the reader says "The log has no pages in it yet." That means
   the engine is running and has not drawn a page, which is the most useful thing to report.
 - The reader speaks each page once, says the speaker's name when it changes, and reads the choice

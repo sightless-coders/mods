@@ -40,12 +40,15 @@ Applies to `07th-mod/ponscripter-fork` at `ba457e42` after patches 01, 02 and 03
 ## What the reader change does
 
 - Writes `UminekoReader.log` next to the exe, always: start, exe folder, working directory, arguments,
-  runtime, which jsonl it watches and whether that file exists, when it appears, its format, how much
-  history it skipped, every line it reads, and every error.
+  runtime, which voice it picked, which jsonl it watches and whether that file exists, when it appears,
+  its format, how much history it skipped, every line it reads, and every error.
 - Defaults to the jsonl next to the exe, not to the process working directory, so a shortcut with its
   own "Start in" no longer points it at the wrong folder.
-- Says "Umineko reader ready" aloud at startup, or "Umineko reader ready. No log file yet: <name>", so
-  a blind tester knows the reader is alive and what it is waiting for.
+- Says which voice it is using at startup, once, and writes the same words to `UminekoReader.log`:
+  "Umineko reader ready, speaking through NVDA", or "Umineko reader ready, speaking through the Windows
+  voice, NVDA not found" when the DLL is missing or NVDA is not running. With no jsonl yet the line adds
+  "No log file yet: <name>", so a blind tester knows the reader is alive, which voice it got, and what it
+  is waiting for.
 - Adds a heartbeat every 60 seconds, so a log that stops growing is visible.
 
 ## Build
