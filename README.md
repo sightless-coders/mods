@@ -2,19 +2,26 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Umineko When They Cry** on Windows. Version 0.4, MIT licensed.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.16, MIT licensed.
 
-Status: **both halves compile for Windows and neither has been run against the game.** The engine
-patch and the reader are built on Windows CI (`.github/workflows/build.yml`). Nothing has been heard in
-play: not one page of Umineko has been spoken by this yet, by us or by anyone else.
+**Download: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)**
 
-Download: [umineko-access-v0.4.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.4/umineko-access-v0.4.zip)
+Every Umineko build: <https://github.com/sightless-coders/mods/releases?q=umineko-access>
 
-**0.4 is for the menus.** Dialogue reads; the menus did not, because the engine function that moves
-the pointer between buttons with the arrow keys had been stubbed out with an early return. It is
-implemented now: the arrows walk the buttons, the reader says "Button 2 of 4", and Enter or Space
-presses the one you are on. Before this, every menu in the game needed a mouse, which is why the
-tester was getting through them with OCR.
+<!-- website: the project page link goes on this line when the site is live -->
+
+This repository holds several unrelated projects. Every Umineko build is a test build, and GitHub only
+marks a full release as "Latest", so the badge on the releases page belongs to another project. Use the
+two links above, not the badge.
+
+Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
+labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
+
+**0.16 is the current build.** 0.15 fixed a two-hander where each speaker inherited the other's name.
+0.16 fixes the timing underneath that, so a page is read while it is on screen instead of after you
+leave it, and it fixes the arrow keys, which were wired backwards so every menu walked the wrong way.
+0.4 was the build that made the menus usable at all: the engine function that moves the pointer between
+buttons with the arrow keys had been stubbed out, and it is implemented now.
 
 0.3 fixed the reader, which used to die on its first pass, and made the engine report its script, its
 startup and every page it draws. 0.2 was the first build that could say why it failed at all.
@@ -51,8 +58,8 @@ mouse-only screen, such as the language picker, can be answered without a mouse.
 
 ## What is not done
 
-- **Nothing here has been run against the game.** The bridge's hook point, the shape of the lines it
-  writes and the reader's speech are all unverified.
+- **It has been played, but not widely.** Testers are running it on the Steam installs of both
+  halves. What is still unproven is the Answer Arcs folder, where nobody has run it yet.
 - **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
   from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
   work, send both.
