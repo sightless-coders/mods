@@ -13,12 +13,19 @@ GitHub Pages.
 | --- | --- |
 | the version | the release tag, `<project>-v<version>` |
 | the date | the release's published date, shown in UTC |
-| the file name and size | the release's first attached file |
+| the file name and size | the attached file that looks like the build |
 | the project's name, game, one sentence | `projects.json` in this folder |
 | which build is current | the highest version number, not the newest tag created |
 
 Nothing else is typed by hand, so a version number on the site cannot go stale. That is the whole
 point: the README said 0.4 while 0.15 was the current build, and a tester had no way to tell.
+
+A release can carry more than one file. The big download link goes to the one that looks like the
+build, scored on its extension (zip, 7z, exe, msi, dll, userscript, script), on whether its name
+carries the version and the project, and on it not being a readme or a changelog; size only breaks a
+tie, so a large source tarball cannot outrank the build. Checksums are left off the page rather than
+offered as a download. The other files are listed under the main link, and
+`scripts/test_generate.py` holds that choice still.
 
 A project with no release still gets a page, saying there is nothing to download yet. When a
 release appears, the page fills in by itself.

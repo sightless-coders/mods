@@ -36,7 +36,26 @@ DIST = ROOT / "dist"
 TAG = re.compile(r"^(?P<slug>.+)-v(?P<version>\d+(?:\.\d+)*)$")
 
 # Never offer a checksum as if it were the build.
-NOT_A_BUILD = (".sha256", ".sha1", ".md5", ".sig", ".asc")
+NOT_A_BUILD = (".sha256", ".sha1", ".md5", ".sig", ".asc", ".blockmap")
+
+# What a build looks like, best first. A release can carry more than one file,
+# and the big download link must not end up on a readme or a checksum just
+# because that is the order they were uploaded in.
+BUILD_FILES = (
+    (".zip", 6),
+    (".7z", 6),
+    (".tar.gz", 6),
+    (".tgz", 5),
+    (".exe", 5),
+    (".msi", 5),
+    (".user.js", 5),
+    (".dll", 4),
+    (".js", 3),
+    (".ps1", 3),
+    (".cmd", 3),
+    (".bat", 3),
+)
+NOT_THE_BUILD = (".txt", ".md", ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".json")
 
 
 def version_key(version: str) -> tuple[int, ...]:
@@ -61,6 +80,29 @@ def size(count: int) -> str:
     if count >= 1024:
         return f"{count / 1024:.0f} KB"
     return f"{count} bytes"
+
+
+def asset_rank(asset: dict, slug: str, version: str) -> tuple[int, int]:
+    """How much this file looks like the build of this release.
+
+    The first attached file is not necessarily the download: a release can carry
+    a readme or a changelog beside the zip. This orders the files so the one that
+    looks like the build comes first, and the size only breaks a tie, so a large
+    source tarball cannot outrank the actual build.
+    """
+    name = asset["name"].lower()
+    score = -4
+    for suffix, points in BUILD_FILES:
+        if name.endswith(suffix):
+            score = points
+            break
+    if version and version in name:
+        score += 3
+    if slug in name or slug.replace("-access", "") in name:
+        score += 2
+    if name.endswith(NOT_THE_BUILD):
+        score -= 6
+    return (score, asset.get("size", 0))
 
 
 def api(path: str, token: str) -> tuple[list, str]:
@@ -113,15 +155,7 @@ def collect(releases: list[dict], projects: list[dict]) -> dict[str, list[dict]]
             print(f"skipping {release.get('tag_name')}: not <project>-v<version>", file=sys.stderr)
             continue
         slug = match.group("slug")
-        assets = [
-            {
-                "name": asset["name"],
-                "url": asset["browser_download_url"],
-                "size": asset.get("size", 0),
-            }
-            for asset in release.get("assets", [])
-            if not asset["name"].lower().endswith(NOT_A_BUILD)
-        ] or [
+        everything = [
             {
                 "name": asset["name"],
                 "url": asset["browser_download_url"],
@@ -129,9 +163,15 @@ def collect(releases: list[dict], projects: list[dict]) -> dict[str, list[dict]]
             }
             for asset in release.get("assets", [])
         ]
+        version = match.group("version")
+        assets = [asset for asset in everything if not asset["name"].lower().endswith(NOT_A_BUILD)]
+        if not assets:
+            # Only checksums attached: list them rather than showing nothing.
+            assets = everything
+        assets.sort(key=lambda asset: asset_rank(asset, slug, version), reverse=True)
         builds.setdefault(slug, []).append(
             {
-                "version": match.group("version"),
+                "version": version,
                 "tag": release["tag_name"],
                 "published": release.get("published_at") or "",
                 "prerelease": bool(release.get("prerelease")),

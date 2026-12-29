@@ -53,6 +53,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: test that the download link picks the build, not the first file
+        run: python3 scripts/test_generate.py
+
       - name: build the site from the releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
