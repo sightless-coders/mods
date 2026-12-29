@@ -20,7 +20,7 @@ or .zip up to 25 MB goes through). No GitHub account? Post it in the
 | [Umineko access mod](umineko/) | Umineko When They Cry | test build, 27 December 2026: the engine patch and the reader compile for Windows and are here to download, but neither has been run against the game yet. 0.4 makes the game's menus reachable with the arrow keys, with the reader naming each button, so a blind player no longer needs a mouse or OCR for them | [umineko-access-v0.4.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.4/umineko-access-v0.4.zip) |
 | [HCR Access](hcr-access/) | Hill Climb Racing on PC (Microsoft Store build 1.41.1.0 x86) | first build: coins, gems and pickups spoken, fuel unconfirmed, distance not mapped, and it has never been run against the game | [hcr-access.zip](https://github.com/sightless-coders/mods/releases/download/hcr-access-v0.2/hcr-access.zip) |
 | [Coromon Access](coromon-access/) | Coromon | build started: dialog, battle text, choices, popups and screen names spoken, keys for squad, place and gold. Never run against the game | - |
-| [Kindergarten Access](kindergarten-access/) | Kindergarten 2 and 3 | build started: reads the game's text as it appears, with keys to read the whole screen. Never run against the game | - |
+| [Kindergarten Access](kindergarten-access/) | Kindergarten 2 and 3 | build started: reads the game's text as it appears, with keys to read the whole screen. Never run against the game | [kindergarten-access-v0.1.zip](https://github.com/sightless-coders/mods/releases/download/kindergarten-access-v0.1/kindergarten-access-v0.1.zip) |
 | [Bloomtown Access](bloomtown-access/) | Bloomtown: A Different Story | build started: the same reader, so the text is spoken. Battles, the map and the calendar are not done. Never run against the game | - |
 | [RGSS Access](rgss-access/) | RPG Maker XP, VX and VX Ace games | build started: the message window, choices, battle log, help window and command names are spoken, through a script plus a companion. A patcher adds the script to a packed game without touching its archive, but whether the engine loads the loose script file is unconfirmed. Never run inside a game; its Ruby tests have not been run here either | - |
 | [Unity Remaster Access](unity-remaster-access/) | Unity remasters of old RPG Maker games, Corpse Party (2021) first | build started: the same screen reader as Kindergarten and Bloomtown, with its own plugin id and settings, F7 to read the screen and F8 to F10 for repeat, stop and mute. Never run against a game | - |
@@ -30,13 +30,13 @@ or .zip up to 25 MB goes through). No GitHub account? Post it in the
 
 Doing this alone is not possible. Three things would move it fastest:
 
-- **Testers with the games.** Each mod folder has a `TESTING.md` saying exactly what to do and what to
-  send back. None of the mods still marked "build started" has ever been run against its game.
+- **Testers with the games.** Each mod folder has a \`TESTING.md\` saying exactly what to do and what to
+ send back. None of the mods still marked "build started" has ever been run against its game.
 - **People who can read a game's code.** Kindergarten and Bloomtown are Unity Mono and can be
-  decompiled; knowing which class shows the dialogue, or holds the battle options, is the difference
-  between a screen reader and a game reader. Describe it in words; do not send us game code.
-- **Second pairs of eyes on the code.** Each mod folder has a `CONTRIBUTING.md` with the build
-  commands, what is known to be broken, and what a change has to pass.
+ decompiled; knowing which class shows the dialogue, or holds the battle options, is the difference
+ between a screen reader and a game reader. Describe it in words; do not send us game code.
+- **Second pairs of eyes on the code.** Each mod folder has a \`CONTRIBUTING.md\` with the build
+ commands, what is known to be broken, and what a change has to pass.
 
 ## Asked for, and what we can do about it
 
@@ -49,10 +49,11 @@ experiment rather than a promise, and the N. Sane Trilogy and Spyro cannot be ma
 
 - Windows. The mods are written for the Windows builds of their games.
 - Speech through the screen reader you already use (NVDA, JAWS), with a Windows voice as fallback
-  where the game allows it.
+ where the game allows it.
 - Nothing phones home. No telemetry, no accounts, no keys.
 
 ## Asking for something
 
 If you want a mod for a game that is not here, say so in the forum thread. A game with a text or
 script layer we can hook is a much easier yes than one that only has audio.
+
