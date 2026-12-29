@@ -1,34 +1,48 @@
-# Umineko access 0.15 (test build)
+# Umineko access 0.16 (test build)
 
-0.14 held each page until the engine waits for input, which was right, but it only gave a page a
-name when the page had none. A page that had inherited the previous speaker kept it, so a
-two-hander still came out one line behind.
+The reader now speaks each page while it is on screen, instead of when the player leaves it. Two menu
+fixes come with it, and the reader says which voice it is using.
 
-0.15 changes one thing: a name line that arrives while a page is still held replaces whatever that
-page was holding. The script writes the speech first and its name after, so the name is the later
-and the better fact. Narration is still never named, because the rule only applies to a page that
-reads as speech.
+## The page arrives when it appears
 
-## What 0.14 got right, and stays
+0.15 handed a page over from `newPage()`, which only runs when the player advances, so the reader
+spoke the page that had just been replaced. On a run of three pages the reader was one page behind,
+and the last page of a session was never spoken at all.
 
-- the first page of a session now carries its name instead of waiting for the next one
-- the dot runs are gone from the spoken text: "...Very few people" is read as "Very few people",
-  and "............Again." as "Again."
-- narration between two speeches is read without a name
-- menus, bar labels, the reader and the log format are unchanged
+0.16 hands the page over from `clickNewPage()`, at the moment the page is finished and the engine
+waits for the player, which is while it is still on screen. The name latch from 0.14 and 0.15 is
+untouched: a page whose name line arrives after it is still corrected before it is written.
+
+A page that grows while it is the page on screen (the script writes it in two bursts) is now held and
+said once, whole. Before this the first half was written and the rest came out as a second utterance.
+
+## The arrows
+
+Up and Down were swapped, so every menu walked backwards: pressing Up moved down the screen. They now
+mean what they say. The walk also follows the screen now (top to bottom, then left to right) instead of
+the order the script happened to create the buttons in, and a button with no picture and no name of any
+kind is left out so the walk never stops on something invisible.
+
+## The reader says which voice it has
+
+One line at startup, said aloud and written to `UminekoReader.log`: "Umineko reader ready, speaking
+through NVDA", or "speaking through the Windows voice, NVDA not found". It comes from the backend the
+reader already chose, so nothing new is waited on.
 
 ## Checked before publishing
 
-- patch 17 applies clean on ba457e42 in order after 01 through 16
-- A11yBridge.cpp passes g++ -fsyntax-only against the fork's own headers, no errors
-- harness on the real code, the exact shape from the 0.14 run: a speech whose name arrives after it
-  gets that name; the next speech, which had inherited the previous speaker, gets its own name
-  instead; narration with a late name arriving after it stays unnamed
-- the log now writes up to 60 page lines and 60 name lines instead of 4 and 24, so a whole session
-  can be replayed and checked against the text
+- patch 18 applies clean on ba457e42 after 01 through 17, and the result matches the tree it was cut from
+- A11yBridge.cpp, PonscripterLabel_text.cpp and PonscripterLabel_event.cpp pass g++ -fsyntax-only
+  against the fork's own headers
+- harness on the real bridge, replaying the engine's own call order: before, page 1 was spoken with
+  page 2's name, page 3 was never spoken, and a two-burst page came out as two utterances; after, all
+  three pages are spoken in order with their own names, the name that arrives after the click still
+  lands on its page, and the two-burst page is one utterance
+- the ordering rule for the arrow walk is unit-tested on a screen whose button numbers do not follow
+  the layout
 
 ## What to send back
 
-`umineko-a11y.jsonl` and `UminekoReader.log` from one session, twenty pages or so. The thing to
-check while playing is the two-hander: Kinzo and Nanjo talking to each other should each get their
-own name, not each other's.
+`umineko-a11y.jsonl` and `UminekoReader.log` from one session, twenty pages or so. The thing to check
+while playing is that a page is read as it appears, not after the next one arrives, and that Up and
+Down move the way they look.
