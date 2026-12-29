@@ -1,0 +1,200 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index ac944c7..d13bf6d 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -675,6 +675,15 @@ void flushPending() {
+     flushPage();
+ }
+ 
++/* A status the player must hear straight away, outside the page flow. Written
++   as a line record with no speaker: the reader says it the moment it arrives,
++   and the page the bridge is holding for its speaker is left alone. */
++void say(const std::string& text) {
++    if (text.empty()) return;
++    init();
++    writeLine("{\"t\":\"line\",\"spk\":\"\",\"text\":\"" + escape(text) + "\"}");
++}
++
+ void emitLine(const std::string& text) {
+     if (text.empty() || text == g_last_text) return;
+     /* The engine can hand the same page over again with more of it written: a
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index a49d7a2..8baae1d 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -44,6 +44,12 @@ void flushPending();
+ // A page of text is now on screen: speaker (may be empty) + text.
+ void emitLine(const std::string& text);
+ 
++// A short status the player has to hear at once, outside the page flow:
++// "Saved to slot 3", or that a save failed. It goes out as a line record with
++// no speaker, so the reader says it as it arrives, without waiting for a page
++// break and without disturbing the page the bridge is holding for its speaker.
++void say(const std::string& text);
++
+ // A choice menu is on screen.
+ void emitChoices(const std::vector<std::string>& items);
+ 
+diff --git a/src/PonscripterLabel_file.cpp b/src/PonscripterLabel_file.cpp
+index c87288c..b80b981 100644
+--- a/src/PonscripterLabel_file.cpp
++++ b/src/PonscripterLabel_file.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include "A11yBridge.h"
+ 
+ #if defined (LINUX) || defined (MACOSX)
+ #include <sys/types.h>
+@@ -222,6 +223,12 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+     }
+ 
+     if (no >= 0) {
++        /* Access mod: name the folder the save is going into, and say how the
++           slot write ended. This is the only place the game says where it
++           saves - the folder comes from saveloc.txt or the game folder - and a
++           tester's log could not tell us which. */
++        A11yBridge::note("save: slot " + std::to_string((long)no) + ", folder '"
++                         + std::string((const char *)script_h.save_path) + "'");
+         saveAll();
+ 
+ 	pstring filename;
+@@ -231,6 +238,8 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+         if (saveFileIOBuf(filename, 0, savestr)) {
+             fprintf(stderr, "can't open save file save%d.dat for writing\n",
+                     no);
++            A11yBridge::say("Save failed: the game could not write save slot "
++                            + std::to_string((long)no) + ".");
+             return -1;
+         }
+ 
+@@ -239,6 +248,7 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+         if (saveFileIOBuf(filename, magic_len, savestr))
+             fprintf(stderr, "can't open save file %s for writing (not an error)\n",  
+                 (const char*)filename);
++        A11yBridge::say("Saved to slot " + std::to_string((long)no) + ".");
+     }
+ 
+     return 0;
+diff --git a/src/PonscripterLabel_rmenu.cpp b/src/PonscripterLabel_rmenu.cpp
+index de627a7..1f57f29 100644
+--- a/src/PonscripterLabel_rmenu.cpp
++++ b/src/PonscripterLabel_rmenu.cpp
+@@ -509,6 +509,12 @@ void PonscripterLabel::executeSystemYesNo()
+         else if (yesno_caller == SYSTEM_END)
+             name = locale.message_end_confirm;
+ 
++        /* Access mod: keep the question itself. It is overwritten twice below,
++           once with Yes and once with No, and the player heard none of the
++           three: this dialog is drawn without going through the button list
++           the arrows walk, so nothing was reported when it appeared. */
++        pstring a11y_question = name;
++
+         current_font->area_x = int (ceil(current_font->StringAdvance(name)));
+         current_font->area_y = current_font->line_top(4);
+         current_font->top_x  = (screen_width * screen_ratio2 / screen_ratio1 - current_font->area_x) / 2;
+@@ -532,6 +538,16 @@ void PonscripterLabel::executeSystemYesNo()
+ 			current_font->line_top(2));
+         buttons[2] = getSelectableSentence(name, current_font, false);
+ 
++        /* Access mod: report the dialog as a screen - the question, then the
++           two answers - so a blind player is asked it out loud. */
++        {
++            std::vector<std::string> a11y_confirm;
++            a11y_confirm.push_back(std::string((const char *)a11y_question));
++            a11y_confirm.push_back(std::string((const char *)locale.message_yes));
++            a11y_confirm.push_back(std::string((const char *)locale.message_no));
++            A11yBridge::buttonScreen(a11y_confirm);
++        }
++
+         flush(refreshMode());
+ 
+         event_mode = WAIT_BUTTON_MODE;
+diff --git a/src/ScriptParser.cpp b/src/ScriptParser.cpp
+index c685f12..3b6087f 100644
+--- a/src/ScriptParser.cpp
++++ b/src/ScriptParser.cpp
+@@ -24,6 +24,9 @@
+  */
+ 
+ #include "ScriptParser.h"
++#include "A11yBridge.h"
++#include <errno.h>
++#include <string.h>
+ 
+ #ifdef MACOSX
+ namespace Carbon {
+@@ -519,9 +522,29 @@ void ScriptParser::saveGlobalData()
+     allocFileIOBuf();
+     writeVariables(script_h.global_variable_border, VARIABLE_RANGE, true);
+ 
+-    if (saveFileIOBuf("global.sav")) {
++    /* Access mod: this used to be exit(-1), and that exit is what closes the
++       game the instant a save slot is pressed: no message, no dialog, no return
++       from the event loop, and nothing more in the log. A write that fails once
++       often works a moment later - a virus scanner holding the file the engine
++       has just written, a slow disk - so retry, and then say so and carry on
++       instead of taking the game down: the slot save is still written, and a
++       game that stays open can be told what went wrong. */
++    int a11y_result = saveFileIOBuf("global.sav");
++    int a11y_tries = 1;
++    while (a11y_result && a11y_tries < 3) {
++        SDL_Delay(150);
++        a11y_result = saveFileIOBuf("global.sav");
++        a11y_tries++;
++    }
++    if (a11y_result) {
+         fprintf(stderr, "can't open global.sav for writing\n");
+-        exit(-1);
++        A11yBridge::note("save: global.sav still could not be written after 3 tries; "
++                         "the game stays open");
++        A11yBridge::say("Saving failed: the game could not write its save file.");
++    }
++    else if (a11y_tries > 1) {
++        A11yBridge::note("save: global.sav written on try "
++                         + std::to_string((long)a11y_tries));
+     }
+ }
+ 
+@@ -566,8 +589,14 @@ int ScriptParser::saveFileIOBuf(const pstring& filename, int offset,
+     pstring fullname = root + filename;
+     pstring tmp = fullname + ".tmpfile";
+ 
+-    if ((fp = fopen(tmp, "wb")) == NULL)
++    if ((fp = fopen(tmp, "wb")) == NULL) {
++        /* Access mod: say which file and why. A save that fails was invisible
++           before this: the caller either carries on or, in global.sav's case,
++           closed the game, and nothing anywhere named the folder it wanted. */
++        A11yBridge::note("save: cannot open '" + std::string((const char *)tmp)
++                         + "' for writing: " + std::string(strerror(errno)));
+ 	return -1;
++    }
+ 
+     ret = fwrite(file_io_buf + offset, 1, file_io_buf_ptr - offset, fp);
+ 
+@@ -581,12 +610,22 @@ int ScriptParser::saveFileIOBuf(const pstring& filename, int offset,
+ 
+     fclose(fp);
+ 
+-    if (ret != file_io_buf_ptr - offset) return -2;
++    if (ret != file_io_buf_ptr - offset) {
++        A11yBridge::note("save: short write to '" + std::string((const char *)tmp)
++                         + "': " + std::to_string((long)ret) + " of "
++                         + std::to_string((long)(file_io_buf_ptr - offset)) + " bytes");
++        return -2;
++    }
+ 
+     //now rename the tmp file and see if errors occur
+     //(using "ret =" to avoid compiler warnings about unused return values)
+     ret = remove(fullname); //ignore errors (like if fullname doesn't exist)
+-    if (rename(tmp, fullname)) return -1;
++    if (rename(tmp, fullname)) {
++        A11yBridge::note("save: cannot rename '" + std::string((const char *)tmp)
++                         + "' to '" + std::string((const char *)fullname)
++                         + "': " + std::string(strerror(errno)));
++        return -1;
++    }
+ 
+     return 0;
+ }

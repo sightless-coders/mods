@@ -1,38 +1,40 @@
-# Umineko access 0.17 (test build)
+# Umineko access 0.18 (test build)
 
-0.16 stopped the reader reading anything on the Answer Arcs. This fixes that, and takes back one
-change from 0.16 that made the save screen worse.
+0.17 reads on the Answer Arcs. This one is about saving, which has been closing the game since 0.9.
 
-## Reading came back
+## What closed the game on a save
 
-0.16 handed the page over from one place only, `clickNewPage()`, on the reasoning that the page is
-then still on screen. The Answer Arcs ends a page on a path that never reaches that function, so no
-page was handed over at all: the log shows the script's speeches and its name lines being read, and
-not one page written. The page is handed over from `newPage()` again as well, which is where 0.15 had
-it. The bridge drops a page it has already written, so a page seen at its break is not said twice:
-three pages, three lines, in the harness.
+The engine writes `envdata` and then `global.sav` before it writes the save slot, and stock
+ponscripter called `exit(-1)` when `global.sav` could not be written. That exit takes the game down
+with no message, no dialog and nothing more in the log, at the instant a save slot is pressed.
 
-The early hand-over stays. Where the engine does reach `clickNewPage()` the page is still written
-while it is on screen; where it does not, the page arrives one page late, as it did in 0.15. Reading
-late is better than not reading.
+The log says the game never went through its own quit path. This engine writes "main: event loop
+ended, exiting normally" on a clean shutdown, and that line is missing from all seven sessions in the
+0.17 log. The 0.9 and 0.16 logs end the same way: the save screen, a save slot, then nothing.
 
-## The save screen
+0.17's notes said the save screen's button order was probably why the game closed. It was not. The
+walk order is right now and the game still closed, so the cause was in the save routine.
 
-0.16 sorted the arrow-key walk by where a button sits on the screen. On the save screen most of the
-hit areas carry no rectangle of their own, so the slots and the buttons came out interleaved -
-"savearea, savearea, savearea, savearea, Load, exit, savearea..." - and pressing what looked like a
-slot could land on Exit. That is most likely why the game closed on a save. The walk keeps the
-engine's own button order again, as it was before 0.16, with the Up and Down fix from 0.16 still in
-place. The position sort comes back when it can be tried on a real save screen.
+## What changed
+
+- The game no longer exits when `global.sav` cannot be written. It tries three times, 150 ms apart -
+  a virus scanner holding a file it has just seen written makes the final rename fail - and if it
+  still fails it says so out loud and stays open. The slot save is written anyway, so a save made
+  that way still works.
+- The log names the save folder and the exact error for every file the engine writes: the path it
+  could not open, the path it could not rename, and why. A failed save used to be invisible.
+- A save that works says "Saved to slot N", and one that fails says that instead, so a blind player
+  knows which happened without going back to the title screen to look.
+- The "Save to this slot? Yes / No" dialog is reported as a screen. It was drawn on a path the
+  bridge did not report, so it was completely silent.
 
 ## Checked before publishing
 
-- patch 19 applies clean on ba457e42 after 01 through 18, and the result matches the tree it was cut from
-- PonscripterLabel.cpp and PonscripterLabel_event.cpp pass g++ -fsyntax-only
-- harness, both paths: a page handed over at its break and again from `newPage()` is written once,
-  with its own speaker; a page whose break never arrives is still written from `newPage()`
+- patch 20 applies clean on ba457e42 after 01 through 19, and the tree it produces is the tree it was
+  cut from
+- the engine job is the first compile of the changed files; the reader is unchanged
 
 ## What to send back
 
-`umineko-a11y.jsonl` and `UminekoReader.log` from one session with story text in it, and whether the
-save screen's buttons walk in an order you can follow.
+One save attempt: `umineko-a11y.jsonl` and `UminekoReader.log`, and whether the game stayed open. If
+it stayed open, the log says which file it could not write and why.
