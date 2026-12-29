@@ -20,6 +20,7 @@ namespace Kindergarten1Access
     public class Plugin : BaseUnityPlugin
     {
         private ConfigEntry<bool> speechEnabled;
+        private ConfigEntry<bool> realMouse;
         private ConfigEntry<int> stableMs;
         private ConfigEntry<int> maxPerScan;
         private ConfigEntry<int> scanIntervalMs;
@@ -58,6 +59,10 @@ namespace Kindergarten1Access
             scanIntervalMs = Config.Bind("Speech", "Look at the screen every (ms)", 200, "");
             ignore = Config.Bind("Speech", "Ignore text containing", "",
                 "Semicolon separated. Any text containing one of these is never spoken, for quieting a noisy label.");
+
+            realMouse = Config.Bind("Keyboard mode", "Use the real mouse when a thing has no click handler", true,
+                "Some games hit-test the mouse themselves, and a real click is the only way in. It moves the "
+                + "cursor. Turn this off if the cursor jumps or clicks things you did not pick.");
 
             leftKey = Config.Bind("Keys", "Move left", KeyCode.LeftArrow, "");
             rightKey = Config.Bind("Keys", "Move right", KeyCode.RightArrow, "");
@@ -175,21 +180,26 @@ namespace Kindergarten1Access
             string keep = index >= 0 && probe != null && index < probe.Targets.Count ? probe.Targets[index].Key : null;
 
             probe = found;
-            index = found.Targets.Count > 0 ? 0 : -1;
-
-            if (keep != null)
-            {
-                for (int i = 0; i < found.Targets.Count; i++)
-                {
-                    if (found.Targets[i].Key == keep)
-                    {
-                        index = i;
-                        break;
-                    }
-                }
-            }
+            index = TargetOrder.RestoreIndex(found.Targets, keep, index);
 
             Logger.LogInfo(found.Summary());
+
+            if (found.Targets.Count == 0)
+            {
+                // Not a success with nothing in it: this screen cannot be reached this way, and the
+                // log has to say so in words a tester can act on.
+                string nothing = "Found nothing to press on this screen: no interface clickables, no "
+                    + "clickable objects and no plain colliders. This plugin cannot reach this screen's "
+                    + "input; send BepInEx\\LogOutput.log and say what screen you were on.";
+                Logger.LogWarning(nothing);
+                if (say || !announced)
+                {
+                    announced = true;
+                    Speak("Found nothing to press on this screen.", true);
+                }
+                return;
+            }
+
             Logger.LogInfo("Scene " + (string.IsNullOrEmpty(sceneName) ? "(start)" : sceneName)
                 + ": " + Names(found.Targets));
 
@@ -259,7 +269,7 @@ namespace Kindergarten1Access
 
             var target = probe.Targets[index];
             string how;
-            bool pressed = ClickInvoker.Activate(target, Logger.LogInfo, out how);
+            bool pressed = ClickInvoker.Activate(target, realMouse.Value, Logger.LogInfo, out how);
             Logger.LogInfo("Pressed " + target.Label + " via " + how + (pressed ? "" : " (did not run)"));
 
             // The scene usually changes under us. Look again at once, so the next key press is not

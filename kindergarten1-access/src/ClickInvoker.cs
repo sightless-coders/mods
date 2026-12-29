@@ -15,6 +15,15 @@ namespace Kindergarten1Access
     {
         public static bool Activate(ClickTarget target, Action<string> log, out string how)
         {
+            return Activate(target, true, log, out how);
+        }
+
+        /// <summary>
+        /// <paramref name="allowRealMouse"/> is the player's setting: a target that needs a real
+        /// click is refused, rather than clicked, when it is off.
+        /// </summary>
+        public static bool Activate(ClickTarget target, bool allowRealMouse, Action<string> log, out string how)
+        {
             how = "";
             if (target == null)
             {
@@ -33,6 +42,11 @@ namespace Kindergarten1Access
             {
                 if (target.SimulateMouse)
                 {
+                    if (!allowRealMouse)
+                    {
+                        how = "needs a real mouse click, which is turned off in the config";
+                        return false;
+                    }
                     return SimulateMouseClick(component, log, out how);
                 }
 
@@ -42,6 +56,10 @@ namespace Kindergarten1Access
                 }
 
                 // The handler was there but would not run. A real click is the last resort.
+                if (!allowRealMouse)
+                {
+                    return false;
+                }
                 return SimulateMouseClick(component, log, out how);
             }
 

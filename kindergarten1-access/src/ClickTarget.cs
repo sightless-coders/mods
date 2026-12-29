@@ -188,5 +188,50 @@ namespace Kindergarten1Access
             }
             return label + ", " + (index + 1) + " of " + count;
         }
+
+        /// <summary>Where a target with this key sits in the list, or -1 when it is gone.</summary>
+        public static int IndexOfKey(List<ClickTarget> targets, string key)
+        {
+            if (targets == null || string.IsNullOrEmpty(key))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (targets[i] != null && targets[i].Key == key)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Where the cursor should be after the screen has been looked at again. The same thing is
+        /// still there: keep it, even when the list has grown around it or moved on screen. It has
+        /// gone: fall back to the old position, clamped into the new list, so the cursor never ends
+        /// up outside it. An empty list has no cursor at all.
+        /// </summary>
+        public static int RestoreIndex(List<ClickTarget> targets, string key, int previousIndex)
+        {
+            if (targets == null || targets.Count == 0)
+            {
+                return -1;
+            }
+
+            int found = IndexOfKey(targets, key);
+            if (found >= 0)
+            {
+                return found;
+            }
+
+            if (previousIndex < 0)
+            {
+                return 0;
+            }
+
+            return previousIndex >= targets.Count ? targets.Count - 1 : previousIndex;
+        }
     }
 }

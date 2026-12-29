@@ -78,8 +78,14 @@ Proven, here:
 
 - The plugin compiles against BepInEx 5.4.21 and Unity 2021.3 reference assemblies, 0 warnings.
 - The ordering, navigation and speech-decision logic passes its offline tests: reading order, row
-  tolerance, all four directions, the edges, nearest-in-direction, and the reader's rules for what to
-  say and when (`tests/`).
+  tolerance and overlapping rows, a row with one thing in it, all four directions, the edges,
+  nearest-in-direction, two things in the same place, and the reader's rules for what to say and when
+  (`tests/`).
+- Keeping the cursor's place across a rescan is tested too: the same target after the list grows, after
+  the screen scrolls, after the target has gone, and when the old position is past the end of the new
+  list.
+- The real mouse fallback is a setting (`Use the real mouse when a thing has no click handler`). Turned
+  off, a press that needs it reports that it was refused instead of clicking.
 
 Not proven, and not provable without the game:
 

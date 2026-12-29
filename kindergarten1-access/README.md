@@ -42,6 +42,11 @@ the same reader as our other Unity mods.
 
 All of them are changeable in `BepInEx\config\sightlesscoders.kindergarten1access.cfg`.
 
+One setting matters if something goes wrong: **Use the real mouse when a thing has no click handler**, on
+by default. Some games work out what was clicked themselves, and for those a real click is the only way
+in, so the plugin moves the cursor and clicks. If that ever clicks something you did not pick, or the
+cursor jumps, turn it off in that file and restart the game: everything else still works.
+
 ## Install
 
 1. Install **BepInEx 5.4.x** (the 64-bit build) into the game folder, next to the game's `.exe`. See

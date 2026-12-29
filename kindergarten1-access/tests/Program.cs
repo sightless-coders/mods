@@ -39,6 +39,8 @@ internal static class Program
         QueueChecks();
         OrderChecks();
         NavigationChecks();
+        RowChecks();
+        ScreenChangeChecks();
 
         if (failures == 0)
         {
@@ -155,5 +157,106 @@ internal static class Program
         Check(TargetOrder.Describe(new ClickTarget { Label = "" }, 2, 4) == "unlabelled, 3 of 4",
             "an unlabelled thing still says where it is");
         Check(TargetOrder.Describe(null, 0, 0) == "", "nothing to describe is silent");
+    }
+
+    private static void RowChecks()
+    {
+        // Overlapping rows: three things at slightly different heights, close enough to be one row.
+        // Reading order must go across, not down, or a menu reads as nonsense.
+        var overlapping = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("third", 20f, 9.9f),
+            At("first", 0f, 10.2f),
+            At("second", 10f, 10.05f),
+        }, 0.5f);
+
+        Check(Labels(overlapping) == "first|second|third",
+            "things within the row tolerance read left to right, got: " + Labels(overlapping));
+
+        // The same three with a tolerance too small for them are three rows, so height wins.
+        var split = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("third", 20f, 9.9f),
+            At("first", 0f, 10.2f),
+            At("second", 10f, 10.05f),
+        }, 0.01f);
+
+        Check(Labels(split) == "first|second|third",
+            "with a tiny tolerance the highest comes first, got: " + Labels(split));
+
+        // A row of one: the only thing on the screen is a target, and it is still reachable.
+        var alone = TargetOrder.Reading(new List<ClickTarget> { At("only", 5f, 5f) }, 0.5f);
+        Check(alone.Count == 1 && alone[0].Label == "only", "a single target survives reading order");
+        Check(TargetOrder.Next(alone, 0, Direction.Left) == 0, "a single target has nowhere to go left");
+        Check(TargetOrder.Next(alone, 0, Direction.Down) == 0, "a single target has nowhere to go down");
+        Check(TargetOrder.Describe(alone[0], 0, 1) == "only, 1 of 1", "a single target says 1 of 1");
+
+        // A row of one inside a bigger screen: a lone item on its own line is not merged into the
+        // row above it when the tolerance says it is a line of its own.
+        var loneRow = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("top left", 0f, 10f),
+            At("top right", 10f, 10f),
+            At("lonely", 5f, 4f),
+        }, 0.5f);
+        Check(Labels(loneRow) == "top left|top right|lonely",
+            "a lone item on its own line comes after the row above, got: " + Labels(loneRow));
+
+        // Two things in exactly the same place must not make navigation flip back and forth.
+        var stacked = new List<ClickTarget> { At("one", 5f, 5f), At("two", 5f, 5f) };
+        Check(TargetOrder.Next(stacked, 0, Direction.Right) == 0, "nothing to the right of a stack stays put");
+        Check(TargetOrder.Next(stacked, 1, Direction.Up) == 1, "nothing above a stack stays put");
+    }
+
+    private static void ScreenChangeChecks()
+    {
+        // The screen only grows: the same thing is still there, one further down the list, and the
+        // cursor must follow it rather than stay at the number it was on.
+        var before = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("back", 0f, 10f),
+            At("play", 0f, 5f),
+        }, 0.5f);
+
+        var after = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("new top", 0f, 20f),
+            At("back", 0f, 10f),
+            At("play", 0f, 5f),
+            At("new bottom", 0f, 0f),
+        }, 0.5f);
+
+        Check(TargetOrder.RestoreIndex(after, "play", 1) == 2,
+            "the cursor follows the same thing when the list grows, got: " + TargetOrder.RestoreIndex(after, "play", 1));
+
+        // The screen scrolls: same things, different positions, so the reading order changes. Focus
+        // still belongs to the thing it was on.
+        var scrolled = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("back", 0f, 2f),
+            At("play", 0f, -3f),
+            At("new top", 0f, 12f),
+        }, 0.5f);
+
+        Check(TargetOrder.RestoreIndex(scrolled, "play", 1) == 2, "focus follows the thing when the screen scrolls, got: " + TargetOrder.RestoreIndex(scrolled, "play", 1));
+        Check(Labels(scrolled) == "new top|back|play", "the scrolled screen reads in its new order, got: " + Labels(scrolled));
+
+        // The thing the cursor was on has gone: fall back to the same place, inside the list.
+        var shorter = TargetOrder.Reading(new List<ClickTarget>
+        {
+            At("back", 0f, 10f),
+            At("quit", 0f, 0f),
+        }, 0.5f);
+
+        Check(TargetOrder.RestoreIndex(shorter, "play", 1) == 1, "a gone target leaves the cursor at its old place");
+        Check(TargetOrder.RestoreIndex(shorter, "play", 9) == 1, "an out of range old place is pulled into the list");
+        Check(TargetOrder.RestoreIndex(shorter, "play", -1) == 0, "with nothing remembered the cursor starts at the top");
+        Check(TargetOrder.RestoreIndex(new List<ClickTarget>(), "play", 1) == -1, "an empty screen has no cursor");
+
+        // Looking a key up directly.
+        Check(TargetOrder.IndexOfKey(after, "play") == 2, "a key is found where it is");
+        Check(TargetOrder.IndexOfKey(after, "missing") == -1, "a missing key is -1");
+        Check(TargetOrder.IndexOfKey(after, null) == -1, "a null key is -1");
+        Check(TargetOrder.IndexOfKey(null, "play") == -1, "a null list has no keys");
     }
 }
