@@ -3,6 +3,10 @@
 Mods and companions we built so blind players can play games that never planned for us. Everything
 here is our own code. No game content is included, and no game files are redistributed.
 
+**Every mod, its current build and one link to download it: https://sightless-coders.github.io/mods/**
+That page is built from the releases themselves, so the build it shows is always the current one, and
+it covers mods this file has not caught up with.
+
 **It is made with AI, so a lot of bugs may arise.**
 
 These are test builds. If something does not work, the most useful thing you can tell us is what you
