@@ -17,6 +17,9 @@ name: site
 # never moved, edited or deleted by this workflow, and neither is any release or
 # asset. The force push below is scoped to refs/tags/*-latest for that reason. No
 # branch is ever forced.
+#
+# Until Pages is switched on in Settings (see site/README.md), the last steps
+# fail and the run shows red. The build and the tag move still happen.
 
 on:
   release:
@@ -60,6 +63,9 @@ jobs:
         run: python3 scripts/check_site.py dist
 
       - name: move each <project>-latest tag onto its newest build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
