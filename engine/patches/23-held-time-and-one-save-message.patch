@@ -1,5 +1,5 @@
 diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
-index 488dd73..a5c3f4b 100644
+index 488dd73..d4006c6 100644
 --- a/src/A11yBridge.cpp
 +++ b/src/A11yBridge.cpp
 @@ -499,7 +499,7 @@ std::string g_say_speaker;
@@ -54,7 +54,36 @@ index 488dd73..a5c3f4b 100644
  }
  
  /* Can a file be created in this folder? The probe is created and removed, so a
-@@ -786,12 +793,13 @@ std::string usableSaveFolder(const std::string& chosen) {
+@@ -774,6 +781,28 @@ static bool canWriteIn(const std::string& dir) {
+     return true;
+ }
+ 
++/* The save routine's report, and the one flag that keeps it to a single
++   sentence per attempt. */
++bool g_save_global_failed = false;
++
++void saveAttemptBegin() {
++    g_save_global_failed = false;
++}
++
++void saveGlobalFailed() {
++    g_save_global_failed = true;
++    say("Saving failed: the game could not write its save file.");
++}
++
++void saveSlotFailed(int slot) {
++    if (g_save_global_failed) return;
++    say("Save failed: the game could not write save slot " + std::to_string((long)slot) + ".");
++}
++
++void saveSlotSaved(int slot) {
++    say("Saved to slot " + std::to_string((long)slot) + ".");
++}
++
+ std::string usableSaveFolder(const std::string& chosen) {
+     if (canWriteIn(chosen)) return chosen;
+     std::string dir = exeDir();
+@@ -786,12 +815,13 @@ std::string usableSaveFolder(const std::string& chosen) {
      return std::string();
  }
  
@@ -72,10 +101,10 @@ index 488dd73..a5c3f4b 100644
  }
  
 diff --git a/src/A11yBridge.h b/src/A11yBridge.h
-index 19c67fa..f9d789a 100644
+index 19c67fa..13728bc 100644
 --- a/src/A11yBridge.h
 +++ b/src/A11yBridge.h
-@@ -50,11 +50,11 @@ void emitLine(const std::string& text);
+@@ -50,11 +50,18 @@ void emitLine(const std::string& text);
  // holds it until the line's own voice stops, and writes it as a "say" record.
  // A reader that does not know the type ignores it, so this can ship before the
  // reader that uses it.
@@ -86,6 +115,13 @@ index 19c67fa..f9d789a 100644
  // when it has been held too long to be waiting for anything real.
 -void voiceTick(bool voicePlaying);
 +void voiceTick(bool voicePlaying, unsigned long nowMs);
++
++// The save routine's spoken report. One attempt, one message: if the global
++// save file failed, the slot's own failure is not said on top of it.
++void saveAttemptBegin();
++void saveGlobalFailed();
++void saveSlotFailed(int slot);
++void saveSlotSaved(int slot);
  
  // The folder the game chose for its saves, if it can actually be written, or a
  // "saves" folder beside the exe when it cannot. Empty when neither works. A
@@ -112,32 +148,38 @@ index 66b0e89..87957a3 100644
              /* Handle cursor shifting for controller/keyboard button-based movement */
              if (first_buttonwait_mode_frame && using_buttonbased_movement && buttons.size() > 1) {
 diff --git a/src/PonscripterLabel_file.cpp b/src/PonscripterLabel_file.cpp
-index b80b981..56137bf 100644
+index b80b981..72dee05 100644
 --- a/src/PonscripterLabel_file.cpp
 +++ b/src/PonscripterLabel_file.cpp
 @@ -229,6 +229,7 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
             tester's log could not tell us which. */
          A11yBridge::note("save: slot " + std::to_string((long)no) + ", folder '"
                           + std::string((const char *)script_h.save_path) + "'");
-+        script_h.a11y_global_save_failed = false;
++        A11yBridge::saveAttemptBegin();
          saveAll();
  
  	pstring filename;
-@@ -238,8 +239,12 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+@@ -238,8 +239,9 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
          if (saveFileIOBuf(filename, 0, savestr)) {
              fprintf(stderr, "can't open save file save%d.dat for writing\n",
                      no);
 -            A11yBridge::say("Save failed: the game could not write save slot "
 -                            + std::to_string((long)no) + ".");
-+            /* One failure, one sentence: if global.sav already failed this
-+               attempt, that was said and this would be the second half of the
-+               same bad news. */
-+            if (!script_h.a11y_global_save_failed)
-+                A11yBridge::say("Save failed: the game could not write save slot "
-+                                + std::to_string((long)no) + ".");
++            /* One failure, one sentence: the bridge drops this one when the
++               global save file already failed on this attempt. */
++            A11yBridge::saveSlotFailed(no);
              return -1;
          }
  
+@@ -248,7 +250,7 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+         if (saveFileIOBuf(filename, magic_len, savestr))
+             fprintf(stderr, "can't open save file %s for writing (not an error)\n",  
+                 (const char*)filename);
+-        A11yBridge::say("Saved to slot " + std::to_string((long)no) + ".");
++        A11yBridge::saveSlotSaved(no);
+     }
+ 
+     return 0;
 diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
 index fdb4077..76738bd 100644
 --- a/src/PonscripterLabel_text.cpp
@@ -161,29 +203,15 @@ index fdb4077..76738bd 100644
          }
      }
 diff --git a/src/ScriptParser.cpp b/src/ScriptParser.cpp
-index 3b6087f..d3c476a 100644
+index 3b6087f..1c493dc 100644
 --- a/src/ScriptParser.cpp
 +++ b/src/ScriptParser.cpp
-@@ -537,6 +537,7 @@ void ScriptParser::saveGlobalData()
-         a11y_tries++;
-     }
-     if (a11y_result) {
-+        a11y_global_save_failed = true;
+@@ -540,7 +540,7 @@ void ScriptParser::saveGlobalData()
          fprintf(stderr, "can't open global.sav for writing\n");
          A11yBridge::note("save: global.sav still could not be written after 3 tries; "
                           "the game stays open");
-diff --git a/src/ScriptParser.h b/src/ScriptParser.h
-index b0adc38..1232fdf 100644
---- a/src/ScriptParser.h
-+++ b/src/ScriptParser.h
-@@ -458,6 +458,10 @@ protected:
- 
-     /* ---------------------------------------- */
-     /* System customize related variables */
-+    /* Access mod: set when global.sav could not be written during the save in
-+       progress, so the slot's own failure message is not said on top of it. */
-+    bool a11y_global_save_failed;
-+
-     pstring textgosub_label;
-     pstring pretextgosub_label;
-     pstring loadgosub_label;
+-        A11yBridge::say("Saving failed: the game could not write its save file.");
++        A11yBridge::saveGlobalFailed();
+     }
+     else if (a11y_tries > 1) {
+         A11yBridge::note("save: global.sav written on try "
