@@ -1,0 +1,138 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 99a3d28..488dd73 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -735,13 +735,18 @@ void lineDrawn(const std::string& page, bool pageEnd) {
+     while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n' || fresh[0] == '\r'))
+         fresh.erase(0, 1);
+ 
++    /* Nothing new on screen: this is the engine going back to wait, or a redraw
++       of the same page. A line already held for its voice is left alone - this
++       is called on every frame, and flushing here would defeat the voice wait
++       entirely. */
++    if (fresh.empty()) return;
++
+     /* A line still held when the next one appears was cut off with its voice:
+        say it now, before the new one, so the order stays the order on screen. */
+     if (g_say_pending) {
+         writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end);
+         g_say_pending = false;
+     }
+-    if (fresh.empty()) return;
+ 
+     g_say_text = fresh;
+     g_say_speaker = g_pending_speaker;
+@@ -753,6 +758,34 @@ void lineDrawn(const std::string& page, bool pageEnd) {
+     g_say_since = (long)time(NULL);
+ }
+ 
++/* Can a file be created in this folder? The probe is created and removed, so a
++   folder that exists but refuses writes is caught here rather than at the save
++   the player cares about. */
++static bool canWriteIn(const std::string& dir) {
++    if (dir.empty()) return false;
++    std::string probe = dir;
++    char last = probe[probe.size() - 1];
++    if (last != '\\' && last != '/') probe += '\\';
++    probe += "a11y-write-test.tmp";
++    FILE* f = fopen(probe.c_str(), "wb");
++    if (!f) return false;
++    fclose(f);
++    remove(probe.c_str());
++    return true;
++}
++
++std::string usableSaveFolder(const std::string& chosen) {
++    if (canWriteIn(chosen)) return chosen;
++    std::string dir = exeDir();
++    if (dir.empty()) return std::string();
++    std::string saves = dir + "saves\\";
++#ifdef _WIN32
++    CreateDirectoryA(saves.c_str(), NULL);
++#endif
++    if (canWriteIn(saves)) return saves;
++    return std::string();
++}
++
+ void voiceTick(bool voicePlaying) {
+     if (!g_say_pending) return;
+     /* 30 s is longer than any voiced line in the game; past it the channel is
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 3ad6b81..19c67fa 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -56,6 +56,14 @@ void lineDrawn(const std::string& page, bool pageEnd);
+ // when it has been held too long to be waiting for anything real.
+ void voiceTick(bool voicePlaying);
+ 
++// The folder the game chose for its saves, if it can actually be written, or a
++// "saves" folder beside the exe when it cannot. Empty when neither works. A
++// folder Windows rejects outright (the Steam save path comes from saveloc.txt
++// and can name a folder that is not a legal name, such as one with a colon in
++// it) fails every write, and before this the game either closed on the first
++// save or refused every one of them.
++std::string usableSaveFolder(const std::string& chosen);
++
+ // A short status the player has to hear at once, outside the page flow:
+ // "Saved to slot 3", or that a save failed. It goes out as a line record with
+ // no speaker, so the reader says it as it arrives, without waiting for a page
+diff --git a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+index 4677389..75c44f9 100644
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -1177,6 +1177,30 @@ int PonscripterLabel::init(const char* preferred_script)
+     // behaviour of putting saved games in the archive path.
+     if (!script_h.save_path) script_h.save_path = archive_path.get_path(0);
+ 
++    /* Access mod: a save folder the game cannot write is a game that cannot
++       save. The Steam path comes from saveloc.txt, and on the tester's install
++       it names 'C:\ProgramData\Umineko: When The Seagulls Cry Chiru\', which
++       Windows refuses outright because a folder name cannot contain a colon:
++       every fopen in it fails with "Invalid argument", envdata included, so
++       nothing was ever saved in any build. Probe the folder here, before
++       anything else uses it, and move to a folder beside the exe when it does
++       not work. */
++    {
++        std::string a11y_chosen((const char *)script_h.save_path);
++        std::string a11y_usable = A11yBridge::usableSaveFolder(a11y_chosen);
++        if (a11y_usable.empty()) {
++            A11yBridge::note("save: no writable save folder; '" + a11y_chosen
++                             + "' cannot be written and neither can a folder beside the exe");
++        }
++        else if (a11y_usable != a11y_chosen) {
++            A11yBridge::note("save: '" + a11y_chosen + "' cannot be written; using '"
++                             + a11y_usable + "'");
++            A11yBridge::say("The game's own save folder cannot be written, so saves will go "
++                            "to the saves folder next to the game.");
++            script_h.save_path = pstring(a11y_usable.c_str());
++        }
++    }
++
+     if (script_h.save_path != archive_path.get_path(0)) {
+         // insert save_path onto the front of archive_path
+         DirPaths new_path;
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 65cf1ea..66b0e89 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1370,6 +1370,20 @@ int PonscripterLabel::eventLoop()
+            player, which is after the whole script burst for the current page
+            has been read. A page held for its speaker is written here. */
+         A11yBridge::flushPending();
++        /* Access mod: the engine is back at the point where it waits for the
++           player, which is once per line of dialogue. On the Answer Arcs the
++           script drives the text through textgosub, so clickWait returns before
++           its break and the per-line stream stayed empty there; every line does
++           come back here, so this is where a line is handed over. It is a no-op
++           when nothing new is on screen, so the frames that arrive for a mouse
++           move cost one string comparison. */
++        {
++            int a11y_lang = current_language;
++            if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++            pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++            if (a11y_page.length() > 0)
++                A11yBridge::lineDrawn(std::string((const char *)a11y_page, a11y_page.length()), false);
++        }
+         // ignore continous SDL_MOUSEMOTION
+         while (event.type == SDL_MOUSEMOTION) {
+             if (SDL_PeepEvents(&tmp_event, 1, SDL_PEEKEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT) == 0) break;
