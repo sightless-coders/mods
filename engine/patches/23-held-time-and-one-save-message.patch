@@ -1,0 +1,189 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 488dd73..a5c3f4b 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -499,7 +499,7 @@ std::string g_say_speaker;
+ int g_say_names_at_stash = 0;
+ bool g_say_page_end = false;
+ bool g_say_pending = false;
+-long g_say_since = 0;
++unsigned long g_say_since = 0;
+ std::size_t g_say_page_chars = 0;
+ std::string g_say_page_text;
+ 
+@@ -709,14 +709,20 @@ static std::string saySpeaker(int namesAtStash, const std::string& fallback) {
+     return fallback;
+ }
+ 
+-static void writeSay(const std::string& text, const std::string& speaker, bool pageEnd) {
++static void writeSay(const std::string& text, const std::string& speaker, bool pageEnd,
++                     unsigned long heldMs) {
+     if (text.empty()) return;
++    /* "held" is how long the line sat between arriving and being written: the
++       length of its own voice, when the voice wait worked. The records carry no
++       other time, so without it nobody can tell from a log whether the timing is
++       right, only that something was said. */
+     writeLine("{\"t\":\"say\",\"spk\":\"" + escape(speaker)
+               + "\",\"text\":\"" + escape(spokenText(text))
+-              + "\",\"page\":" + (pageEnd ? "1" : "0") + "}");
++              + "\",\"page\":" + (pageEnd ? "1" : "0")
++              + ",\"held\":" + std::to_string((long)heldMs) + "}");
+ }
+ 
+-void lineDrawn(const std::string& page, bool pageEnd) {
++void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+     init();
+ 
+     /* Which part of the page is new: everything drawn since the last line, but
+@@ -744,7 +750,8 @@ void lineDrawn(const std::string& page, bool pageEnd) {
+     /* A line still held when the next one appears was cut off with its voice:
+        say it now, before the new one, so the order stays the order on screen. */
+     if (g_say_pending) {
+-        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end);
++        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
++                 nowMs - g_say_since);
+         g_say_pending = false;
+     }
+ 
+@@ -755,7 +762,7 @@ void lineDrawn(const std::string& page, bool pageEnd) {
+     g_say_names_at_stash = g_script_names_seen;
+     g_say_page_end = pageEnd;
+     g_say_pending = true;
+-    g_say_since = (long)time(NULL);
++    g_say_since = nowMs;
+ }
+ 
+ /* Can a file be created in this folder? The probe is created and removed, so a
+@@ -786,12 +793,13 @@ std::string usableSaveFolder(const std::string& chosen) {
+     return std::string();
+ }
+ 
+-void voiceTick(bool voicePlaying) {
++void voiceTick(bool voicePlaying, unsigned long nowMs) {
+     if (!g_say_pending) return;
+     /* 30 s is longer than any voiced line in the game; past it the channel is
+        not telling us anything and the line must not be lost. */
+-    if (voicePlaying && (long)time(NULL) - g_say_since < 30) return;
+-    writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end);
++    if (voicePlaying && nowMs - g_say_since < 30000UL) return;
++    writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
++             nowMs - g_say_since);
+     g_say_pending = false;
+ }
+ 
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 19c67fa..f9d789a 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -50,11 +50,11 @@ void emitLine(const std::string& text);
+ // holds it until the line's own voice stops, and writes it as a "say" record.
+ // A reader that does not know the type ignores it, so this can ship before the
+ // reader that uses it.
+-void lineDrawn(const std::string& page, bool pageEnd);
++void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs);
+ 
+ // Called once per frame. Writes the held line when voicePlaying is false, or
+ // when it has been held too long to be waiting for anything real.
+-void voiceTick(bool voicePlaying);
++void voiceTick(bool voicePlaying, unsigned long nowMs);
+ 
+ // The folder the game chose for its saves, if it can actually be written, or a
+ // "saves" folder beside the exe when it cannot. Empty when neither works. A
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 66b0e89..87957a3 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1382,7 +1382,7 @@ int PonscripterLabel::eventLoop()
+             if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+             pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+             if (a11y_page.length() > 0)
+-                A11yBridge::lineDrawn(std::string((const char *)a11y_page, a11y_page.length()), false);
++                A11yBridge::lineDrawn(std::string((const char *)a11y_page, a11y_page.length()), false, SDL_GetTicks());
+         }
+         // ignore continous SDL_MOUSEMOTION
+         while (event.type == SDL_MOUSEMOTION) {
+@@ -1515,7 +1515,7 @@ int PonscripterLabel::eventLoop()
+                here as soon as the voice channel goes quiet, which is what lets
+                a line-by-line reader say each line without talking over the
+                acting. Nothing is written when no line is held. */
+-            A11yBridge::voiceTick(Mix_Playing(MIX_WAVE_CHANNEL) != 0);
++            A11yBridge::voiceTick(Mix_Playing(MIX_WAVE_CHANNEL) != 0, SDL_GetTicks());
+ 
+             /* Handle cursor shifting for controller/keyboard button-based movement */
+             if (first_buttonwait_mode_frame && using_buttonbased_movement && buttons.size() > 1) {
+diff --git a/src/PonscripterLabel_file.cpp b/src/PonscripterLabel_file.cpp
+index b80b981..56137bf 100644
+--- a/src/PonscripterLabel_file.cpp
++++ b/src/PonscripterLabel_file.cpp
+@@ -229,6 +229,7 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+            tester's log could not tell us which. */
+         A11yBridge::note("save: slot " + std::to_string((long)no) + ", folder '"
+                          + std::string((const char *)script_h.save_path) + "'");
++        script_h.a11y_global_save_failed = false;
+         saveAll();
+ 
+ 	pstring filename;
+@@ -238,8 +239,12 @@ int PonscripterLabel::saveSaveFile(int no, const char* savestr)
+         if (saveFileIOBuf(filename, 0, savestr)) {
+             fprintf(stderr, "can't open save file save%d.dat for writing\n",
+                     no);
+-            A11yBridge::say("Save failed: the game could not write save slot "
+-                            + std::to_string((long)no) + ".");
++            /* One failure, one sentence: if global.sav already failed this
++               attempt, that was said and this would be the second half of the
++               same bad news. */
++            if (!script_h.a11y_global_save_failed)
++                A11yBridge::say("Save failed: the game could not write save slot "
++                                + std::to_string((long)no) + ".");
+             return -1;
+         }
+ 
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index fdb4077..76738bd 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -448,7 +448,7 @@ int PonscripterLabel::clickWait(bool display_char)
+             if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+             pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+             if (a11y_page.length() > 0)
+-                A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), false);
++                A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), false, SDL_GetTicks());
+         }
+ 
+         return RET_WAIT | RET_NOREAD;
+@@ -514,7 +514,7 @@ int PonscripterLabel::clickNewPage(bool display_char)
+         if (a11y_page.length() > 0) {
+             /* Access mod: the last line of the page comes through the per-line
+                stream as well, flagged as the page's end. */
+-            A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), true);
++            A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), true, SDL_GetTicks());
+             A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
+         }
+     }
+diff --git a/src/ScriptParser.cpp b/src/ScriptParser.cpp
+index 3b6087f..d3c476a 100644
+--- a/src/ScriptParser.cpp
++++ b/src/ScriptParser.cpp
+@@ -537,6 +537,7 @@ void ScriptParser::saveGlobalData()
+         a11y_tries++;
+     }
+     if (a11y_result) {
++        a11y_global_save_failed = true;
+         fprintf(stderr, "can't open global.sav for writing\n");
+         A11yBridge::note("save: global.sav still could not be written after 3 tries; "
+                          "the game stays open");
+diff --git a/src/ScriptParser.h b/src/ScriptParser.h
+index b0adc38..1232fdf 100644
+--- a/src/ScriptParser.h
++++ b/src/ScriptParser.h
+@@ -458,6 +458,10 @@ protected:
+ 
+     /* ---------------------------------------- */
+     /* System customize related variables */
++    /* Access mod: set when global.sav could not be written during the save in
++       progress, so the slot's own failure message is not said on top of it. */
++    bool a11y_global_save_failed;
++
+     pstring textgosub_label;
+     pstring pretextgosub_label;
+     pstring loadgosub_label;

@@ -33,10 +33,20 @@ engine goes back to waiting for the player. It is a no-op when nothing new is on
 that arrive for a mouse move cost one string comparison. A line already held for its voice is left
 alone by those frames, so the voice wait still works.
 
+## What the log will carry now
+
+Each per-line record has a `held` field: how many milliseconds the line sat between arriving and being
+written, which is the length of its own voice when the voice wait worked. Nothing else in the log has a
+time on it, so this is the number that says whether the timing is right rather than merely that
+something was said.
+
+A save that fails now says one thing, not two: when the global save file fails, the slot's own failure
+message is not said on top of it.
+
 ## Checked before publishing
 
-- patches 21 and 22 apply clean on ba457e42 after 01 through 20, and the tree they produce is the tree
-  they were cut from
+- patches 21, 22 and 23 apply clean on ba457e42 after 01 through 20, and the tree they produce is the
+  tree they were cut from
 - bridge harness: repeated idle frames do not flush a held line; the line is written once when its
   voice ends; a new line replaces a held one in order; a page redrawn with nothing added writes
   nothing; a new page whose first line is the same length as the old page is still a new page; the
