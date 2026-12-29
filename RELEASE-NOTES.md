@@ -1,40 +1,47 @@
-# Umineko access 0.18 (test build)
+# Umineko access 0.19 (test build)
 
-0.17 reads on the Answer Arcs. This one is about saving, which has been closing the game since 0.9.
+0.18 stopped a failed save from closing the game. This one adds line by line reading, which a tester
+asked for: each line as it appears, instead of the whole page once the voices have finished.
 
-## What closed the game on a save
+## Line by line
 
-The engine writes `envdata` and then `global.sav` before it writes the save slot, and stock
-ponscripter called `exit(-1)` when `global.sav` could not be written. That exit takes the game down
-with no message, no dialog and nothing more in the log, at the instant a save slot is pressed.
+The engine now writes every line of dialogue as its own record, as well as the page it belongs to.
+The page records are untouched, so a reader that does not know the new ones behaves exactly as it did
+in 0.18, and this engine can be used with the 0.18 reader.
 
-The log says the game never went through its own quit path. This engine writes "main: event loop
-ended, exiting normally" on a clean shutdown, and that line is missing from all seven sessions in the
-0.17 log. The 0.9 and 0.16 logs end the same way: the save screen, a save slot, then nothing.
+A line is held until its own voice stops, then written. Voices are OGG, and the engine decodes them
+and plays them on its wave channel, so it can tell when the voice has ended; the check runs on the
+frame tick it already pumps. That is what keeps line by line from talking over the acting. A line
+with no voice file, which is narration, goes out as soon as it is drawn. If a line's voice is cut off
+because the player clicked on, the held line is written first, so the order stays the order on screen.
 
-0.17's notes said the save screen's button order was probably why the game closed. It was not. The
-walk order is right now and the game still closed, so the cause was in the save routine.
+Ctrl+Alt+L turns it on and off, and says "Line by line" or "Whole page". It is off unless you turn it
+on: most players are listening to the voices, and having the text spoken over them is worse than
+waiting.
 
-## What changed
+## The settings file
 
-- The game no longer exits when `global.sav` cannot be written. It tries three times, 150 ms apart -
-  a virus scanner holding a file it has just seen written makes the final rename fail - and if it
-  still fails it says so out loud and stays open. The slot save is written anyway, so a save made
-  that way still works.
-- The log names the save folder and the exact error for every file the engine writes: the path it
-  could not open, the path it could not rename, and why. A failed save used to be invisible.
-- A save that works says "Saved to slot N", and one that fails says that instead, so a blind player
-  knows which happened without going back to the title screen to look.
-- The "Save to this slot? Yes / No" dialog is reported as a screen. It was drawn on a path the
-  bridge did not report, so it was completely silent.
+Both reading settings are now remembered between runs, in a small file next to the reader:
+
+    umineko-reader-settings.txt
+
+It holds two lines, `line by line = on` or `off` and `narration only = on` or `off`, and it is written
+whenever either one changes. Deleting it puts both back to off. Nothing else is stored there.
 
 ## Checked before publishing
 
-- patch 20 applies clean on ba457e42 after 01 through 19, and the tree it produces is the tree it was
+- patch 21 applies clean on ba457e42 after 01 through 20, and the tree it produces is the tree it was
   cut from
-- the engine job is the first compile of the changed files; the reader is unchanged
+- bridge harness: three lines of a page come out as three records with their speaker and the page-end
+  flag; the page record is still written once; a page that clears does not inherit the old page's
+  length; a name line that arrives after its text replaces the speaker the voice file suggested
+- reader harness: whole-page mode reads the page and ignores the per-line records; line mode reads the
+  per-line records and ignores the page; "Saved to slot 3" is read in both modes; two identical lines
+  in a row are both read; the settings file is written and read back
+- the reader's own tail test still passes
 
 ## What to send back
 
-One save attempt: `umineko-a11y.jsonl` and `UminekoReader.log`, and whether the game stayed open. If
-it stayed open, the log says which file it could not write and why.
+A run with line by line on: whether each line is said once, after its voice and before the next one,
+and whether the speaker is right when two characters trade lines. The log now carries both the page
+records and the per-line ones.

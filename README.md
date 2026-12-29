@@ -20,8 +20,9 @@ labels, dialogue reads with its speaker, and the reader says at startup which vo
 name. 0.16 read each page while it was on screen and fixed the arrow keys, which had been wired
 backwards so every menu walked the wrong way. 0.17 put back the page hand-over that 0.16 broke on the
 Answer Arcs. 0.18 stops a save that cannot be written from closing the game, and says which file it
-could not write. 0.4 was the build that made the menus usable at all: the engine function that moves the
-pointer between buttons with the arrow keys had been stubbed out, and it is implemented now.
+could not write. 0.19 adds line by line reading, off by default. 0.4 was the build that made the menus
+usable at all: the engine function that moves the pointer between buttons with the arrow keys had been
+stubbed out, and it is implemented now.
 
 0.3 fixed the reader, which used to die on its first pass, and made the engine report its script, its
 startup and every page it draws. 0.2 was the first build that could say why it failed at all.
@@ -50,6 +51,7 @@ Two pieces, both in the zip:
 | Ctrl+Alt+R | say the last line again |
 | Ctrl+Alt+S | stop speaking |
 | Ctrl+Alt+N | narration only: skip lines the game already voices |
+| Ctrl+Alt+L | line by line: say each line as its own voice ends, instead of the whole page |
 | Ctrl+Alt+Q | quit the reader |
 
 In the game itself, the arrow keys move between buttons on a screen that has no text to read, and

@@ -29,6 +29,7 @@ namespace UminekoReader
         static readonly SpeechSynthesizer sapi = new SpeechSynthesizer();
         static bool useNvda;
         public static bool NarrationOnly;
+        public static bool LineByLine;
 
         public static void Init()
         {
@@ -86,6 +87,13 @@ namespace UminekoReader
         // started: the game's jsonl says nothing about this process.
         static readonly string exeDir = AppDomain.CurrentDomain.BaseDirectory;
         static readonly string diagPath = Path.Combine(exeDir, "UminekoReader.log");
+
+        // The two reading settings live next to the reader, one line each, so a
+        // player can read and edit them in any text editor and deleting the file
+        // puts both back to off. They are written when they change and read at
+        // start: someone who wants line by line wants it every session, and a
+        // setting that forgets itself is worse than no setting.
+        static readonly string settingsPath = Path.Combine(exeDir, "umineko-reader-settings.txt");
         static readonly object diagLock = new object();
 
         internal static void Diag(string message)
@@ -110,7 +118,7 @@ namespace UminekoReader
 
         const int MOD_ALT = 0x1, MOD_CONTROL = 0x2;
         const int WM_HOTKEY = 0x0312;
-        const int VK_R = 0x52, VK_S = 0x53, VK_N = 0x4E, VK_Q = 0x51;
+        const int VK_R = 0x52, VK_S = 0x53, VK_N = 0x4E, VK_Q = 0x51, VK_L = 0x4C;
 
         [DllImport("user32.dll")]
         static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
@@ -129,6 +137,8 @@ namespace UminekoReader
                 else if (args[i] == "--narration-only") Speech.NarrationOnly = true;
                 else if (args[i] == "--announce-music") announceMusic = true;
             }
+
+            LoadSettings();
 
             Diag("reader start");
             Diag("exe folder: " + exeDir);
@@ -176,6 +186,10 @@ namespace UminekoReader
             if (!File.Exists(logPath))
                 ready = "Umineko reader ready, speaking through " + Speech.VoiceName +
                         ". No log file yet: " + Path.GetFileName(logPath) + ".";
+            // A setting that is already on should say so at start, or a player who
+            // left it on hears a different reader and does not know why.
+            if (Speech.LineByLine) ready += " Line by line.";
+            if (Speech.NarrationOnly) ready += " Narration only.";
             Diag(ready);
             Speech.Speak(ready, true);
 
@@ -186,6 +200,7 @@ namespace UminekoReader
             RegisterHotKey(IntPtr.Zero, 2, MOD_CONTROL | MOD_ALT, VK_S);
             RegisterHotKey(IntPtr.Zero, 3, MOD_CONTROL | MOD_ALT, VK_N);
             RegisterHotKey(IntPtr.Zero, 4, MOD_CONTROL | MOD_ALT, VK_Q);
+            RegisterHotKey(IntPtr.Zero, 5, MOD_CONTROL | MOD_ALT, VK_L);
 
             MSG msg;
             while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0)
@@ -197,7 +212,14 @@ namespace UminekoReader
                 else if (id == 3)
                 {
                     Speech.NarrationOnly = !Speech.NarrationOnly;
+                    SaveSettings();
                     Speech.Speak(Speech.NarrationOnly ? "Narration only" : "Reading everything", true);
+                }
+                else if (id == 5)
+                {
+                    Speech.LineByLine = !Speech.LineByLine;
+                    SaveSettings();
+                    Speech.Speak(Speech.LineByLine ? "Line by line" : "Whole page", true);
                 }
                 else if (id == 4) break;
             }
@@ -206,6 +228,7 @@ namespace UminekoReader
             UnregisterHotKey(IntPtr.Zero, 2);
             UnregisterHotKey(IntPtr.Zero, 3);
             UnregisterHotKey(IntPtr.Zero, 4);
+            UnregisterHotKey(IntPtr.Zero, 5);
         }
 
         // What is already in the log, by record type, so a log full of diagnostics and
@@ -419,6 +442,68 @@ namespace UminekoReader
             }
         }
 
+        // Say one record: the speaker when it changes, then the words.
+        static void SayRecord(string spk, string text, bool dedupe)
+        {
+            if (text.Length == 0) return;
+            // A page is a few hundred characters. A record far longer than that
+            // is a corrupted line, and handing it to the voice would tie the
+            // speech engine up for minutes. Read the start and say so.
+            if (text.Length > 4000)
+                text = text.Substring(0, 4000) + " ... the rest of this line was too long to read.";
+            if (Speech.NarrationOnly && spk.Length > 0) return;
+            var sb = new StringBuilder();
+            if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
+            sb.Append(Strip(text));
+            lastSpeaker = spk;
+            if (dedupe)
+            {
+                if (sb.ToString() == lastLine) return;
+                lastLine = sb.ToString();
+            }
+            lastSpoken = sb.ToString();
+            Speech.Speak(lastSpoken, true);
+        }
+
+        static void LoadSettings()
+        {
+            try
+            {
+                if (!File.Exists(settingsPath)) return;
+                foreach (string raw in File.ReadAllLines(settingsPath))
+                {
+                    string line = raw.Trim();
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = line.Substring(0, eq).Trim().ToLowerInvariant().Replace('_', ' ');
+                    string val = line.Substring(eq + 1).Trim().ToLowerInvariant();
+                    bool on = (val == "on" || val == "1" || val == "true" || val == "yes");
+                    if (key == "line by line") Speech.LineByLine = on;
+                    else if (key == "narration only") Speech.NarrationOnly = on;
+                }
+                Diag("settings: line by line " + (Speech.LineByLine ? "on" : "off")
+                     + ", narration only " + (Speech.NarrationOnly ? "on" : "off"));
+            }
+            catch (Exception e)
+            {
+                Diag("could not read the settings file: " + e.Message);
+            }
+        }
+
+        static void SaveSettings()
+        {
+            try
+            {
+                File.WriteAllText(settingsPath,
+                    "line by line = " + (Speech.LineByLine ? "on" : "off") + "\r\n" +
+                    "narration only = " + (Speech.NarrationOnly ? "on" : "off") + "\r\n");
+            }
+            catch (Exception e)
+            {
+                Diag("could not write the settings file: " + e.Message);
+            }
+        }
+
         static void SayLine(string speaker, string text)
         {
             text = Unescape(text);
@@ -531,26 +616,24 @@ namespace UminekoReader
             }
             if (t == "line")
             {
-                string spk = Field(json, "spk");
-                string text = Field(json, "text");
-                if (text.Length == 0) return;
-                // A page is a few hundred characters. A record far longer than that
-                // is a corrupted line, and handing it to the voice would tie the
-                // speech engine up for minutes. Read the start and say so.
-                if (text.Length > 4000)
-                    text = text.Substring(0, 4000) + " ... the rest of this line was too long to read.";
-                if (Speech.NarrationOnly && spk.Length > 0) return;
-                var sb = new StringBuilder();
-                if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
-                sb.Append(Strip(text));
-                lastSpeaker = spk;
+                // A page record. In line-by-line mode the per-line records are
+                // what get read, so a page is skipped here - except a status
+                // message such as "Saved to slot 3", which is marked and is not a
+                // page, and has to be heard in either mode.
+                if (Speech.LineByLine && Field(json, "status") != "1") return;
                 // The bridge leaves out a page it has already sent, but an older
                 // bridge does not, and this reader has to work with those too: the
                 // same line twice in a row is the same line, not a new page.
-                if (sb.ToString() == lastLine) return;
-                lastLine = sb.ToString();
-                lastSpoken = lastLine;
-                Speech.Speak(lastSpoken, true);
+                SayRecord(Field(json, "spk"), Field(json, "text"), true);
+            }
+            else if (t == "say")
+            {
+                // One line of dialogue, written when its own voice stopped. Only
+                // line-by-line mode reads these; whole-page mode is already
+                // covered by the page record above.
+                if (!Speech.LineByLine) return;
+                // Two identical lines in a row are two lines here, not a repeat.
+                SayRecord(Field(json, "spk"), Field(json, "text"), false);
             }
             else if (t == "choice")
             {

@@ -1,0 +1,174 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index d13bf6d..5771afa 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -5,6 +5,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#include <ctime>
+ #include <map>
+ #include <string>
+ 
+@@ -489,6 +490,18 @@ bool g_page_speech = false;
+ std::string g_pending_script_name;   /* as the script wrote it */
+ std::string g_pending_script_en;     /* mapped English, empty when unknown */
+ 
++/* The per-line stream. A line is stashed when the engine finishes drawing it
++   and written when its voice stops, or when the next line appears, whichever
++   comes first: that keeps the order of the screen and never talks over the
++   voice acting. */
++std::string g_say_text;
++std::string g_say_speaker;
++int g_say_names_at_stash = 0;
++bool g_say_page_end = false;
++bool g_say_pending = false;
++long g_say_since = 0;
++std::size_t g_say_page_chars = 0;
++
+ bool isJapaneseCode(unsigned int c) {
+     return (c >= 0x3040 && c <= 0x30ff)     /* hiragana and katakana */
+         || (c >= 0x3400 && c <= 0x4dbf)     /* CJK extension A */
+@@ -681,7 +694,64 @@ void flushPending() {
+ void say(const std::string& text) {
+     if (text.empty()) return;
+     init();
+-    writeLine("{\"t\":\"line\",\"spk\":\"\",\"text\":\"" + escape(text) + "\"}");
++    /* "status":1 marks it as a short message rather than a page, so a reader in
++       line-by-line mode still says it (it skips page records there) and a 0.18
++       reader, which ignores unknown fields, says it exactly as before. */
++    writeLine("{\"t\":\"line\",\"spk\":\"\",\"status\":1,\"text\":\"" + escape(text) + "\"}");
++}
++
++/* The speaker for a line: the one the last voice named, or, if the script's own
++   name line arrived after the line was stashed, the name that line carried. */
++static std::string saySpeaker(int namesAtStash, const std::string& fallback) {
++    if (g_script_names_seen > namesAtStash && !g_pending_script_en.empty())
++        return g_pending_script_en;
++    return fallback;
++}
++
++static void writeSay(const std::string& text, const std::string& speaker, bool pageEnd) {
++    if (text.empty()) return;
++    writeLine("{\"t\":\"say\",\"spk\":\"" + escape(speaker)
++              + "\",\"text\":\"" + escape(spokenText(text))
++              + "\",\"page\":" + (pageEnd ? "1" : "0") + "}");
++}
++
++void lineDrawn(const std::string& page, bool pageEnd) {
++    init();
++
++    /* Which part of the page is new: everything drawn since the last line. A
++       page that has been cleared since then starts again from the beginning. */
++    std::string fresh;
++    if (page.size() >= g_say_page_chars) fresh = page.substr(g_say_page_chars);
++    else fresh = page;
++    g_say_page_chars = page.size();
++    while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n' || fresh[0] == '\r'))
++        fresh.erase(0, 1);
++
++    /* A line still held when the next one appears was cut off with its voice:
++       say it now, before the new one, so the order stays the order on screen. */
++    if (g_say_pending) {
++        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end);
++        g_say_pending = false;
++    }
++    if (fresh.empty()) return;
++
++    g_say_text = fresh;
++    g_say_speaker = g_pending_speaker;
++    if (g_say_speaker.empty() && !g_pending_script_name.empty())
++        g_say_speaker = g_pending_script_en;
++    g_say_names_at_stash = g_script_names_seen;
++    g_say_page_end = pageEnd;
++    g_say_pending = true;
++    g_say_since = (long)time(NULL);
++}
++
++void voiceTick(bool voicePlaying) {
++    if (!g_say_pending) return;
++    /* 30 s is longer than any voiced line in the game; past it the channel is
++       not telling us anything and the line must not be lost. */
++    if (voicePlaying && (long)time(NULL) - g_say_since < 30) return;
++    writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end);
++    g_say_pending = false;
+ }
+ 
+ void emitLine(const std::string& text) {
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 8baae1d..3ad6b81 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -44,6 +44,18 @@ void flushPending();
+ // A page of text is now on screen: speaker (may be empty) + text.
+ void emitLine(const std::string& text);
+ 
++// One line of dialogue has just been drawn and the engine is waiting for the
++// player. page is the whole page as it stands; pageEnd is true when this line
++// was the last of the page. The bridge works out which part of the page is new,
++// holds it until the line's own voice stops, and writes it as a "say" record.
++// A reader that does not know the type ignores it, so this can ship before the
++// reader that uses it.
++void lineDrawn(const std::string& page, bool pageEnd);
++
++// Called once per frame. Writes the held line when voicePlaying is false, or
++// when it has been held too long to be waiting for anything real.
++void voiceTick(bool voicePlaying);
++
+ // A short status the player has to hear at once, outside the page flow:
+ // "Saved to slot 3", or that a save failed. It goes out as a line record with
+ // no speaker, so the reader says it as it arrives, without waiting for a page
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 3a4c462..65cf1ea 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1497,6 +1497,12 @@ int PonscripterLabel::eventLoop()
+             break;
+ 
+         case INTERNAL_REDRAW_EVENT:
++            /* Access mod: the frame tick. A line held for its voice is written
++               here as soon as the voice channel goes quiet, which is what lets
++               a line-by-line reader say each line without talking over the
++               acting. Nothing is written when no line is held. */
++            A11yBridge::voiceTick(Mix_Playing(MIX_WAVE_CHANNEL) != 0);
++
+             /* Handle cursor shifting for controller/keyboard button-based movement */
+             if (first_buttonwait_mode_frame && using_buttonbased_movement && buttons.size() > 1) {
+                 shiftCursorOnButton(0);
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index a70bfe7..fdb4077 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -439,6 +439,18 @@ int PonscripterLabel::clickWait(bool display_char)
+ 
+         doClickEnd();
+ 
++        /* Access mod: one line of dialogue is on screen and the engine is about
++           to wait for the player. Hand it over as its own record, so a reader
++           can say each line as its voice ends instead of waiting for the whole
++           page. The page record is untouched: this is a second stream. */
++        {
++            int a11y_lang = current_language;
++            if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++            pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++            if (a11y_page.length() > 0)
++                A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), false);
++        }
++
+         return RET_WAIT | RET_NOREAD;
+     }
+ }
+@@ -499,8 +511,12 @@ int PonscripterLabel::clickNewPage(bool display_char)
+         int a11y_lang = current_language;
+         if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+         pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-        if (a11y_page.length() > 0)
++        if (a11y_page.length() > 0) {
++            /* Access mod: the last line of the page comes through the per-line
++               stream as well, flagged as the page's end. */
++            A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), true);
+             A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
++        }
+     }
+ 
+     return (enabled ? RET_WAIT : RET_CONTINUE) | RET_NOREAD;
