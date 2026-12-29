@@ -1,0 +1,111 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 6fe5be5..1076dac 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -513,6 +513,11 @@ bool g_say_page_end = false;
+ bool g_say_pending = false;
+ unsigned long g_say_since = 0;
+ std::size_t g_say_page_chars = 0;
++/* 0.22: the part of the line being drawn. The engine draws a line one
++   character at a time, so what arrives between two frames is a fragment;
++   only a complete line is handed over. */
++std::string g_say_line;
++unsigned long g_say_line_since = 0;
+ std::string g_say_page_text;
+ 
+ bool isJapaneseCode(unsigned int c) {
+@@ -734,6 +739,39 @@ static void writeSay(const std::string& text, const std::string& speaker, bool p
+               + ",\"held\":" + std::to_string((long)heldMs) + "}");
+ }
+ 
++/* Hand one complete line over. A line still held when the next one appears was
++   cut off with its voice: say it now, before the new one, so the order stays the
++   order on screen. */
++/* Leading indentation and the carriage returns of a Windows script are not part
++   of what the line says. Only whole lines are trimmed here: a fragment on its
++   own is never trimmed, because a space between two words arrives as its own
++   fragment and trimming it would run the words together. */
++static std::string trimLine(const std::string& in) {
++    size_t a = 0, b = in.size();
++    while (a < b && (in[a] == ' ' || in[a] == '\t' || in[a] == '\r')) a++;
++    while (b > a && (in[b - 1] == ' ' || in[b - 1] == '\r' || in[b - 1] == '\t')) b--;
++    return in.substr(a, b - a);
++}
++
++static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs) {
++    if (text.empty()) return;
++    if (g_say_pending) {
++        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
++                 nowMs - g_say_since);
++        g_say_pending = false;
++    }
++    g_say_text = text;
++    g_say_speaker = g_pending_speaker;
++    if (g_say_speaker.empty() && !g_pending_script_name.empty())
++        g_say_speaker = g_pending_script_en;
++    g_say_names_at_stash = g_script_names_seen;
++    g_say_page_end = pageEnd;
++    g_say_pending = true;
++    /* held is measured from the line's first character, not from its last, so
++       the number in the log is how long the whole line waited. */
++    g_say_since = g_say_line_since;
++}
++
+ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+     init();
+ 
+@@ -750,31 +788,35 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+     else fresh = page;
+     g_say_page_chars = page.size();
+     g_say_page_text = page;
+-    while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n' || fresh[0] == '\r'))
+-        fresh.erase(0, 1);
+ 
+     /* Nothing new on screen: this is the engine going back to wait, or a redraw
+        of the same page. A line already held for its voice is left alone - this
+        is called on every frame, and flushing here would defeat the voice wait
+        entirely. */
+-    if (fresh.empty()) return;
+-
+-    /* A line still held when the next one appears was cut off with its voice:
+-       say it now, before the new one, so the order stays the order on screen. */
+-    if (g_say_pending) {
+-        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
+-                 nowMs - g_say_since);
+-        g_say_pending = false;
++    /* 0.22: a delta is not a line. The engine draws one character at a time and
++       this was called for every one of them, so 0.21 handed the reader single
++       letters and it spelled the dialogue out. What arrives is added to the line
++       being drawn, and only a line that has ended is handed over: the engine
++       writes a newline at the end of every line, and the end of a page hands
++       over whatever is left of the last one. */
++    if (!samePage) {
++        g_say_line.clear();
++        g_say_line_since = nowMs;
++    }
++    if (!fresh.empty() && g_say_line.empty()) g_say_line_since = nowMs;
++    g_say_line += fresh;
++
++    size_t cut;
++    while ((cut = g_say_line.find('\n')) != std::string::npos) {
++        stashLine(trimLine(g_say_line.substr(0, cut)), false, nowMs);
++        g_say_line.erase(0, cut + 1);
++        g_say_line_since = nowMs;
++    }
++    if (pageEnd && !g_say_line.empty()) {
++        stashLine(trimLine(g_say_line), true, nowMs);
++        g_say_line.clear();
++        g_say_line_since = nowMs;
+     }
+-
+-    g_say_text = fresh;
+-    g_say_speaker = g_pending_speaker;
+-    if (g_say_speaker.empty() && !g_pending_script_name.empty())
+-        g_say_speaker = g_pending_script_en;
+-    g_say_names_at_stash = g_script_names_seen;
+-    g_say_page_end = pageEnd;
+-    g_say_pending = true;
+-    g_say_since = nowMs;
+ }
+ 
+ /* Can a file be created in this folder? The probe is created and removed, so a
