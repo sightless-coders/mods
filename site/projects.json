@@ -1,0 +1,89 @@
+{
+  "title": "Accessibility mods by Sightless Coders",
+  "about": "Mods and companions that let blind players play games that never planned for us.",
+  "projects": [
+    {
+      "slug": "umineko-access",
+      "name": "Umineko access",
+      "game": "Umineko When They Cry",
+      "what": "A patched engine and a small reader: the reader speaks each page of text, who is speaking, and the choice menus, through NVDA or the Windows voice.",
+      "note": "Nothing here contains the game. You need your own copy of it. The reader follows a file the patched engine writes, so it never injects input and never reads the screen.",
+      "source": "umineko"
+    },
+    {
+      "slug": "coromon-access",
+      "name": "Coromon Access",
+      "game": "Coromon",
+      "what": "Speaks the dialog, the battle text, the choices, the popups, the bars and the name of each screen, through NVDA, JAWS or the Windows voice.",
+      "source": "coromon-access"
+    },
+    {
+      "slug": "kindergarten-access",
+      "name": "Kindergarten Access",
+      "game": "Kindergarten 2 and 3",
+      "what": "Speaks each line of the game's text once it has stopped changing, and F7 reads the whole screen.",
+      "source": "kindergarten-access"
+    },
+    {
+      "slug": "kindergarten1-access",
+      "name": "Kindergarten 1 Access",
+      "game": "Kindergarten 1",
+      "what": "Adds the keyboard controls the game does not have: a cursor that moves between everything clickable, says what each thing is, presses the one you pick, and speaks the game's text as it appears.",
+      "note": "Kindergarten 1 has no keyboard controls at all, so this plugin is the whole way in, not an addition to a control scheme the game already has.",
+      "source": "kindergarten1-access"
+    },
+    {
+      "slug": "hcr-access",
+      "name": "HCR Access",
+      "game": "Hill Climb Racing on PC",
+      "what": "Speaks coins, gems and pickups out of the running game, through NVDA or the Windows voice, without writing to it.",
+      "note": "It is written for the Microsoft Store build 1.41.1.0, 32-bit. The addresses it reads are inside that build, so another build will not match. Distance has no confirmed address yet and the reader says so instead of guessing. It needs PowerShell 7.",
+      "source": "hcr-access"
+    },
+    {
+      "slug": "oolite-speech",
+      "name": "Oolite speech companion",
+      "game": "Oolite, the open source Elite",
+      "what": "Speaks your status, the market, the scanner and the galaxy chart, so the game can be played by ear.",
+      "source": "oolite-speech"
+    },
+    {
+      "slug": "coffin-access",
+      "name": "Coffin Access",
+      "game": "The Coffin of Andy and Leyley",
+      "what": "Speaks the dialogue, who is speaking, the choices, the inventory and the menus.",
+      "note": "The game's only mod loader does not work on the current version of the game. The zip's README gives both ways in: build the loader from the upstream pull request branch, or install by hand.",
+      "source": "coffin-andy-leyley"
+    },
+    {
+      "slug": "lilis-boxing-manager",
+      "name": "LILIS Boxing Manager announcer",
+      "game": "LILIS Boxing Manager, a free browser game on itch.io",
+      "what": "Speaks the fight results, the week changes and the choice you have selected, and keeps focus where you were.",
+      "note": "It is a userscript, for the browser version of the game.",
+      "repo_file": "lilis-boxing-manager/lilis-boxing-manager-announcer.user.js",
+      "source": "lilis-boxing-manager"
+    },
+    {
+      "slug": "bloomtown-access",
+      "name": "Bloomtown Access",
+      "game": "Bloomtown: A Different Story",
+      "what": "The same screen reader as Kindergarten, so the game's text is spoken. Battles, the map and the calendar are not done.",
+      "source": "bloomtown-access"
+    },
+    {
+      "slug": "rgss-access",
+      "name": "RGSS Access",
+      "game": "RPG Maker XP, VX and VX Ace games",
+      "what": "Speaks the message window, the choices, the battle log, the help window and the command names, through a script plus a companion.",
+      "source": "rgss-access"
+    },
+    {
+      "slug": "unity-remaster-access",
+      "name": "Unity Remaster Access",
+      "game": "Unity remasters of old RPG Maker games, Corpse Party (2021) first",
+      "what": "The same screen reader as Kindergarten and Bloomtown, with its own plugin id and settings: F7 reads the screen, and F8 to F10 repeat, stop and mute.",
+      "source": "unity-remaster-access"
+    }
+  ]
+}

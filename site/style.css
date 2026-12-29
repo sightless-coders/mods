@@ -1,0 +1,36 @@
+:root { color-scheme: light dark; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  padding: 1rem 1.15rem 3rem;
+  max-width: 44rem;
+  font: 100%/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 1rem 0 .5rem; }
+h2 {
+  font-size: 1.25rem; line-height: 1.25;
+  margin: 2.25rem 0 .5rem; padding-top: .6rem; border-top: 2px solid;
+}
+p { margin: .55rem 0; }
+a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+a:focus-visible { outline: 3px solid; outline-offset: 3px; }
+.skip { position: absolute; left: -10000px; top: 0; }
+.skip:focus { position: static; display: inline-block; padding: .5rem .75rem; outline: 3px solid; }
+nav { margin-bottom: .5rem; }
+.game { font-weight: 600; }
+.download {
+  display: block;
+  padding: .9rem 1rem;
+  margin: .8rem 0;
+  border: 3px solid;
+  border-radius: .4rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+ul { padding-left: 1.3rem; }
+li { margin: .45rem 0; }
+.versions li { margin: .65rem 0; }
+.here { font-weight: 700; }
+.warn { border-left: 5px solid; padding-left: .8rem; }
+footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid; font-size: .95rem; }
