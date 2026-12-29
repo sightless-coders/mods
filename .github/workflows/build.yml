@@ -54,7 +54,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi

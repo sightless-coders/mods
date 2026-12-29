@@ -1,0 +1,165 @@
+diff -ruN a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp	2026-12-29 03:09:39.777832574 +0530
++++ b/src/A11yBridge.cpp	2026-12-29 23:59:15.786747886 +0530
+@@ -555,8 +555,14 @@
+        A name line that arrives while a page is waiting replaces what that page
+        was holding: the script writes the speech first and its name after, so the
+        name is the later and the better fact. */
+-    if (g_page_pending && g_page_speech)
++    if (g_page_pending && g_page_speech) {
+         g_page_speaker = g_pending_script_en;
++        /* The name is the last thing a held page can be waiting for, so it is
++           written here instead of at the next idle tick. Without this a page
++           whose name line follows its text waited for the player's next input
++           event, which is the wait 0.16 removes. */
++        flushPending();
++    }
+ 
+     static int logged = 0;
+     if (logged < 60) {
+@@ -678,7 +684,17 @@
+     std::string fresh = text;
+     if (!g_last_text.empty() && text.size() > g_last_text.size()
+         && text.compare(0, g_last_text.size(), g_last_text) == 0) {
+-        fresh = text.substr(g_last_text.size());
++        std::string tail = text.substr(g_last_text.size());
++        /* A page that grows while it is still the page on screen is one page,
++           not two: the rest is added to what is already held, and it is said
++           once, whole, when the burst ends. Before this the first half was
++           written and the rest came out as a second utterance. */
++        if (g_page_pending) {
++            g_last_text = text;
++            g_page_text += tail;
++            return;
++        }
++        fresh = tail;
+         while (!fresh.empty() && (fresh[0] == ' ' || fresh[0] == '\n'))
+             fresh.erase(0, 1);
+         if (fresh.empty()) { g_last_text = text; return; }
+diff -ruN a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+--- a/src/PonscripterLabel.cpp	2026-12-29 00:39:27.204244800 +0530
++++ b/src/PonscripterLabel.cpp	2026-12-29 23:58:32.767190610 +0530
+@@ -2059,18 +2059,10 @@
+ {
+     int j;
+ 
+-    /* Access mod: the page that just finished is still in the text buffer.
+-       This is the reading path; restoreTextBuffer is not (it only runs when
+-       the player leaves the system menu or opens the history), which is why
+-       the first build wrote nothing while the game was being read normally. */
+-    {
+-        int a11y_lang = current_language;
+-        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+-        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-        if (a11y_page.length() > 0)
+-            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
+-    }
+-    /* ---------------------------------------- */
++    /* Access mod: the page is no longer handed over here. It is emitted from
++       clickNewPage(), at the moment the page is finished and the engine waits
++       for the player, because a page emitted here is the one the player has
++       just left - which is what made the reader one page behind. */
+     /* Set forward the text buffer */
+     for (j = 0; j < 2; j++) {
+         if (current_read_language == j || current_read_language == -1) {
+diff -ruN a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+--- a/src/PonscripterLabel_event.cpp	2026-12-29 01:04:54.571278197 +0530
++++ b/src/PonscripterLabel_event.cpp	2026-12-29 23:59:07.403978057 +0530
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "PonscripterLabel.h"
++#include <algorithm>
+ #include "A11yBridge.h"
+ #ifdef LINUX
+ #include <sys/types.h>
+@@ -712,11 +713,45 @@
+        through the keyboard-to-button path that already existed. */
+     if (buttons.empty()) return;
+ 
++    /* Access mod: the walk follows the screen, not the button numbers. The
++       engine numbers buttons in the order the script made them, and on
++       Umineko's save screen that puts the slot hit areas first and the visible
++       controls last, so the arrows walked the screen backwards and Up did not
++       mean up. Sorting by where a button sits (top to bottom, then left to
++       right) makes the arrows mean what they look like.
++       A button with no picture and no name of any kind is an invisible hit
++       area the player cannot see; it is left out so the walk never stops on
++       nothing. A button that has a name (the save slots call theirs
++       "savearea") is kept: it is still something the player can press. */
+     std::vector<int> keys;
+     for (ButtonElt::iterator it = buttons.begin(); it != buttons.end(); ++it) {
+-        if (it->first != 0) keys.push_back(it->first);
++        if (it->first == 0) continue;
++        ButtonElt& b = it->second;
++        bool hasPicture = false, hasWords = false;
++        if (b.isSprite()) {
++            int sn = b.sprite_no;
++            if (sn >= 0 && sn < MAX_SPRITE_NUM) {
++                AnimationInfo& si = sprite_info[sn];
++                hasPicture = si.image_surface != NULL;
++                hasWords = si.image_name.length() > 0;
++            }
++        }
++        else if (b.anim[0]) {
++            hasPicture = b.anim[0]->image_surface != NULL;
++            hasWords = b.anim[0]->file_name.length() > 0
++                       || b.anim[0]->image_name.length() > 0;
++        }
++        if (!hasPicture && !hasWords) continue;
++        keys.push_back(it->first);
+     }
+     if (keys.empty()) return;
++    std::sort(keys.begin(), keys.end(), [this](int a, int b) {
++        const SDL_Rect& ra = buttons[a].select_rect;
++        const SDL_Rect& rb = buttons[b].select_rect;
++        if (ra.y != rb.y) return ra.y < rb.y;
++        if (ra.x != rb.x) return ra.x < rb.x;
++        return a < b;
++    });
+ 
+     int index = 0;
+     for (size_t i = 0; i < keys.size(); i++) {
+@@ -1045,14 +1080,17 @@
+                   event->keysym.sym == SDLK_k ||
+                   event->keysym.sym == SDLK_p) &&
+                  event_mode & WAIT_BUTTON_MODE){
+-            shiftCursorOnButton(1);
++            /* Access mod: Up is one button earlier, Down one later. The two
++               were swapped, which is why the arrows walked every menu
++               backwards: pressing Up moved down the screen. */
++            shiftCursorOnButton(-1);
+             return;
+         }
+         else if (((!getcursor_flag && event->keysym.sym == SDLK_DOWN) ||
+                   event->keysym.sym == SDLK_j ||
+                   event->keysym.sym == SDLK_n) &&
+                  event_mode & WAIT_BUTTON_MODE){
+-            shiftCursorOnButton(-1);
++            shiftCursorOnButton(1);
+             return;
+         }
+ 	else if (getpageup_flag && event->keysym.sym == SDLK_PAGEUP) {
+diff -ruN a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+--- a/src/PonscripterLabel_text.cpp	2026-12-29 00:39:27.210896645 +0530
++++ b/src/PonscripterLabel_text.cpp	2026-12-29 23:58:32.766947450 +0530
+@@ -490,6 +490,19 @@
+         doClickEnd();
+     }
+ 
++    /* Access mod: the page is finished and the engine is about to wait for the
++       player, so the page is handed over here, while it is still on screen.
++       0.15 handed it over from newPage(), which only runs when the player
++       leaves the page, so the reader always spoke the page that had just been
++       replaced. The text buffer still holds this page at this point. */
++    if (enabled) {
++        int a11y_lang = current_language;
++        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++        if (a11y_page.length() > 0)
++            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
++    }
++
+     return (enabled ? RET_WAIT : RET_CONTINUE) | RET_NOREAD;
+ }
+ 
