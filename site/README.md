@@ -7,6 +7,19 @@ and writes the pages into `dist/`, which is never committed. `.github/workflows/
 on every published release, on a daily schedule and from the Run button, then publishes `dist/` to
 GitHub Pages.
 
+## The two README files
+
+`README.md` is two different documents in this repository, on purpose:
+
+- `README.md` on the `umineko-access` branch is the Umineko project page: what the mod does, how to
+  install it, what is not done.
+- `README.md` on `main` is the repository index: the table of every mod.
+
+Merging the branch into `main` will therefore conflict on `README.md` every time. That conflict is not
+damage and nothing is broken: keep `main`'s index, and take the project page from the branch into
+`umineko/README.md`, which is where the index links to. This note exists because the next person to hit
+that conflict will otherwise think they caused it.
+
 ## Where each fact on a page comes from
 
 | on the page | comes from |
