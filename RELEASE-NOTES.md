@@ -11,7 +11,8 @@ after the loop is already turning. On that first turn the hand-over read a point
 null, and the game died before the title screen. The last line in the log, `main: init ok, event loop
 starting`, is exactly where it died.
 
-0.21 only hands a line over once the engine has made that place. The save-folder check can no longer
+0.21 only hands a line over once the engine has made that place: the buffers are set to null when
+the engine starts, and every hand-over checks the buffer for the current language before reading it. The save-folder check can no longer
 stop startup either: if it cannot make a folder anywhere, the game starts on its own path and says so
 in the log. A save that cannot be written must never stop the game from running.
 
@@ -29,6 +30,8 @@ engine goes back to waiting for the player as well now.
 
 - patches 21 through 24 apply clean on ba457e42 after 01 through 20, and the tree they produce is the
   tree they were cut from
+- the changed engine files compile clean against the engine's own headers (`g++ -fsyntax-only`),
+  which is what caught the first attempt at this fix before it went out
 - bridge harness: given a save folder that cannot be written, the probe returns a `saves` folder
   beside the exe and creates it; given a good folder it returns it unchanged; when no folder at all
   can be written it returns nothing and the game carries on (exit 0, no crash)

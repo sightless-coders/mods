@@ -61,15 +61,16 @@ index 75c44f9..ef71e53 100644
          std::string a11y_usable = A11yBridge::usableSaveFolder(a11y_chosen);
          if (a11y_usable.empty()) {
 diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
-index 87957a3..95f2244 100644
+index 87957a3..2b39b15 100644
 --- a/src/PonscripterLabel_event.cpp
 +++ b/src/PonscripterLabel_event.cpp
-@@ -1377,11 +1377,16 @@ int PonscripterLabel::eventLoop()
+@@ -1377,11 +1377,17 @@ int PonscripterLabel::eventLoop()
             come back here, so this is where a line is handed over. It is a no-op
             when nothing new is on screen, so the frames that arrive for a mouse
             move cost one string comparison. */
 -        {
-+        if (script_h.text_buffer != NULL) {
++        int a11y_guard = (current_language >= 0 && current_language <= 1) ? current_language : 0;
++        if (current_text_buffer[a11y_guard] != NULL) {
 +            /* 0.20 crashed here on the first frame: the text buffers are made by
 +               the script's own game command, which runs after the loop starts, so
 +               on the first pass there is nothing to read and current_text_buffer
@@ -84,15 +85,16 @@ index 87957a3..95f2244 100644
          }
          // ignore continous SDL_MOUSEMOTION
 diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
-index 76738bd..747e504 100644
+index 76738bd..26520bc 100644
 --- a/src/PonscripterLabel_text.cpp
 +++ b/src/PonscripterLabel_text.cpp
-@@ -443,11 +443,11 @@ int PonscripterLabel::clickWait(bool display_char)
+@@ -443,11 +443,12 @@ int PonscripterLabel::clickWait(bool display_char)
             to wait for the player. Hand it over as its own record, so a reader
             can say each line as its voice ends instead of waiting for the whole
             page. The page record is untouched: this is a second stream. */
 -        {
-+        if (script_h.text_buffer != NULL) {
++        int a11y_guard = (current_language >= 0 && current_language <= 1) ? current_language : 0;
++        if (current_text_buffer[a11y_guard] != NULL) {
              int a11y_lang = current_language;
              if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
              pstring a11y_page = current_text_buffer[a11y_lang]->contents;
@@ -101,12 +103,13 @@ index 76738bd..747e504 100644
                  A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), false, SDL_GetTicks());
          }
  
-@@ -507,11 +507,11 @@ int PonscripterLabel::clickNewPage(bool display_char)
+@@ -507,11 +508,12 @@ int PonscripterLabel::clickNewPage(bool display_char)
         0.15 handed it over from newPage(), which only runs when the player
         leaves the page, so the reader always spoke the page that had just been
         replaced. The text buffer still holds this page at this point. */
 -    if (enabled) {
-+    if (enabled && script_h.text_buffer != NULL) {
++    int a11y_guard = (current_language >= 0 && current_language <= 1) ? current_language : 0;
++    if (enabled && current_text_buffer[a11y_guard] != NULL) {
          int a11y_lang = current_language;
          if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
          pstring a11y_page = current_text_buffer[a11y_lang]->contents;
@@ -115,3 +118,17 @@ index 76738bd..747e504 100644
              /* Access mod: the last line of the page comes through the per-line
                 stream as well, flagged as the page's end. */
              A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), true, SDL_GetTicks());
+diff --git a/src/ScriptParser.cpp b/src/ScriptParser.cpp
+index 1c493dc..5141cdc 100644
+--- a/src/ScriptParser.cpp
++++ b/src/ScriptParser.cpp
+@@ -189,6 +189,9 @@ ScriptParser::ScriptParser()
+ 
+     text_buffer = NULL;
+ 
++    current_text_buffer[0] = current_text_buffer[1] = NULL;
++    start_text_buffer[0] = start_text_buffer[1] = NULL;
++
+     current_language = 0;
+     current_read_language = -1;
+     syscall_dict["skip"]        = SYSTEM_SKIP;
