@@ -1,4 +1,4 @@
-# Installing Coromon Access 0.2
+# Installing Coromon Access 0.3
 
 A screen reader for Coromon, for Windows. Two pieces: a mod for the game's own mod loader, and a
 small companion that does the talking. Nothing of the game is changed and no game file is touched.
@@ -9,9 +9,12 @@ small companion that does the talking. Nothing of the game is changed and no gam
 - The **chalchiu** mod loader in your Coromon folder, next to `coromon.exe`:
   https://github.com/zreezy/chalchiu-coromon/releases (take the latest release and unzip it into the
   game folder). When it works, the game's window title shows the loader version and a mod count.
-- **PowerShell 7**: https://aka.ms/powershell
-- NVDA or JAWS. For those, put `Tolk.dll` in the companion folder. Without it the companion falls
-  back to the Windows voice, which your screen reader may not read out.
+- A screen reader. **Nothing to install for JAWS**: the companion talks to JAWS directly.
+  **NVDA needs one extra file**, `Tolk.dll`, put in the companion folder; without it NVDA is not
+  reached. With neither, the companion still speaks through the Windows voice.
+
+PowerShell 7 is no longer needed. The companion uses the Windows PowerShell that every Windows
+already has.
 
 ## Where each piece goes
 
@@ -31,11 +34,11 @@ Unzip this file so that the game ends up with this:
           text.lua
           companion\
             Start-CoromonAccess.cmd
+            Test-CoromonAccess.cmd
             coromon-access.ps1
-            Tolk.dll          <- optional, you add this
+            Tolk.dll          <- only for NVDA, you add this
 
-The folder name matters: it must be exactly `coromon_access`, lower case, with the underscore. The
-mod writes its speech file inside that folder, and it looks for its own folder by that name.
+The folder name matters: it must be exactly `coromon_access`, lower case, with the underscore.
 
 ## One thing first: your game version
 
@@ -53,32 +56,40 @@ Read the version at the bottom of the title screen, or in the window title.
 ## Steps
 
 1. Copy the `coromon_access` folder into `Coromon\mods\`.
-2. Start the companion: double-click `mods\coromon_access\companion\Start-CoromonAccess.cmd`. A
-   window opens and stays open; leave it open while you play. It says which voice it is using and
-   which file it is reading.
-3. Start the game. The title bar should say **7 mod(s) loaded** on 1.5.4, or **6** on 1.4.x where
+2. Check that the companion can talk: open `mods\coromon_access\companion\` and double-click
+   **Test-CoromonAccess.cmd**. It should say "Coromon Access companion test. Speaking through JAWS"
+   (or through the Windows voice). If you hear that, everything on the talking side is working.
+3. Start the companion for real: double-click **Start-CoromonAccess.cmd**. A window opens and stays
+   open; leave it open while you play. It says which voice it is using and which file it is reading.
+4. Start the game. The title bar should say **7 mod(s) loaded** on 1.5.4, or **6** on 1.4.x where
    `mod_info` is removed, which is expected.
-4. What you should hear, in this order:
+5. What you should hear, in this order:
+   - "Coromon Access companion is running. Speaking through JAWS."
    - "Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on."
-   - the name of each screen as it opens
-   - dialog text, battle text, and the choices numbered
-5. Keys: **F1** say the last line again, **F2** the squad, **F3** where you are, **F4** gold,
-   **F6** which screen, **F5** mute. On 1.5.4 they can be changed in the game: **Mods** on the title
+   - the name of each screen as it opens, including the pause menu
+   - dialog text, battle text, the tutorial's slide text, the bars, and the choices numbered
+6. Keys: **F1** say the last line again, **F2** the squad, **F3** where you are, **F4** gold, **F6**
+   which screen, **F5** mute. On 1.5.4 they can be changed in the game: **Mods** on the title
    screen, then Coromon Access.
 
 To undo it: delete `mods\coromon_access` and stop the companion window. Nothing else was touched.
 
 ## If you hear nothing
 
-The load line tells us which half to look at, so please send:
+The companion now says which voice it picked, so the first question is already answered in its
+window. It writes `companion.log` beside `speech.txt`: the voice it chose and why, the file it is
+reading, every line it spoke, and a note after twenty seconds if the game has sent nothing.
+
+Please send:
 
 - `mods\coromon_access\companion.log` (the companion writes it as it runs)
 - `mods\coromon_access\speech.txt` (what the mod wrote)
 - `chalchiu.log` from the game folder
 
-Heard the load line but nothing after it: the mod is writing and the companion is speaking, so it is
-a hook that does not fit your game version, and `chalchiu.log` now names each one. Heard nothing at
-all: the companion is the half to look at, and `companion.log` says why.
+Heard the companion's own line but nothing from the game: the talking side works, so the mod is not
+writing. `chalchiu.log` says whether its writes to `speech.txt` are landing, and names every game
+function the mod could not hook on your version. Heard nothing at all, not even the test line: the
+companion is the half to look at, and `companion.log` says which voice it tried and what failed.
 
 Send them to the forum thread (https://forum.audiogames.net/topic/61402/game-ideas-mods-open-sourced-project/)
 or open an issue at https://github.com/sightless-coders/mods/issues and attach the files.

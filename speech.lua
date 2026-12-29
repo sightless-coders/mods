@@ -14,6 +14,10 @@
 local MOD_ID = "coromon_access"
 local FILE_NAME = "speech.txt"
 local KEEP = 40
+-- Two hooks can notice the same thing at the same moment (a screen opened by the menu builder and
+-- the screen's own new). Saying it twice is worse than saying it once, so an identical line inside
+-- this window is dropped. Repeats the player asks for (F1) go through speech.repeatLast instead.
+local DUPLICATE_WINDOW = 0.8
 
 local speech = {}
 
@@ -23,9 +27,40 @@ local muted = false
 local last = ""
 local writes = 0
 local failures = 0
+local writtenTo = MOD_ID
+local lastSpoken = ""
+local lastSpokenAt = -1
 
 local function oneLine(value)
   return (tostring(value):gsub("[\r\n\t]+", " "))
+end
+
+local function timer()
+  local ok, ms = pcall(function() return system.getTimer() end)
+  if ok and type(ms) == "number" then
+    return ms / 1000
+  end
+  return 0
+end
+
+-- Our own folder name, asked of the loader. The folder has to be called coromon_access for the
+-- loader to find the mod, but if someone renames it after unzipping, this is how we still write.
+local function ownId()
+  local ok, list = pcall(function() return chalchiu.mods() end)
+  if not ok or type(list) ~= "table" then
+    return nil
+  end
+  for i = 1, #list do
+    local entry = list[i]
+    local okName, name = pcall(function() return entry.name end)
+    if okName and name == "Coromon Access" then
+      local okId, id = pcall(function() return entry.id end)
+      if okId and type(id) == "string" and id ~= "" then
+        return id
+      end
+    end
+  end
+  return nil
 end
 
 function speech.setMuted(value)
@@ -42,10 +77,10 @@ end
 
 -- Where the lines go, for the log: the companion reads the same file.
 function speech.filePath()
-  return "mods/" .. MOD_ID .. "/" .. FILE_NAME
+  return "mods/" .. writtenTo .. "/" .. FILE_NAME
 end
 
-function speech.say(value, interrupt)
+function speech.say(value, interrupt, force)
   local line = oneLine(value)
   if line == "" then
     return
@@ -53,6 +88,17 @@ function speech.say(value, interrupt)
   last = line
   if muted then
     return
+  end
+  if not force then
+    local now = timer()
+    if line == lastSpoken and (now - lastSpokenAt) < DUPLICATE_WINDOW then
+      return
+    end
+    lastSpoken = line
+    lastSpokenAt = now
+  else
+    lastSpoken = line
+    lastSpokenAt = timer()
   end
 
   seq = seq + 1
@@ -64,17 +110,32 @@ function speech.say(value, interrupt)
   speech.flush()
 end
 
+local function write(body)
+  if not (chalchiu and chalchiu.write_mod_file) then
+    return false
+  end
+  local ok = chalchiu.write_mod_file(writtenTo, FILE_NAME, body)
+  if ok then
+    return true
+  end
+  local id = ownId()
+  if id and id ~= writtenTo then
+    ok = chalchiu.write_mod_file(id, FILE_NAME, body)
+    if ok then
+      writtenTo = id
+      log.warn("the mod folder is called " .. id .. ", not " .. MOD_ID .. "; writing speech there")
+    end
+  end
+  return ok
+end
+
 function speech.flush()
   local out = { "#coromon-access 1" }
   for i = 1, #records do
     out[#out + 1] = records[i].seq .. "\t" .. records[i].interrupt .. "\t" .. records[i].text
   end
 
-  local body = table.concat(out, "\n") .. "\n"
-  local ok = false
-  if chalchiu and chalchiu.write_mod_file then
-    ok = chalchiu.write_mod_file(MOD_ID, FILE_NAME, body)
-  end
+  local ok = write(table.concat(out, "\n") .. "\n")
   if ok then
     writes = writes + 1
   else
@@ -98,16 +159,13 @@ end
 -- Write the file at load, so the companion can find it before anything is said.
 function speech.start()
   speech.flush()
-  if seq % 25 == 0 then
-    log.info(speech.stats())
-  end
 end
 
 function speech.repeatLast()
   if last == "" then
-    speech.say("Nothing has been said yet.", true)
+    speech.say("Nothing has been said yet.", true, true)
   else
-    speech.say(last, true)
+    speech.say(last, true, true)
   end
 end
 

@@ -53,6 +53,7 @@ function dialog:addQuestionAndOptionallyShowTrainerHubRecoveriesLeft(answers) se
 
 local battleDialog = {}
 function battleDialog:addText(textOrTexts) self.added = textOrTexts end
+function battleDialog:setHeaderText(headerText) self.header = headerText end
 function battleDialog:addQuestion(answers) self.answers = answers end
 
 local corner = {}
@@ -71,6 +72,28 @@ function MessagePopup:newCustom(options) self.options = options end
 
 local MessageToast = {}
 function MessageToast:showAndHide(text, options) self.last = text; self.options = options end
+
+-- The bars, the tutorial slides and the menus, loaded later the way the game loads them
+local topBar = {}
+function topBar:setText(text, fillColor) self.text = text end
+local bottomBar = {}
+function bottomBar:setText(text, fillColor) self.text = text end
+local listHeader = {}
+function listHeader:setText(text) self.text = text end
+local slide = {}
+function slide:addText(text, offset) self.text = text end
+function slide:addTitle(title) self.title = title end
+local pauseMenu = {}
+function pauseMenu:createInstance(onShow) self.created = true end
+local menuBuilder = {}
+function menuBuilder:showScreen(screenName, screenParams) self.shown = screenName end
+
+package.preload["classes.interface.UITopBar"] = function() return topBar end
+package.preload["classes.interface.UIBottomBar"] = function() return bottomBar end
+package.preload["classes.interface.UIContentContainerWithHeader"] = function() return listHeader end
+package.preload["classes.interface.dialog.slideViewOverlayBuilder"] = function() return slide end
+package.preload["classes.interface.pauseMenu"] = function() return pauseMenu end
+package.preload["classes.modules.interface.menuBuilder"] = function() return menuBuilder end
 
 local squad = {
   {
@@ -257,6 +280,75 @@ check(lastText() == "Back again.", "speech works again after unmuting")
 for i = 1, 80 do dialog:addText("Line " .. i) end
 check(#records() <= 40, "speech file keeps at most 40 records, has " .. #records())
 check(lastText() == "Line 80", "the newest line is still there")
+
+---------------------------------------------------------------------------------------------------
+-- The bars, the tutorial slides and the menus
+---------------------------------------------------------------------------------------------------
+
+-- The bars carry the place name, the button hints and a list's title. Nothing else says them.
+local top = require("classes.interface.UITopBar")
+top:setText("Lux Solis Route")
+check(lastText() == "Lux Solis Route", "the top bar's place name is spoken, got: " .. lastText())
+
+local bottom = require("classes.interface.UIBottomBar")
+bottom:setText("Press <c>Escape</c> to go back")
+check(lastText() == "Press Escape to go back", "a bottom bar hint is spoken without markup, got: " .. lastText())
+check(bottom.text == "Press <c>Escape</c> to go back", "bar text still reaches the game untouched")
+
+local header = require("classes.interface.UIContentContainerWithHeader")
+header:setText("Monster storage")
+check(lastText() == "Monster storage", "a list's header is spoken, got: " .. lastText())
+
+-- The tutorial and story slides, which the dialog hooks never see
+local slides = require("classes.interface.dialog.slideViewOverlayBuilder")
+slides:addTitle("Catching Coromon")
+check(lastText() == "Catching Coromon", "a slide's title is spoken, got: " .. lastText())
+slides:addText("Hold the arrow keys to walk.", 40)
+check(lastText() == "Hold the arrow keys to walk.", "a slide's paragraph is spoken, got: " .. lastText())
+
+-- The pause menu is its own object, not one of the named screens
+local pause = require("classes.interface.pauseMenu")
+pause:createInstance(function() end)
+check(lastText() == "Pause menu", "the pause menu announces itself, got: " .. lastText())
+press("f6")
+check(lastText() == "You are on the Pause menu screen.", "F6 knows the pause menu, got: " .. lastText())
+
+-- Anything else the menu builder opens is named from the game's own name for it, tidied
+local builder = require("classes.modules.interface.menuBuilder")
+builder:showScreen("settings_audio", {})
+check(lastText() == "settings audio", "an unknown screen is named from the game's name for it, got: " .. lastText())
+builder:showScreen("items", {})
+check(lastText() == "settings audio", "a screen the named list covers is not said twice")
+check(builder.shown == "items", "the game's own showScreen still runs")
+
+-- Battle header: who the battle is against
+battleDialog:setHeaderText("Trainer battle")
+check(lastText() == "Trainer battle", "a battle header is spoken, got: " .. lastText())
+
+-- Two hooks noticing the same thing at the same instant say it once
+local newestSeq = records()[#records()].seq
+MessageToast:showAndHide("You found a Potent Spice.")
+local firstSeq = records()[#records()].seq
+MessageToast:showAndHide("You found a Potent Spice.")
+local secondSeq = records()[#records()].seq
+check(firstSeq == newestSeq + 1, "a new line is written once")
+check(secondSeq == firstSeq, "the same line twice in one instant is said once")
+
+---------------------------------------------------------------------------------------------------
+-- A folder renamed after unzipping still gets its speech file
+---------------------------------------------------------------------------------------------------
+
+local realWrite = chalchiu.write_mod_file
+chalchiu.write_mod_file = function(id, name, content)
+  if id == "coromon_access" then return false end
+  files[id .. "/" .. name] = content
+  return true
+end
+chalchiu.mods = function() return { { name = "Coromon Access", id = "Coromon_Access" } } end
+dialog:addText("Renamed folder.")
+check((files["Coromon_Access/speech.txt"] or ""):find("Renamed folder.", 1, true) ~= nil,
+  "the mod asks the loader for its own folder name when the usual one fails")
+chalchiu.write_mod_file = realWrite
 
 ---------------------------------------------------------------------------------------------------
 -- Result

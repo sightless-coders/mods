@@ -43,7 +43,8 @@ hooks_mod.install(speech)
 screens.install(speech)
 
 -- Said at load on purpose: if this line is not heard, the companion is not reading speech.txt, and
--- nothing else the mod says will be heard either.
+-- nothing else the mod says will be heard either. The log line beside it says which half is at
+-- fault, because it carries the write count.
 log.info("Coromon Access loaded. " .. speech.stats())
 speech.say("Coromon Access is loaded. Press F4 for your gold, F6 for the screen you are on.", true)
 
@@ -71,7 +72,7 @@ end, "Mute or unmute")
 
 return {
   name = "Coromon Access",
-  description = "Speaks the game's dialog, battle text, choices, popups and screen names, with keys for squad, place and gold.",
+  description = "Speaks the game's dialog, battle text, choices, popups, bars and screen names, with keys for squad, place and gold.",
   author = "Sightless Coders",
-  version = "v0.2",
+  version = "v0.3",
 }

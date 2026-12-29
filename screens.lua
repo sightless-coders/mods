@@ -3,6 +3,12 @@
 -- Coromon has no sound of its own for "you are now in the bag"; a blind player who presses a key and
 -- lands somewhere new has no way to know where. Each screen module below is hooked once, and its
 -- name is said when it opens. The module names are from the game reference for Coromon 1.5.4.
+--
+-- The named list is the front door, the pause menu and the world map. Anything else the game's menu
+-- builder opens is named too, from the game's own internal name for the screen, so a screen we have
+-- never heard of is still not silent.
+
+local textutil = require("text")
 
 local screens = {
   { module = "classes.interface.screens.titleScreen", name = "Title screen" },
@@ -38,6 +44,22 @@ local screens = {
 
 local current = ""
 
+-- Names we already say well, so the menu builder does not say them again in its own spelling.
+local known = {}
+for i = 1, #screens do
+  known[screens[i].name:lower():gsub("[^%a%d]", "")] = true
+end
+
+-- The game's internal screen names are written for code, not for ears: monsterStorage, pause_menu.
+-- Tidied into words before they are said.
+local function tidyScreenName(raw)
+  if type(raw) ~= "string" or raw == "" then
+    return ""
+  end
+  local spaced = raw:gsub("_", " "):gsub("(%l)(%u)", "%1 %2")
+  return textutil.clean(spaced)
+end
+
 function screens.current()
   return current
 end
@@ -60,6 +82,43 @@ function screens.install(speech)
       end)
     end)
   end
+
+  -- The pause menu is not one of the screens above; it is its own object, and it is the menu a
+  -- player opens most.
+  hooks.add("classes.interface.pauseMenu", function(module)
+    if type(module) ~= "table" or type(module.createInstance) ~= "function" then
+      return
+    end
+    detour(module, "createInstance", function(original, self, ...)
+      current = "Pause menu"
+      local ok, err = pcall(speech.say, "Pause menu", true)
+      if not ok then
+        log.error("could not say the pause menu: " .. tostring(err))
+      end
+      return original(self, ...)
+    end)
+  end)
+
+  -- Everything else the menu builder opens, by the game's own name for it.
+  hooks.add("classes.modules.interface.menuBuilder", function(module)
+    if type(module) ~= "table" or type(module.showScreen) ~= "function" then
+      return
+    end
+    detour(module, "showScreen", function(original, self, screenName, ...)
+      local ok, err = pcall(function()
+        local name = tidyScreenName(screenName)
+        if name == "" or known[name:lower():gsub("[^%a%d]", "")] then
+          return
+        end
+        current = name
+        speech.say(name, true)
+      end)
+      if not ok then
+        log.error("could not say the screen name: " .. tostring(err))
+      end
+      return original(self, screenName, ...)
+    end)
+  end)
 end
 
 return screens
