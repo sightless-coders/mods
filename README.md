@@ -6,13 +6,16 @@ Screen reader access for **Umineko When They Cry** on Windows. Version 0.16, MIT
 
 **Download: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)**
 
-Every Umineko build: <https://github.com/sightless-coders/mods/releases?q=umineko-access>
+**The current build, and every earlier one: <https://sightless-coders.github.io/mods/umineko-access/>**
 
-<!-- website: the project page link goes on this line when the site is live -->
+Direct download of 0.16: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)
 
-This repository holds several unrelated projects. Every Umineko build is a test build, and GitHub only
-marks a full release as "Latest", so the badge on the releases page belongs to another project. Use the
-two links above, not the badge.
+That page is built from the releases themselves, so it always names the current build, and it lists
+every older build with its own link, newest first. Nothing is deleted, so if a bug report comes from a
+build someone was sent a while ago, that exact build can still be downloaded.
+
+This repository holds several unrelated projects, and GitHub only marks a full release as "Latest", so
+the badge on the releases page belongs to another project. Use the page above, not the badge.
 
 Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
 labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
