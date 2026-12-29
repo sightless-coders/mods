@@ -21,7 +21,8 @@ name. 0.16 read each page while it was on screen and fixed the arrow keys, which
 backwards so every menu walked the wrong way. 0.17 put back the page hand-over that 0.16 broke on the
 Answer Arcs. 0.18 stops a save that cannot be written from closing the game, and says which file it
 could not write. 0.19 added line by line reading, off by default, and 0.20 fixed the save folder and
-made line by line work on the Answer Arcs. 0.4 was the build that made the menus usable at all: the
+made line by line work on the Answer Arcs. 0.21 fixes 0.20, which closed the game the moment it
+opened: it started reading lines before the engine had anywhere to keep them. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 

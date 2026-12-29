@@ -1,0 +1,117 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index d4006c6..6fe5be5 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -6,6 +6,10 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <ctime>
++#ifndef _WIN32
++#include <unistd.h>
++#include <sys/stat.h>
++#endif
+ #include <map>
+ #include <string>
+ 
+@@ -127,7 +131,15 @@ std::string exeDir() {
+     if (slash == std::string::npos) return std::string();
+     return path.substr(0, slash + 1);
+ #else
+-    return std::string();
++    /* The same thing on Linux, so the save-folder fallback can be exercised in
++       the test harness instead of only on a Windows machine. */
++    char buf[4096];
++    ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
++    if (n <= 0) return std::string();
++    std::string path(buf, (size_t)n);
++    size_t slash = path.find_last_of('/');
++    if (slash == std::string::npos) return std::string();
++    return path.substr(0, slash + 1);
+ #endif
+ }
+ 
+@@ -807,9 +819,12 @@ std::string usableSaveFolder(const std::string& chosen) {
+     if (canWriteIn(chosen)) return chosen;
+     std::string dir = exeDir();
+     if (dir.empty()) return std::string();
+-    std::string saves = dir + "saves\\";
+ #ifdef _WIN32
++    std::string saves = dir + "saves\\";
+     CreateDirectoryA(saves.c_str(), NULL);
++#else
++    std::string saves = dir + "saves/";
++    mkdir(saves.c_str(), 0755);
+ #endif
+     if (canWriteIn(saves)) return saves;
+     return std::string();
+diff --git a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+index 75c44f9..ef71e53 100644
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -1185,7 +1185,10 @@ int PonscripterLabel::init(const char* preferred_script)
+        nothing was ever saved in any build. Probe the folder here, before
+        anything else uses it, and move to a folder beside the exe when it does
+        not work. */
+-    {
++    if (script_h.save_path) {
++        /* Nothing here may stop the game from starting: if the probe finds no
++           folder that works, the game keeps the path it had and runs, exactly as
++           it did before 0.20, and the log says so. */
+         std::string a11y_chosen((const char *)script_h.save_path);
+         std::string a11y_usable = A11yBridge::usableSaveFolder(a11y_chosen);
+         if (a11y_usable.empty()) {
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 87957a3..95f2244 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1377,11 +1377,16 @@ int PonscripterLabel::eventLoop()
+            come back here, so this is where a line is handed over. It is a no-op
+            when nothing new is on screen, so the frames that arrive for a mouse
+            move cost one string comparison. */
+-        {
++        if (script_h.text_buffer != NULL) {
++            /* 0.20 crashed here on the first frame: the text buffers are made by
++               the script's own game command, which runs after the loop starts, so
++               on the first pass there is nothing to read and current_text_buffer
++               is not even pointing at anything yet. The game died at launch on
++               every install. Nothing to hand over means nothing to do. */
+             int a11y_lang = current_language;
+             if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+             pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-            if (a11y_page.length() > 0)
++            if (a11y_page && a11y_page.length() > 0)
+                 A11yBridge::lineDrawn(std::string((const char *)a11y_page, a11y_page.length()), false, SDL_GetTicks());
+         }
+         // ignore continous SDL_MOUSEMOTION
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index 76738bd..747e504 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -443,11 +443,11 @@ int PonscripterLabel::clickWait(bool display_char)
+            to wait for the player. Hand it over as its own record, so a reader
+            can say each line as its voice ends instead of waiting for the whole
+            page. The page record is untouched: this is a second stream. */
+-        {
++        if (script_h.text_buffer != NULL) {
+             int a11y_lang = current_language;
+             if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+             pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-            if (a11y_page.length() > 0)
++            if (a11y_page && a11y_page.length() > 0)
+                 A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), false, SDL_GetTicks());
+         }
+ 
+@@ -507,11 +507,11 @@ int PonscripterLabel::clickNewPage(bool display_char)
+        0.15 handed it over from newPage(), which only runs when the player
+        leaves the page, so the reader always spoke the page that had just been
+        replaced. The text buffer still holds this page at this point. */
+-    if (enabled) {
++    if (enabled && script_h.text_buffer != NULL) {
+         int a11y_lang = current_language;
+         if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
+         pstring a11y_page = current_text_buffer[a11y_lang]->contents;
+-        if (a11y_page.length() > 0) {
++        if (a11y_page && a11y_page.length() > 0) {
+             /* Access mod: the last line of the page comes through the per-line
+                stream as well, flagged as the page's end. */
+             A11yBridge::lineDrawn(std::string((const char*)a11y_page, a11y_page.length()), true, SDL_GetTicks());
