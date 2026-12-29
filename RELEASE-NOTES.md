@@ -1,48 +1,38 @@
-# Umineko access 0.16 (test build)
+# Umineko access 0.17 (test build)
 
-The reader now speaks each page while it is on screen, instead of when the player leaves it. Two menu
-fixes come with it, and the reader says which voice it is using.
+0.16 stopped the reader reading anything on the Answer Arcs. This fixes that, and takes back one
+change from 0.16 that made the save screen worse.
 
-## The page arrives when it appears
+## Reading came back
 
-0.15 handed a page over from `newPage()`, which only runs when the player advances, so the reader
-spoke the page that had just been replaced. On a run of three pages the reader was one page behind,
-and the last page of a session was never spoken at all.
+0.16 handed the page over from one place only, `clickNewPage()`, on the reasoning that the page is
+then still on screen. The Answer Arcs ends a page on a path that never reaches that function, so no
+page was handed over at all: the log shows the script's speeches and its name lines being read, and
+not one page written. The page is handed over from `newPage()` again as well, which is where 0.15 had
+it. The bridge drops a page it has already written, so a page seen at its break is not said twice:
+three pages, three lines, in the harness.
 
-0.16 hands the page over from `clickNewPage()`, at the moment the page is finished and the engine
-waits for the player, which is while it is still on screen. The name latch from 0.14 and 0.15 is
-untouched: a page whose name line arrives after it is still corrected before it is written.
+The early hand-over stays. Where the engine does reach `clickNewPage()` the page is still written
+while it is on screen; where it does not, the page arrives one page late, as it did in 0.15. Reading
+late is better than not reading.
 
-A page that grows while it is the page on screen (the script writes it in two bursts) is now held and
-said once, whole. Before this the first half was written and the rest came out as a second utterance.
+## The save screen
 
-## The arrows
-
-Up and Down were swapped, so every menu walked backwards: pressing Up moved down the screen. They now
-mean what they say. The walk also follows the screen now (top to bottom, then left to right) instead of
-the order the script happened to create the buttons in, and a button with no picture and no name of any
-kind is left out so the walk never stops on something invisible.
-
-## The reader says which voice it has
-
-One line at startup, said aloud and written to `UminekoReader.log`: "Umineko reader ready, speaking
-through NVDA", or "speaking through the Windows voice, NVDA not found". It comes from the backend the
-reader already chose, so nothing new is waited on.
+0.16 sorted the arrow-key walk by where a button sits on the screen. On the save screen most of the
+hit areas carry no rectangle of their own, so the slots and the buttons came out interleaved -
+"savearea, savearea, savearea, savearea, Load, exit, savearea..." - and pressing what looked like a
+slot could land on Exit. That is most likely why the game closed on a save. The walk keeps the
+engine's own button order again, as it was before 0.16, with the Up and Down fix from 0.16 still in
+place. The position sort comes back when it can be tried on a real save screen.
 
 ## Checked before publishing
 
-- patch 18 applies clean on ba457e42 after 01 through 17, and the result matches the tree it was cut from
-- A11yBridge.cpp, PonscripterLabel_text.cpp and PonscripterLabel_event.cpp pass g++ -fsyntax-only
-  against the fork's own headers
-- harness on the real bridge, replaying the engine's own call order: before, page 1 was spoken with
-  page 2's name, page 3 was never spoken, and a two-burst page came out as two utterances; after, all
-  three pages are spoken in order with their own names, the name that arrives after the click still
-  lands on its page, and the two-burst page is one utterance
-- the ordering rule for the arrow walk is unit-tested on a screen whose button numbers do not follow
-  the layout
+- patch 19 applies clean on ba457e42 after 01 through 18, and the result matches the tree it was cut from
+- PonscripterLabel.cpp and PonscripterLabel_event.cpp pass g++ -fsyntax-only
+- harness, both paths: a page handed over at its break and again from `newPage()` is written once,
+  with its own speaker; a page whose break never arrives is still written from `newPage()`
 
 ## What to send back
 
-`umineko-a11y.jsonl` and `UminekoReader.log` from one session, twenty pages or so. The thing to check
-while playing is that a page is read as it appears, not after the next one arrives, and that Up and
-Down move the way they look.
+`umineko-a11y.jsonl` and `UminekoReader.log` from one session with story text in it, and whether the
+save screen's buttons walk in an order you can follow.

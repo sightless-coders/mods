@@ -1,0 +1,49 @@
+diff -ruN a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+--- a/src/PonscripterLabel.cpp	2026-12-29 23:58:32.767190610 +0530
++++ b/src/PonscripterLabel.cpp	2026-12-30 01:10:08.938894951 +0530
+@@ -2059,10 +2059,20 @@
+ {
+     int j;
+ 
+-    /* Access mod: the page is no longer handed over here. It is emitted from
+-       clickNewPage(), at the moment the page is finished and the engine waits
+-       for the player, because a page emitted here is the one the player has
+-       just left - which is what made the reader one page behind. */
++    /* Access mod: the page that just finished is still in the text buffer.
++       clickNewPage() hands the page over while it is on screen, which is where
++       it should come from; this is the fallback for a page whose break never
++       reaches that function (the Answer Arcs ended a page without it and the
++       reader went silent). The bridge drops a page it has already written, so
++       a page seen at its break is not said twice here. */
++    {
++        int a11y_lang = current_language;
++        if (a11y_lang < 0 || a11y_lang > 1) a11y_lang = 0;
++        pstring a11y_page = current_text_buffer[a11y_lang]->contents;
++        if (a11y_page.length() > 0)
++            A11yBridge::emitLine(std::string((const char*)a11y_page, a11y_page.length()));
++    }
++    /* ---------------------------------------- */
+     /* Set forward the text buffer */
+     for (j = 0; j < 2; j++) {
+         if (current_read_language == j || current_read_language == -1) {
+diff -ruN a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+--- a/src/PonscripterLabel_event.cpp	2026-12-29 23:59:07.403978057 +0530
++++ b/src/PonscripterLabel_event.cpp	2026-12-30 01:10:08.941243873 +0530
+@@ -745,13 +745,10 @@
+         keys.push_back(it->first);
+     }
+     if (keys.empty()) return;
+-    std::sort(keys.begin(), keys.end(), [this](int a, int b) {
+-        const SDL_Rect& ra = buttons[a].select_rect;
+-        const SDL_Rect& rb = buttons[b].select_rect;
+-        if (ra.y != rb.y) return ra.y < rb.y;
+-        if (ra.x != rb.x) return ra.x < rb.x;
+-        return a < b;
+-    });
++    /* The screen-order sort is withdrawn: on the save screen most of the hit
++       areas carry no rectangle of their own, so sorting by position mixed the
++       slots and the buttons into an order nobody could follow. The walk keeps
++       the engine's button order until this can be tried on a real screen. */
+ 
+     int index = 0;
+     for (size_t i = 0; i < keys.size(); i++) {
