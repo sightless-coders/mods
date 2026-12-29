@@ -1,19 +1,43 @@
-# Umineko access mod
+# Umineko Access
 
 **It is made with AI, so a lot of bugs may arise.**
 
-For **Umineko When They Cry**.
+Screen reader access for **Umineko When They Cry** on Windows. Version 0.16, MIT licensed.
 
-State: test build, 27 December 2026. The engine patch and the reader compile for Windows and both
-are in the zip. **Neither has been run against the game yet**, by us or by anyone else, so treat it as
-a first look and expect it not to work the first time.
+**Download: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)**
 
-Download: [umineko-access-v0.1.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.1/umineko-access-v0.1.zip)
+**The current build, and every earlier one: <https://sightless-coders.github.io/mods/umineko-access/>**
+
+Direct download of 0.16: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)
+
+That page is built from the releases themselves, so it always names the current build, and it lists
+every older build with its own link, newest first. Nothing is deleted, so if a bug report comes from a
+build someone was sent a while ago, that exact build can still be downloaded.
+
+This repository holds several unrelated projects, and GitHub only marks a full release as "Latest", so
+the badge on the releases page belongs to another project. Use the page above, not the badge.
+
+Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
+labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
+
+**0.16 is the current build.** 0.15 fixed a two-hander where each speaker inherited the other's name.
+0.16 fixes the timing underneath that, so a page is read while it is on screen instead of after you
+leave it, and it fixes the arrow keys, which were wired backwards so every menu walked the wrong way.
+0.4 was the build that made the menus usable at all: the engine function that moves the pointer between
+buttons with the arrow keys had been stubbed out, and it is implemented now.
+
+0.3 fixed the reader, which used to die on its first pass, and made the engine report its script, its
+startup and every page it draws. 0.2 was the first build that could say why it failed at all.
+
+## Why this exists
+
+The forum's ideas thread asked for Umineko. It does not run on Ren'Py, so the reader we use for
+Ren'Py games does not carry over. It runs on **Ponscripter**, 07th-mod's fork of ONScripter, and that
+is what this patches.
 
 ## What it does
 
-Umineko runs on Ponscripter, 07th-mod's fork of ONScripter, not Ren'Py, so the reader we use for
-Ren'Py games does not carry over. Two pieces:
+Two pieces, both in the zip:
 
 - **ponscr.exe**, the patched engine. It writes what the game is showing - the page of text, who is
   speaking, the choice menu, the right-click menu, music events - to `umineko-a11y.jsonl` in the game
@@ -22,41 +46,49 @@ Ren'Py games does not carry over. Two pieces:
   speaker's name when it changes, and the choices. NVDA first, the Windows voice when NVDA is not
   running. It does not touch the game: no input injection, no screen reading, no overlay.
 
-## What you need
+## Keys
 
-Your own copy of the game. It is sold by MangaGamer, and on Steam as
-[Question Arcs](https://store.steampowered.com/app/406550) (episodes 1 to 4) and
-[Answer Arcs](https://store.steampowered.com/app/639490) (5 to 8). Nothing here contains the game or
-any of its files.
+| key | what it does |
+| --- | --- |
+| Ctrl+Alt+R | say the last line again |
+| Ctrl+Alt+S | stop speaking |
+| Ctrl+Alt+N | narration only: skip lines the game already voices |
+| Ctrl+Alt+Q | quit the reader |
+
+In the game itself, the arrow keys move between buttons on a screen that has no text to read, and
+Enter or Space presses the one you are on. The reader says "Button 2 of 4" as you move. That is how a
+mouse-only screen, such as the language picker, can be answered without a mouse.
+
+## What is not done
+
+- **It has been played, but not widely.** Testers are running it on the Steam installs of both
+  halves. What is still unproven is the Answer Arcs folder, where nobody has run it yet.
+- **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
+  from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
+  work, send both.
+- **NVDA speech needs a file next to the reader.** It looks for `nvdaControllerClient.dll`, which
+  NVDA does not ship under that name any more. Copy `nvdaControllerClient64.dll` from NVDA's program
+  folder and rename the copy, or the reader falls back to the Windows voice. `INSTALL.md` has the
+  steps.
+- **It speaks the text, not the meaning.** There is no map of the game's menus, no idea what is
+  selected, and no handling of full-screen graphics.
+- **The engine patch is pinned.** It applies to `07th-mod/ponscripter-fork` at `ba457e42`. A game
+  install whose engine is a different build may not take this exe.
 
 ## Install
 
-1. Back up the game's engine exe: the program the game starts when you launch it.
-2. Put `ponscr.exe` in the game folder, renamed to the same name as the exe you backed up.
-3. Put `UminekoReader.exe` in the same folder.
-4. For NVDA, copy `nvdaControllerClient64.dll` from NVDA's program folder into the game folder and
-   rename the copy to `nvdaControllerClient.dll`. Without it the reader uses the Windows voice.
-5. Start the game and the reader. `INSTALL.md` in the zip has the rest, including how to undo it.
+See [INSTALL.md](https://github.com/sightless-coders/mods/blob/umineko-access/INSTALL.md). Short version: back up the engine exe, put `ponscr.exe` in its place
+under the same name, put `UminekoReader.exe` next to it, start both.
 
-## What is known, and what is not
+## Building
 
-- **Known:** the three patches apply to `07th-mod/ponscripter-fork` at `ba457e42`, the engine
-  configures and links with MSYS2's 32-bit mingw, and the reader builds net48 x64 with no warnings.
-  That is all, and it is all a compiler can tell you.
-- **Not known:** anything about behaviour. Whether the engine writes the right lines in the right
-  order, whether the reader speaks them, whether the game even starts with the replaced exe.
-- The engine patch is pinned to that engine commit. A game install whose engine is a different build
-  may not take this exe.
-- It speaks the text, not the meaning: no map of the game's menus, no idea what is selected.
+    dotnet build reader/UminekoReader.csproj -c Release
 
-## Trying it
+The engine needs MSYS2's 32-bit mingw, `./configure` and `make` in a clone of the fork at `ba457e42`
+with the four patches applied in order; `.github/workflows/build.yml` does exactly that on a Windows
+runner and puts the zip in a release.
 
-`TESTING.md` on the source branch lists what to do and what to send back. A report that it does not
-start is as useful as one that it does.
+## Licence
 
-## Source
-
-On the `umineko-access` branch:
-https://github.com/sightless-coders/mods/tree/umineko-access - the three engine patches, the reader's
-C# source, and the workflow that builds both on Windows and publishes the zip.
-MIT. Our own code. No game files, no game content, no game code.
+MIT. Our own code. No game files, no game content, no game code. `reader/Nvda.cs` is MIT code from
+Nornageste-mh/Framework, credited in that file.
