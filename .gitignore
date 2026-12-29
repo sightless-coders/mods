@@ -1,3 +1,7 @@
 # The site is built by .github/workflows/site.yml and published straight to Pages,
 # so the built copy is never committed. Run scripts/generate.py to make it locally.
 dist/
+
+# Python leaves these behind when the scripts run.
+__pycache__/
+*.pyc
