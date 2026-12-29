@@ -2,13 +2,9 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Umineko When They Cry** on Windows. Version 0.16, MIT licensed.
-
-**Download: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)**
+Screen reader access for **Umineko When They Cry** on Windows. MIT licensed.
 
 **The current build, and every earlier one: <https://sightless-coders.github.io/mods/umineko-access/>**
-
-Direct download of 0.16: [umineko-access-v0.16.zip](https://github.com/sightless-coders/mods/releases/download/umineko-access-v0.16/umineko-access-v0.16.zip)
 
 That page is built from the releases themselves, so it always names the current build, and it lists
 every older build with its own link, newest first. Nothing is deleted, so if a bug report comes from a
@@ -20,11 +16,11 @@ the badge on the releases page belongs to another project. Use the page above, n
 Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
 labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
 
-**0.16 is the current build.** 0.15 fixed a two-hander where each speaker inherited the other's name.
-0.16 fixes the timing underneath that, so a page is read while it is on screen instead of after you
-leave it, and it fixes the arrow keys, which were wired backwards so every menu walked the wrong way.
-0.4 was the build that made the menus usable at all: the engine function that moves the pointer between
-buttons with the arrow keys had been stubbed out, and it is implemented now.
+**What the recent builds changed.** 0.15 fixed a two-hander where each speaker inherited the other's
+name. 0.16 read each page while it was on screen and fixed the arrow keys, which had been wired
+backwards so every menu walked the wrong way. 0.17 put back the page hand-over that 0.16 broke on the
+Answer Arcs. 0.4 was the build that made the menus usable at all: the engine function that moves the
+pointer between buttons with the arrow keys had been stubbed out, and it is implemented now.
 
 0.3 fixed the reader, which used to die on its first pass, and made the engine report its script, its
 startup and every page it draws. 0.2 was the first build that could say why it failed at all.
