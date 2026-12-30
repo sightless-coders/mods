@@ -1,4 +1,4 @@
--- Where the words come from: the game's own dialog objects and its notification toasts.
+-- Where the words come from: the game's own dialog objects, its bars and its notification toasts.
 --
 -- Every hook here reads what the game was about to show and speaks it, then lets the game carry on
 -- untouched. Nothing is replaced, so a failure in here cannot change what the game draws.
@@ -65,6 +65,28 @@ local function wrapText(speech, module, name, withSpeaker)
   return true
 end
 
+-- Text the game puts in a bar or a header: the place name on the top bar, the hint on the bottom
+-- bar, the title over a list. These are the game's own prompts, and a blind player gets none of them
+-- from anywhere else. Not interrupting, so a line being read is not cut off by a bar changing.
+local function wrapBarText(speech, module, name)
+  if type(module) ~= "table" or type(module[name]) ~= "function" then
+    return false
+  end
+  detour(module, name, function(original, self, value, ...)
+    local ok, err = pcall(function()
+      local line = textutil.clean(value)
+      if line ~= "" then
+        speech.say(line, false)
+      end
+    end)
+    if not ok then
+      log.error("could not speak a bar: " .. tostring(err))
+    end
+    return original(self, value, ...)
+  end)
+  return true
+end
+
 local function wrapAnswers(speech, module, name)
   if type(module) ~= "table" or type(module[name]) ~= "function" then
     return false
@@ -88,10 +110,11 @@ function hooks_mod.install(speech)
     wrapAnswers(speech, module, "addQuestionAndOptionallyShowTrainerHubRecoveriesLeft")
   end)
 
-  -- Battle text: what happened this turn.
+  -- Battle text: what happened this turn, and who the battle is against.
   hooks.add("classes.interface.dialog.battleDialog", function(module)
     wrapText(speech, module, "addText", false)
     wrapAnswers(speech, module, "addQuestion")
+    wrapBarText(speech, module, "setHeaderText")
   end)
 
   -- The corner dialog used inside some battle flows.
@@ -104,6 +127,27 @@ function hooks_mod.install(speech)
   hooks.add("classes.interface.dialog.RogueDialog", function(module)
     wrapText(speech, module, "addText", true)
     wrapAnswers(speech, module, "setAnswersForLastText")
+  end)
+
+  -- Tutorial and story slides: a page with a picture, a title and a paragraph. This is the path the
+  -- game's own tutorial takes, and none of the dialog hooks above ever see it.
+  hooks.add("classes.interface.dialog.slideViewOverlayBuilder", function(module)
+    if type(module) ~= "table" then
+      return
+    end
+    wrapText(speech, module, "addText", false)
+    wrapText(speech, module, "addTitle", false)
+  end)
+
+  -- The bars: where you are, what the buttons do, what a list is called.
+  hooks.add("classes.interface.UITopBar", function(module)
+    wrapBarText(speech, module, "setText")
+  end)
+  hooks.add("classes.interface.UIBottomBar", function(module)
+    wrapBarText(speech, module, "setText")
+  end)
+  hooks.add("classes.interface.UIContentContainerWithHeader", function(module)
+    wrapBarText(speech, module, "setText")
   end)
 
   -- The bigger message boxes: a page of text with a close button.
