@@ -1,14 +1,24 @@
 # Installing Umineko Access
 
-Nothing here has been run against the game. This is the install we think is right, written before
-anyone has tried it. If a step does not match what you see, say so in the forum thread: that is a
-useful bug report.
+These steps have been used on the Answer Arcs install, by the developer and by two testers. The
+Question Arcs (episodes 1-4) has not been run with this build, so if you are installing it for that
+half you are the first, and what you see is worth reporting. If a step does not match what you see,
+say so in the forum thread: that is a useful bug report.
 
 ## What you need
 
 - Your own copy of **Umineko When They Cry**, installed on Windows. Nothing here contains the game or
   any of its files.
-- The game's engine is a build of **ponscripter-fork**; the patch is made against `ba457e42`.
+- The game's engine is a build of **ponscripter-fork**; the patch is made against `ba457e42`. If the
+  game has been updated and the engine is a different build, the exe in this zip may not fit it.
+
+## What has been tested, and what has not
+
+- Tested: starting the game, reading pages, reading line by line, the menus and the save screen, and
+  saving on the developer's install.
+- Not tested: the Question Arcs, loading a save, the lookback and log screens, and saving on an
+  install whose own save folder cannot be written. That last one is being worked on: 0.29 creates the
+  `sav` folder the game keeps its slots in, which was missing after the move to a `saves` folder.
 
 ## Steps
 
@@ -16,7 +26,8 @@ useful bug report.
    Copy it somewhere safe first: that copy is how you undo this.
 2. **Replace it.** Put `ponscr.exe` from the zip into the game folder and rename it to the same name
    as the exe you just backed up.
-3. **Put the reader in the same folder.** `UminekoReader.exe`, next to the game.
+3. **Put the reader in the same folder.** `UminekoReader.exe`, next to the game. It writes its own
+   log beside itself, so where it sits is where that log will be.
 4. **For NVDA**, copy `nvdaControllerClient64.dll` from NVDA's program folder (usually
    `C:\Program Files (x86)\NVDA`) into the game folder and rename the copy to
    `nvdaControllerClient.dll`. Without that file the reader speaks through the Windows voice instead,
@@ -39,11 +50,19 @@ useful bug report.
 - If the log holds records but no pages, the reader says "The log has no pages in it yet." That means
   the engine is running and has not drawn a page, which is the most useful thing to report.
 - The reader speaks each page once, says the speaker's name when it changes, and reads the choice
-  menu.
+  menu. The name it says is the one the game puts in its name box, and nothing when the box is empty:
+  the mod never guesses a speaker from the voice.
+- The date and place banners are read ("October 4, 1986"), although they are on screen only briefly.
+- On the save and load screens it says which slot each button is, "Save slot 3 of 15", because the
+  game's own slot buttons carry no number.
 - Ctrl+Alt+R repeats the last line, Ctrl+Alt+S stops speech, Ctrl+Alt+N toggles narration-only,
-  Ctrl+Alt+Q quits the reader.
-- The game's text is spoken a page at a time. If a page is silent, the reader's log shows whether the
-  line arrived.
+  Ctrl+Alt+L switches to line by line (each line as its own voice ends, instead of the whole page),
+  and Ctrl+Alt+Q quits the reader. Line by line is off until you turn it on, and the setting is
+  remembered.
+- The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
+  whether the line arrived.
+- If the game's save folder cannot be written, the mod says so once and saves to a `saves` folder
+  beside the game instead.
 
 ## To undo
 

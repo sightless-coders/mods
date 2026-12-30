@@ -1,42 +1,39 @@
-# Umineko access 0.28 (test build)
+# Umineko access 0.29 (test build)
 
-A name the game is hiding must stay hidden. This build makes the reader name a speaker only from the
-game's own name box.
+Saving still failed on the tester's install, and his own log says why.
 
-## What it used to do
+## What was wrong
 
-The reader could take a name from the voice file: the voice of a line says who is speaking, and the
-mod used that when the name box was empty. It also carried the previous speaker over to a line that
-had no name of its own.
+His game's save folder cannot be written at all: its name contains a colon, which Windows does not
+allow. 0.20 moved the saves to a `saves` folder beside the game, and that folder is created and
+written to. But the game keeps its slots in a folder of its own inside the save folder, `sav`, and the
+engine makes that folder while the script loads - before the move to the fallback happens. So the
+fallback folder had no `sav` in it, and the save failed again, in a different place:
 
-Both are wrong, and one of them gives the story away. In episode five a man telephones Natsuhi and
-speaks in Battler's voice, and the game does not say who he is. The voice file for that call is
-Battler's, so the mod was naming him Battler - which is exactly the mystery the scene is built on.
+    save: cannot open '...\Umineko.When.They.Cry.AA\saves\sav\save1.dat.tmpfile' for writing:
+          No such file or directory
 
-## What it does now
+## The fix
 
-The only source of a name is the script's own name line, which is what the game puts in the name box.
-A line with no name line has no name, and the reader says the line without one. Nothing is carried
-over from the previous line, and the voice file names nobody.
-
-The game's voice acting is fair for everyone: a sighted player hears the same voice and can wonder who
-it is. What the mod must not do is answer the question for them.
+The fallback folder is now created in the shape the game expects: `saves` and `saves\sav` inside it.
+A save then has a folder to write into. Nothing else about saving changes, and an install whose own
+save folder works is not touched at all.
 
 ## Checked before publishing
 
-- patches 01 through 31 apply clean on ba457e42 and produce the tree they were cut from
-- bridge harness: a line whose voice is Battler's but which has no name box is read with no name
-- bridge harness: a line that does have a name box is read with its name
-- bridge harness: the line after a named one, with no name box of its own, is read with no name, so
-  nothing is carried over
+- patches 01 through 32 apply clean on ba457e42 and produce the tree they were cut from
+- bridge harness, given a save folder that cannot be written: the fallback is returned, and both the
+  `saves` folder and the `sav` folder inside it exist, and a slot file can be written in it
+- the documents were corrected in the same commit: README and INSTALL.md now say that saving is
+  confirmed on the developer's install and not yet on the tester's, that the Question Arcs has not
+  been run with this build, and that loading has not been tried
 
 ## Not checked here
 
-No Windows compiler on this machine, so this has not been run against the real game. What to watch
-for: a line that used to have a name and now has none. That would mean the script's name line is not
-reaching the mod for that line, and it is worth a log.
+No Windows compiler on this machine, so this has not been run against the real game. The test that
+matters is one save on the tester's install: the log should show the slot written, with no
+"No such file or directory" after it.
 
 ## What to send back
 
-Whether names still appear where the game shows one, and whether the phone call in episode five is now
-read without a name.
+One save. If it fails, the log names the folder and the reason again, and that is enough to go on.

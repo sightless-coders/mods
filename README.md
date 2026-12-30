@@ -13,8 +13,10 @@ build someone was sent a while ago, that exact build can still be downloaded.
 This repository holds several unrelated projects, and GitHub only marks a full release as "Latest", so
 the badge on the releases page belongs to another project. Use the page above, not the badge.
 
-Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
-labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
+Status: test build, being played by testers on the Steam install of the **Answer Arcs** (Chiru,
+episodes 5-8). The **Question Arcs** (episodes 1-4) has not been run with this build, so treat it as
+unproven. Menus read with their labels, dialogue reads with its speaker, and the reader says at
+startup which voice it is using.
 
 **What the recent builds changed.** 0.15 fixed a two-hander where each speaker inherited the other's
 name. 0.16 read each page while it was on screen and fixed the arrow keys, which had been wired
@@ -31,7 +33,8 @@ it has stopped being drawn, instead of writing it again on every draw. 0.26 stop
 from being said twice: when the rest of a line arrives, only the rest is said. 0.27 reads the date and
 place banners, which are gone before a line ever finishes, and names the save slot a button is. 0.28
 names a speaker only from the game's own name box, so it can never give away a voice the story is
-hiding. 0.4 was the build that made the menus usable at all: the
+hiding. 0.29 creates the folder the game keeps its save slots in when saves have moved beside the
+game, which is why saving still failed on the tester's install. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 
@@ -86,8 +89,20 @@ having possible hiccups".
 
 ## What is not done
 
-- **It has been played, but not widely.** Testers are running it on the Steam installs of both
-  halves. What is still unproven is the Answer Arcs folder, where nobody has run it yet.
+- **Half the game is untested.** Every run so far has been on the Answer Arcs install, by the
+  developer and by two testers. The Question Arcs (episodes 1-4) has not been run with this build.
+  It may well work; nobody knows yet, and that is the largest unknown here.
+- **Saving is confirmed on one install, not on the other.** It works on the developer's install. On
+  the tester's install, whose save folder cannot be written at all - its name contains a colon, which
+  Windows does not allow - the mod moves to a `saves` folder beside the game, and saving there still
+  failed: the game keeps its slots in a `sav` folder inside the save folder, and that folder was not
+  there to write into. 0.29 creates it. Saving on that install is unconfirmed until it is tried, and a
+  save on an ordinary install is confirmed only on the one machine.
+- **Loading has not been tried.** Saving has. The load screen, the lookback and the log screen have
+  not been exercised at all.
+- **A line by line reading is young.** It was rebuilt six times in one night to get whole lines, the
+  voice wait and the wrapped-line handling right, and it has not yet survived a full chapter of play.
+  Whole-page reading is the mode that has been played the most.
 - **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
   from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
   work, send both.

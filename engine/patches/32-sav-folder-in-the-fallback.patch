@@ -1,0 +1,22 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 451cee7..a3215e0 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -967,9 +967,17 @@ std::string usableSaveFolder(const std::string& chosen) {
+ #ifdef _WIN32
+     std::string saves = dir + "saves\\";
+     CreateDirectoryA(saves.c_str(), NULL);
++    /* The game keeps its slots in a folder of its own inside the save folder
++       ('sav'). The engine makes that folder when it sets the save directory,
++       which happens while the script loads - before this probe runs - so with a
++       fallback folder it does not exist and every save fails with "No such file
++       or directory". The tester's log says exactly that. Make it here, so the
++       fallback folder is shaped like the one the game expected. */
++    CreateDirectoryA((saves + "sav\\").c_str(), NULL);
+ #else
+     std::string saves = dir + "saves/";
+     mkdir(saves.c_str(), 0755);
++    mkdir((saves + "sav/").c_str(), 0755);
+ #endif
+     if (canWriteIn(saves)) return saves;
+     return std::string();
