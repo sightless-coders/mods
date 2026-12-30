@@ -148,6 +148,11 @@ namespace UminekoReader
             Diag("working directory: " + Directory.GetCurrentDirectory());
             Diag("arguments: " + string.Join(" ", args));
             Diag("runtime: .NET " + Environment.Version + ", " + Environment.OSVersion);
+            // 0.33: the mode, written where the runtime and the exe folder are.
+            // Without it a log cannot say whether a run exercised line by line,
+            // and a whole-page run was read as if it had.
+            Diag("mode: " + (Speech.LineByLine ? "line by line" : "whole page")
+                 + ", narration only " + (Speech.NarrationOnly ? "on" : "off"));
 
             if (!logGiven)
             {

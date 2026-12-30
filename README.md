@@ -39,7 +39,8 @@ engine's own second copy of a slot stops failing, and a save that does fail now 
 tried to write into. 0.31 says each finished sentence once instead of every fragment of it, and says
 the game's own button names as words: save slot, not savearea. 0.32 says page numbers whatever case
 the script uses them in, stops announcing an empty log at startup, and stops repeating a button that
-was only redrawn. 0.4 was the build that made the menus usable at all: the
+was only redrawn. 0.33 writes the reading mode into the reader's log at startup, so a log says whether
+it exercised line by line. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 

@@ -1,43 +1,34 @@
-# Umineko access 0.32 (test build)
+# Umineko access 0.33 (test build)
 
-Three small things from the 0.31 run. None of them is a crash; all of them are the kind of wrongness
-that makes a mod feel unfinished.
+Where this mod actually is, in three lines, because it is easy to lose:
 
-## Page numbers, whatever the case
+- **Labels are proven.** Two runs have now read the menus as words: save slot, load slot, locked,
+  Japanese, exit, page 1.
+- **Line by line is unproven.** The sentence holding has never run in a log we have seen.
+- **Saving and loading are unexercised.** No run has saved, and nobody has loaded.
 
-The save and load screens still said "Page1" to "Page5". The rule that turns a numbered button into
-words compared the word case-sensitively, and the script spells this one with a capital: Page1. The
-rule now ignores case, in the engine and in the reader, so it says page 1.
+## The one change in this build
 
-## No more "the log has no pages in it yet"
+The reader now writes its mode into its own log at startup, next to the runtime and the exe folder:
 
-The reader said that at the start of every run. It was meant to explain a reader started late against
-an empty log, and in practice it was a line of noise in a log people send us. It is written to the
-reader's own log now and not spoken.
+    mode: line by line, narration only off
 
-## A redraw does not say the position twice
+Every log so far has been silent about this, and a whole-page run was read as if it had exercised the
+line by line code. A line in the header settles it without a follow-up question, for us and for
+whoever reads the log next.
 
-When a screen was redrawn the engine sent the same focus record again, and the player heard the
-button they were already on, twice. In the 0.31 run 42 of the 180 things said were repeats of that
-kind. A redraw no longer counts as a move. A real move to a different button still changes what was
-last said, so it is still spoken, and moving back to an earlier button is still spoken.
+## What to run
 
-## What this build does not prove
-
-The line by line fix from 0.31 is in this build and still unproven: the 0.31 run was whole page, so
-the sentence holding never ran. A line by line run is what tests it.
+A line by line run is the thing worth having: the whole page mode cannot test the sentence holding,
+because it never uses it. Turn line by line on, play for a while, and send the two files. The log will
+say which mode it was in.
 
 ## Checked before publishing
 
-- patch 35 applies clean on the tree 01 through 34 produce and reproduces the tree it was cut from
-- all 35 patches apply in order on ba457e42, checked with git apply --check in a clean clone
-- the reader's tail test still runs in the build
+- the reader builds and its tail test passes in the workflow
+- all 35 engine patches still apply in order on ba457e42; this build adds no engine patch
 
 ## Not checked here
 
-No Windows compiler and no .NET on this machine. The reader and the engine are both compiled by the
-workflow and neither has been heard in the game.
-
-## Load is still untested
-
-Nobody has loaded a save with this mod.
+No Windows compiler and no .NET on this machine, so the reader change is compiled by the workflow and
+has not been run.
