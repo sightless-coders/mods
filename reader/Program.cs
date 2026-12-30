@@ -476,7 +476,34 @@ namespace UminekoReader
             foreach (char c in stem)
                 if (!char.IsLetter(c) && c != ' ') return "a new scene";
             if (stem.Length == 0) return "a new scene";
+            // 0.38: the first entry in the table, from Arvin: he was on the
+            // chessboard of murders. The picture is not the information - what
+            // matters is that the murders are being laid out as a chess problem -
+            // so the cue says that and not the file name.
+            switch (stem.ToLowerInvariant())
+            {
+                case "chess": return "the chessboard of murders";
+            }
             return stem;
+        }
+
+        // A control menu item as words. Older builds send the pause menu down
+        // the choice path, with the script's leading format marker still on it:
+        // ^Music/SoundEffect+ is Music/SoundEffect+.
+        static string CleanControl(string s)
+        {
+            s = s.Trim();
+            if (s.Length > 0 && s[0] == '^')
+            {
+                s = s.Substring(1);
+                if (s.Length > 0 && s[0] == '~')
+                {
+                    int end = s.IndexOf('~', 1);
+                    if (end > 0) s = s.Substring(end + 1);
+                }
+                s = s.TrimStart(' ', '>');
+            }
+            return s;
         }
 
         // The script's own button names, said as words.
@@ -779,7 +806,10 @@ namespace UminekoReader
                 // fragment. Hold them and say the sentence when it is whole.
                 string spk = Field(json, "spk");
                 string text = Field(json, "text");
-                if (text.Length == 0) return;
+                // A fragment that is only spaces carries no words, and saying it
+                // produced a bare speaker name on its own: "Beatrice." and
+                // nothing else.
+                if (text.Trim().Length == 0) return;
                 // The engine names the speaker on the first fragment of a line
                 // and leaves it empty on the rest. An empty speaker is the same
                 // speaker continuing, not a change: 0.31 to 0.34 treated it as a
@@ -790,10 +820,48 @@ namespace UminekoReader
                 pendingSpk = spk;
                 if (EndsSentence(text) || pendingSay.Length > 400) FlushSay();
             }
+            else if (t == "menulist")
+            {
+                // 0.38: the game's own control menus arrive through the same
+                // path as story choices. The engine marks a control list and
+                // names its items; it is said as a menu with how many there are,
+                // and moving through it still speaks each item with its place.
+                string of = Field(json, "of");
+                var items = new List<string>();
+                int i0 = json.IndexOf("\"items\":[", StringComparison.Ordinal);
+                if (i0 >= 0)
+                {
+                    int p0 = i0 + 9;
+                    while (p0 < json.Length && json[p0] != ']')
+                    {
+                        if (json[p0] == '"')
+                        {
+                            var sb = new StringBuilder();
+                            p0++;
+                            while (p0 < json.Length && json[p0] != '"')
+                            {
+                                if (json[p0] == '\\' && p0 + 1 < json.Length) { sb.Append(json[p0 + 1]); p0 += 2; continue; }
+                                sb.Append(json[p0]); p0++;
+                            }
+                            items.Add(sb.ToString());
+                        }
+                        p0++;
+                    }
+                }
+                if (items.Count == 0) return;
+                string said = "Menu: " + string.Join(", ", items.ToArray())
+                              + ". " + (of.Length > 0 ? of : items.Count.ToString())
+                              + (items.Count == 1 ? " item." : " items.");
+                if (said == lastScreen) return;
+                lastScreen = said;
+                lastSpoken = said;
+                lastSpeaker = "";
+                Speech.Speak(said, true);
+            }
             else if (t == "choice")
             {
                 string n = Field(json, "n"), of = Field(json, "of");
-                string text = Strip(Field(json, "text"));
+                string text = CleanControl(Strip(Field(json, "text")));
                 lastSpoken = "Choice " + n + " of " + of + ": " + text;
                 lastSpeaker = "";
                 Speech.Speak(lastSpoken, true);

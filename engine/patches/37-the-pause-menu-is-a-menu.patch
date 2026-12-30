@@ -1,0 +1,94 @@
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -85,6 +85,12 @@
+ // A choice menu is on screen.
+ void emitChoices(const std::vector<std::string>& items);
+ 
++// A list of controls rather than a story choice: the pause menu and its kin.
++// Said as one menu with its items, not as numbered choices, because "choice 1
++// of 6" on a settings menu tells the player the wrong thing about what they are
++// being asked.
++void emitMenuList(const std::vector<std::string>& items);
++
+ // A right-click / menu item is on screen.
+ void emitMenu(const std::string& item);
+ 
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -1093,6 +1093,19 @@
+     g_page_pending = true;
+ }
+ 
++void emitMenuList(const std::vector<std::string>& items) {
++    if (items.empty()) return;
++    init();
++    std::string head = "{\"t\":\"menulist\",\"of\":" + std::to_string((long)items.size())
++                       + ",\"items\":[";
++    std::string joined;
++    for (size_t i = 0; i < items.size(); i++) {
++        if (i) joined += ",";
++        joined += "\"" + escape(items[i]) + "\"";
++    }
++    writeLine(head + joined + "]}");
++}
++
+ void emitChoices(const std::vector<std::string>& items) {
+     init();
+     for (size_t i = 0; i < items.size(); i++) {
+diff --git a/src/PonscripterLabel_command.cpp b/src/PonscripterLabel_command.cpp
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -1046,13 +1046,47 @@
+         setAutoMode(false);
+         sentence_font.SetXY(old_x, old_y);
+ 
+-        /* Access mod: announce the options the game just put on screen. */
++        /* Access mod: announce the options the game just put on screen.
++           A story choice and the game's own control menus arrive here by the
++           same road, and there is no flag that separates them: the script writes
++           both as select. What does separate them is how the script writes the
++           text - every control menu item begins with a format marker, '^', and a
++           story choice never does. So a list where every item carries the marker
++           is a menu, and it is said as a menu with its items and how many there
++           are; a list without it is a story choice and is said as one. A mixed
++           list stays a choice, which is the old behaviour. */
+         {
+             std::vector<std::string> a11y_items;
++            bool all_controls = !select_links.empty();
+             for (SelectElt::iterator it = select_links.begin();
+-                 it != select_links.end(); ++it)
+-                a11y_items.push_back(std::string((const char *)it->text));
+-            A11yBridge::emitChoices(a11y_items);
++                 it != select_links.end(); ++it) {
++                std::string item((const char *)it->text);
++                size_t at = item.find_first_not_of(" \t");
++                if (at == std::string::npos || item[at] != '^') all_controls = false;
++                a11y_items.push_back(item);
++            }
++            if (all_controls) {
++                std::vector<std::string> plain;
++                for (size_t i = 0; i < a11y_items.size(); i++) {
++                    std::string item = a11y_items[i];
++                    size_t at = item.find_first_not_of(" \t");
++                    if (at != std::string::npos && item[at] == '^') {
++                        item = item.substr(at + 1);
++                        /* '^~c4~' is a colour, '^>' marks a submenu line: both
++                           are the script's furniture, not words. */
++                        if (!item.empty() && item[0] == '~') {
++                            size_t end = item.find('~', 1);
++                            if (end != std::string::npos) item = item.substr(end + 1);
++                        }
++                        size_t s2 = item.find_first_not_of(" \t>");
++                        if (s2 != std::string::npos) item = item.substr(s2);
++                    }
++                    plain.push_back(item);
++                }
++                A11yBridge::emitMenuList(plain);
++            }
++            else
++                A11yBridge::emitChoices(a11y_items);
+         }
+ 
+         flush(refreshMode());

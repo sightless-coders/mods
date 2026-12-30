@@ -114,6 +114,9 @@ having possible hiccups".
   back to "a new scene" when the name is not words.
 - **Installing.** From 0.37 the zip carries `Install-UminekoAccess.cmd`, which backs the game's engine
   up once and copies the patched one over it, so a new build no longer needs a rename by hand.
+- **The pause menu.** From 0.38 a list of control items is said as a menu with its items and how many
+  there are, not as numbered story choices; the script's format marker is stripped. Story choices still
+  say choice.
 - **Line by line joins a sentence.** 0.31 to 0.34 held the fragments but still said them separately
   when the speaker went from named to empty, which is how the engine marks the rest of a line. 0.35
   treats an empty speaker as the same speaker, so a sentence is said in one utterance.
