@@ -34,7 +34,9 @@ from being said twice: when the rest of a line arrives, only the rest is said. 0
 place banners, which are gone before a line ever finishes, and names the save slot a button is. 0.28
 names a speaker only from the game's own name box, so it can never give away a voice the story is
 hiding. 0.29 creates the folder the game keeps its save slots in when saves have moved beside the
-game, which is why saving still failed on the tester's install. 0.4 was the build that made the menus usable at all: the
+game. 0.30 makes that folder in whichever save folder is in use, not only in the fallback one, so the
+engine's own second copy of a slot stops failing, and a save that does fail now names the folder it
+tried to write into. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 
@@ -92,12 +94,12 @@ having possible hiccups".
 - **Half the game is untested.** Every run so far has been on the Answer Arcs install, by the
   developer and by two testers. The Question Arcs (episodes 1-4) has not been run with this build.
   It may well work; nobody knows yet, and that is the largest unknown here.
-- **Saving is confirmed on one install, not on the other.** It works on the developer's install. On
-  the tester's install, whose save folder cannot be written at all - its name contains a colon, which
-  Windows does not allow - the mod moves to a `saves` folder beside the game, and saving there still
-  failed: the game keeps its slots in a `sav` folder inside the save folder, and that folder was not
-  there to write into. 0.29 creates it. Saving on that install is unconfirmed until it is tried, and a
-  save on an ordinary install is confirmed only on the one machine.
+- **Saving is confirmed on the developer's install only.** On a tester's Steam install, whose save
+  folder is `C:\ProgramData\Umineko4hdz\`, the log shows the slot itself written and the engine's
+  optional second copy of it failing, because the `sav` folder inside the save folder was missing.
+  The save was real and the reader was right to say so; 0.30 makes that folder, so the failure line
+  stops appearing. A save on an install whose own save folder cannot be written at all is still
+  unconfirmed, and no tester has yet loaded a save.
 - **Loading has not been tried.** Saving has. The load screen, the lookback and the log screen have
   not been exercised at all.
 - **A line by line reading is young.** It was rebuilt six times in one night to get whole lines, the

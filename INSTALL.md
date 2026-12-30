@@ -17,8 +17,9 @@ say so in the forum thread: that is a useful bug report.
 - Tested: starting the game, reading pages, reading line by line, the menus and the save screen, and
   saving on the developer's install.
 - Not tested: the Question Arcs, loading a save, the lookback and log screens, and saving on an
-  install whose own save folder cannot be written. That last one is being worked on: 0.29 creates the
-  `sav` folder the game keeps its slots in, which was missing after the move to a `saves` folder.
+  install whose own save folder cannot be written. 0.29 and 0.30 deal with the `sav` folder the game
+  keeps its slots in: 0.29 makes it in the fallback `saves` folder, and 0.30 makes it in whichever
+  save folder is in use. Neither has been tried on an install that cannot write its own save folder.
 
 ## Steps
 

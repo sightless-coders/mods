@@ -1,0 +1,98 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -939,29 +939,62 @@
+ }
+ 
+ /* The save routine's report, and the one flag that keeps it to a single
+-   sentence per attempt. */
++   sentence per attempt. The folder is the one the attempt is going into, so a
++   failure can name it: the path is the only thing that tells a player, or us,
++   why the write did not happen. */
+ bool g_save_global_failed = false;
++std::string g_save_folder;
+ 
+-void saveAttemptBegin() {
++static std::string saveFolderInWords() {
++    if (g_save_folder.empty()) return std::string();
++    return " in '" + g_save_folder + "'";
++}
++
++void saveAttemptBegin(const std::string& folder) {
+     g_save_global_failed = false;
++    g_save_folder = folder;
+ }
+ 
+ void saveGlobalFailed() {
+     g_save_global_failed = true;
+-    say("Saving failed: the game could not write its save file.");
++    say("Saving failed: the game could not write its save file"
++        + saveFolderInWords() + ".");
+ }
+ 
+ void saveSlotFailed(int slot) {
+     if (g_save_global_failed) return;
+-    say("Save failed: the game could not write save slot " + std::to_string((long)slot) + ".");
++    say("Save failed: the game could not write save slot "
++        + std::to_string((long)slot) + saveFolderInWords() + ".");
+ }
+ 
+ void saveSlotSaved(int slot) {
+     say("Saved to slot " + std::to_string((long)slot) + ".");
+ }
+ 
++/* The game keeps a second copy of every slot in a folder called 'sav' inside
++   the save folder, and it makes that folder only when it first sets the save
++   directory. On an install where the folder was set some other way, or set
++   before the game could make it, 'sav' is missing and every save leaves "No
++   such file or directory" in the log. Make it in whichever folder is used, so
++   the mod does not depend on the engine's own timing. */
++static void ensureSavFolder(const std::string& dir) {
++    if (dir.empty()) return;
++    std::string sav = dir;
++    char last = sav[sav.size() - 1];
++    if (last != '\\' && last != '/') sav += '\\';
++    sav += "sav\\";
++#ifdef _WIN32
++    CreateDirectoryA(sav.c_str(), NULL);
++#else
++    mkdir(sav.c_str(), 0755);
++#endif
++}
++
+ std::string usableSaveFolder(const std::string& chosen) {
+-    if (canWriteIn(chosen)) return chosen;
++    if (canWriteIn(chosen)) {
++        ensureSavFolder(chosen);
++        return chosen;
++    }
+     std::string dir = exeDir();
+     if (dir.empty()) return std::string();
+ #ifdef _WIN32
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -61,8 +61,9 @@
+ void voiceTick(bool voicePlaying, unsigned long nowMs);
+ 
+ // The save routine's spoken report. One attempt, one message: if the global
+-// save file failed, the slot's own failure is not said on top of it.
+-void saveAttemptBegin();
++// save file failed, the slot's own failure is not said on top of it. The folder
++// is named in a failure, because the path is what explains the failure.
++void saveAttemptBegin(const std::string& folder);
+ void saveGlobalFailed();
+ void saveSlotFailed(int slot);
+ void saveSlotSaved(int slot);
+diff --git a/src/PonscripterLabel_file.cpp b/src/PonscripterLabel_file.cpp
+--- a/src/PonscripterLabel_file.cpp
++++ b/src/PonscripterLabel_file.cpp
+@@ -229,7 +229,7 @@
+            tester's log could not tell us which. */
+         A11yBridge::note("save: slot " + std::to_string((long)no) + ", folder '"
+                          + std::string((const char *)script_h.save_path) + "'");
+-        A11yBridge::saveAttemptBegin();
++        A11yBridge::saveAttemptBegin(std::string((const char *)script_h.save_path));
+         saveAll();
+ 
+ 	pstring filename;
