@@ -24,7 +24,9 @@ could not write. 0.19 added line by line reading, off by default, and 0.20 fixed
 made line by line work on the Answer Arcs. 0.21 fixes 0.20, which closed the game the moment it
 opened: it started reading lines before the engine had anywhere to keep them. 0.22 makes line by
 line read whole lines: 0.21 handed over each character as the engine drew it. 0.23 waits for each
-line's voice before it is read, and stops losing a line when the page changes under it. 0.4 was the build that made the menus usable at all: the
+line's voice before it is read, and stops losing a line when the page changes under it. 0.24 takes
+lines straight from the page text, so no line loses its first character and none comes out empty,
+and the reader queues a line instead of cutting off the one before it. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 

@@ -1,0 +1,149 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 845e1ab..16d703e 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -530,6 +530,11 @@ std::size_t g_say_page_chars = 0;
+ std::string g_say_line;
+ unsigned long g_say_line_since = 0;
+ int g_say_idle = 0;
++/* How many complete lines of the current page have already been handed over,
++   and the still-growing part after the last newline. */
++int g_say_lines_done = 0;
++std::string g_say_tail;
++bool g_say_tail_done = false;
+ std::string g_say_page_text;
+ 
+ bool isJapaneseCode(unsigned int c) {
+@@ -741,6 +746,9 @@ static std::string saySpeaker(int namesAtStash, const std::string& fallback) {
+ static void writeSay(const std::string& text, const std::string& speaker, bool pageEnd,
+                      unsigned long heldMs) {
+     if (text.empty()) return;
++    /* A line that is nothing but dots or spaces has nothing to say: writing it
++       gave the reader an empty record, which it then read as nothing at all. */
++    if (spokenText(text).empty()) return;
+     /* "held" is how long the line sat between arriving and being written: the
+        length of its own voice, when the voice wait worked. The records carry no
+        other time, so without it nobody can tell from a log whether the timing is
+@@ -765,7 +773,8 @@ static std::string trimLine(const std::string& in) {
+     return in.substr(a, b - a);
+ }
+ 
+-static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs) {
++static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs,
++                      unsigned long since) {
+     if (text.empty()) return;
+     if (g_say_pending) {
+         writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
+@@ -781,7 +790,7 @@ static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs
+     g_say_pending = true;
+     /* held is measured from the line's first character, not from its last, so
+        the number in the log is how long the whole line waited. */
+-    g_say_since = g_say_line_since;
++    g_say_since = since;
+ }
+ 
+ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+@@ -805,51 +814,63 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+        of the same page. A line already held for its voice is left alone - this
+        is called on every frame, and flushing here would defeat the voice wait
+        entirely. */
+-    /* 0.22: a delta is not a line. The engine draws one character at a time and
+-       this was called for every one of them, so 0.21 handed the reader single
+-       letters and it spelled the dialogue out. What arrives is added to the line
+-       being drawn, and only a line that has ended is handed over: the engine
+-       writes a newline at the end of every line, and the end of a page hands
+-       over whatever is left of the last one. */
++    /* 0.23: take whole lines from the page text instead of adding up fragments.
++       The fragments were where the first character went missing and where an
++       empty record came from: a delta that was only a space or only a newline
++       is not a line, and a page replaced mid-line threw away what it had. The
++       page text is the engine's own record of what is on screen, so the lines
++       are read off it directly: every newline ends one, and the part after the
++       last newline is the line still being drawn. */
+     if (!samePage) {
+-        /* The page was replaced under a line that was still being drawn: a name
+-           box, a choice, a lookback, or the next page arriving without a
+-           newline. 0.22 dropped whatever was left, which is one way a line goes
+-           missing. Hand it over before the new text starts. */
+-        if (!g_say_line.empty()) {
+-            stashLine(trimLine(g_say_line), true, nowMs);
+-            g_say_line.clear();
+-        }
+-        g_say_line_since = nowMs;
+-        g_say_idle = 0;
+-    }
+-    if (!fresh.empty() && g_say_line.empty()) g_say_line_since = nowMs;
+-    g_say_line += fresh;
+-    /* Two frames with nothing new mean the line has stopped growing: the text
+-       is all there even though no newline came, which is how a page's last line
+-       ends on this script. One quiet frame is not enough, because the engine
+-       pauses inside a line while it draws. */
+-    if (fresh.empty()) {
+-        if (g_say_idle < 2) g_say_idle++;
+-        if (g_say_idle >= 2 && !g_say_line.empty()) {
+-            stashLine(trimLine(g_say_line), false, nowMs);
+-            g_say_line.clear();
+-            g_say_line_since = nowMs;
+-        }
+-    } else {
++        /* The page was replaced under a line that was still being drawn: hand
++           over what is left of it before the new text starts, rather than
++           dropping it. */
++        if (!g_say_tail.empty() && !g_say_tail_done)
++            stashLine(trimLine(g_say_tail), true, nowMs, g_say_line_since);
++        g_say_tail.clear();
++        g_say_tail_done = false;
++        g_say_lines_done = 0;
+         g_say_idle = 0;
++        g_say_line_since = nowMs;
+     }
+ 
+-    size_t cut;
+-    while ((cut = g_say_line.find('\n')) != std::string::npos) {
+-        stashLine(trimLine(g_say_line.substr(0, cut)), false, nowMs);
+-        g_say_line.erase(0, cut + 1);
+-        g_say_line_since = nowMs;
++    size_t pos = 0;
++    int idx = 0;
++    std::string tail;
++    for (;;) {
++        size_t nl = page.find('\n', pos);
++        if (nl == std::string::npos) { tail = page.substr(pos); break; }
++        if (idx >= g_say_lines_done) {
++            /* The first line of a page starts when the page does; every later
++               one starts when the one before it ended. */
++            unsigned long since = (idx == 0) ? g_say_line_since : nowMs;
++            stashLine(trimLine(page.substr(pos, nl - pos)), false, nowMs, since);
++        }
++        idx++;
++        pos = nl + 1;
+     }
+-    if (pageEnd && !g_say_line.empty()) {
+-        stashLine(trimLine(g_say_line), true, nowMs);
+-        g_say_line.clear();
+-        g_say_line_since = nowMs;
++    g_say_lines_done = idx;
++
++    if (tail != g_say_tail) {
++        /* A tail that was empty and now has text is a line that has just
++           started, so that is when its clock starts. */
++        if (g_say_tail.empty() && !tail.empty()) g_say_line_since = nowMs;
++        g_say_tail = tail;
++        g_say_tail_done = false;
++        g_say_idle = 0;
++    } else if (!tail.empty() && !g_say_tail_done) {
++        /* Two frames with nothing new mean the line has stopped growing: the
++           text is all there even though no newline came, which is how a page's
++           last line ends on this script. One quiet frame is not enough, because
++           the engine pauses inside a line while it draws it. */
++        if (g_say_idle < 2) g_say_idle++;
++        if (g_say_idle >= 2) {
++            stashLine(trimLine(tail), pageEnd, nowMs, g_say_line_since);
++            g_say_tail_done = true;
++        }
++    } else if (pageEnd && !tail.empty() && !g_say_tail_done) {
++        stashLine(trimLine(tail), true, nowMs, g_say_line_since);
++        g_say_tail_done = true;
+     }
+ }
+ 

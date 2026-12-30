@@ -462,7 +462,13 @@ namespace UminekoReader
                 lastLine = sb.ToString();
             }
             lastSpoken = sb.ToString();
-            Speech.Speak(lastSpoken, true);
+            /* 0.24: a line is queued, not cut. Interrupting meant that a line
+               arriving while the previous one was still being spoken threw the
+               rest of it away, which is one way text went missing. The engine
+               writes a line only when its own voice has stopped, so the order
+               and the timing are already right; the reader only has to keep
+               them. */
+            Speech.Speak(lastSpoken, false);
         }
 
         static void LoadSettings()
@@ -514,7 +520,8 @@ namespace UminekoReader
             sb.Append(Strip(text));
             lastSpeaker = speaker;
             lastSpoken = sb.ToString();
-            Speech.Speak(lastSpoken, true);
+            /* Queued for the same reason as SayRecord: never cut a line short. */
+            Speech.Speak(lastSpoken, false);
         }
 
         static string Unescape(string s)
