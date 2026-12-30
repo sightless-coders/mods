@@ -13,8 +13,20 @@ build someone was sent a while ago, that exact build can still be downloaded.
 This repository holds several unrelated projects, and GitHub only marks a full release as "Latest", so
 the badge on the releases page belongs to another project. Use the page above, not the badge.
 
-Status: test build, being played by testers on the Steam installs of both halves. Menus read with their
-labels, dialogue reads with its speaker, and the reader says at startup which voice it is using.
+## With the 7th Mod translation
+
+Install **7th Mod** first, then run `Install-UminekoAccess.cmd` in the same game folder. There is no
+choice to make between them: this mod's engine is 7th Mod's own engine with the reading patch applied,
+so a player keeps the translation and gets the reading.
+
+Run the installer again after any 7th Mod update. 7th Mod's installer puts its own engine back, which is
+what it should do; ours goes on afterwards. Nothing else is touched, and the backup the installer makes
+is never replaced.
+
+Status: test build, being played by testers on the Steam install of the **Answer Arcs** (Chiru,
+episodes 5-8). The **Question Arcs** (episodes 1-4) has not been run with this build, so treat it as
+unproven. Menus read with their labels, dialogue reads with its speaker, and the reader says at
+startup which voice it is using.
 
 **What the recent builds changed.** 0.15 fixed a two-hander where each speaker inherited the other's
 name. 0.16 read each page while it was on screen and fixed the arrow keys, which had been wired
@@ -30,6 +42,11 @@ startup and every page it draws. 0.2 was the first build that could say why it f
 The forum's ideas thread asked for Umineko. It does not run on Ren'Py, so the reader we use for
 Ren'Py games does not carry over. It runs on **Ponscripter**, 07th-mod's fork of ONScripter, and that
 is what this patches.
+
+07th Mod tried this themselves and stopped. Their fork has a `screen-readers` branch whose first commit
+is "Initial screen-reader text retrieval. Very much WIP"; it is 245 commits behind their `mod` branch
+and has not moved since. That is why this is a patch of its own on their current engine rather than a
+change to that branch.
 
 ## What it does
 
