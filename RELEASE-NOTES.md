@@ -1,45 +1,48 @@
-# Umineko access 0.24 (test build)
+# Umineko access 0.25 (test build)
 
-0.23 makes line by line wait for the voice. The log from 0.22 showed three more faults in the same
-place, and this fixes them. Whole-page mode is untouched.
+0.24 fixed the missing first character and the empty records, and made line by line read together
+with the voice. It then read each line again every time the engine drew another character, so the
+reader said "y", "yo", "you", "you w" and so on until the line was finished. This fixes that.
 
-## A line lost its first character, and some came out empty
+## What was wrong
 
-The hand-over was adding up what the engine drew, fragment by fragment, and working out which part
-was new. That arithmetic is where the first character went: the fragment that carried the start of a
-line was treated as the end of the one before it. Of 113 lines in the log, 20 began with a space where
-the first letter should have been, and 24 were empty.
+The bridge wrote the line so far whenever the text on screen changed, and the engine changes the text
+on every character it draws. So one line became thirty records, each a little longer than the last,
+each with the speaker's name on it.
 
-Lines are now taken straight from the page text, which is the engine's own record of what is on
-screen: every newline ends a line, and the part after the last newline is the line still being drawn.
-No arithmetic, no lost character. A line that is only dots or spaces is not written at all, so there
-are no empty records left.
+## The fix
 
-## The reader cut off the line before it
+Nothing is written while a line is still being drawn. A line is written once, when it has stopped
+being drawn: either the engine ends it with a newline, the page ends, or the text has been quiet for a
+quarter of a second, which is how the last line of a page ends on this script. A quarter of a second
+rather than a single frame, because the engine pauses inside a line while it draws and a pause is not
+an end.
 
-The reader interrupted its own speech to say each new line, so a line that arrived while the previous
-one was still being spoken threw the rest of it away. That is the other way text went missing. A
-dialogue line is now queued behind the one before it; focus, menus and choices still interrupt,
-because those are answers to what the player just did.
+The voice wait is unchanged and still works: the record is written when the line ends and held until
+the line's own voice stops.
 
 ## Checked before publishing
 
-- patches 01 through 27 apply clean on ba457e42 and produce the tree they were cut from
-- bridge harness, the shapes from the log: a page drawn one character at a time gives one record per
-  line, the indented line keeps its first letter and loses only the indent, a line of dots writes
-  nothing, a page-ending line with no newline is written, and no record is empty
-- bridge harness, a line with a 2 second voice: nothing is written while the voice plays, and `held`
-  reads 2280 ms
-- the channel the voice starts on is the one the engine is given to watch, so the wait sees the voice
-  that is actually playing
+- patches 01 through 28 apply clean on ba457e42 and produce the tree they were cut from
+- bridge harness, a line drawn one character at a time with a pause in the middle: one record, with
+  the whole sentence, and held reading the time the line took to draw
+- bridge harness, the same line when a second caller reports an empty page between draws: still one
+  record
+- bridge harness, a page of several lines: one record per line, in order, the line of dots silent
+- bridge harness, a line with a 2 second voice: the record waits for the voice and held reads 2280 ms
+
+## One thing this build does not do
+
+A line cut off half-drawn because the page changes under it is not written. Writing it there is what
+caused the repeated prefixes in 0.24, and a half line said aloud is worse than one that is not said.
+If a line goes missing at a page change, that is the place to look, and it needs a different guard
+than the one that failed.
 
 ## Not checked here
 
 No Windows compiler on this machine, so this has not been run against the real game. What the log
-will show if it is still wrong: a record that begins with a space, an empty record, or `held` close to
-zero on a line that has a voice.
+will show if it is still wrong: records whose text is a prefix of the next one.
 
 ## What to send back
 
-Line by line: whether the first word of a line is ever missing, whether any line is skipped, and
-whether the speech now follows the voice instead of running over it.
+Line by line: whether each line is said once, in order, together with its voice.

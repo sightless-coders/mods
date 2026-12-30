@@ -1,0 +1,66 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 16d703e..7f0f064 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -530,6 +530,7 @@ std::size_t g_say_page_chars = 0;
+ std::string g_say_line;
+ unsigned long g_say_line_since = 0;
+ int g_say_idle = 0;
++unsigned long g_say_tail_at = 0;   /* when the line being drawn last changed */
+ /* How many complete lines of the current page have already been handed over,
+    and the still-growing part after the last newline. */
+ int g_say_lines_done = 0;
+@@ -822,16 +823,15 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+        are read off it directly: every newline ends one, and the part after the
+        last newline is the line still being drawn. */
+     if (!samePage) {
+-        /* The page was replaced under a line that was still being drawn: hand
+-           over what is left of it before the new text starts, rather than
+-           dropping it. */
+-        if (!g_say_tail.empty() && !g_say_tail_done)
+-            stashLine(trimLine(g_say_tail), true, nowMs, g_say_line_since);
+-        g_say_tail.clear();
+-        g_say_tail_done = false;
++        /* The page changed under the line being drawn: this is a new page, so
++           the count of lines already handed over starts again. The half-drawn
++           line is NOT written here. 0.24 wrote it here and the engine changes
++           this text on every draw, so every draw wrote the line so far and the
++           reader repeated it character by character. A partial line is only
++           written when the text stops changing (see below), which is the real
++           end of a line on this script. */
+         g_say_lines_done = 0;
+         g_say_idle = 0;
+-        g_say_line_since = nowMs;
+     }
+ 
+     size_t pos = 0;
+@@ -852,19 +852,20 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+     g_say_lines_done = idx;
+ 
+     if (tail != g_say_tail) {
+-        /* A tail that was empty and now has text is a line that has just
+-           started, so that is when its clock starts. */
++        /* The line is still being drawn. Nothing is written on a change: only
++           a line that has stopped changing is a line that has ended. 0.24 wrote
++           the line so far on every draw, and the reader said it over and over,
++           a character at a time. */
+         if (g_say_tail.empty() && !tail.empty()) g_say_line_since = nowMs;
+         g_say_tail = tail;
+         g_say_tail_done = false;
+-        g_say_idle = 0;
++        g_say_tail_at = nowMs;
+     } else if (!tail.empty() && !g_say_tail_done) {
+-        /* Two frames with nothing new mean the line has stopped growing: the
+-           text is all there even though no newline came, which is how a page's
+-           last line ends on this script. One quiet frame is not enough, because
+-           the engine pauses inside a line while it draws it. */
+-        if (g_say_idle < 2) g_say_idle++;
+-        if (g_say_idle >= 2) {
++        /* The text has stopped changing: the line is all there even though no
++           newline came, which is how a page's last line ends on this script. A
++           quarter of a second of quiet is needed, not one frame: the engine
++           pauses inside a line while it draws it, and a pause is not an end. */
++        if (nowMs - g_say_tail_at >= 250UL) {
+             stashLine(trimLine(tail), pageEnd, nowMs, g_say_line_since);
+             g_say_tail_done = true;
+         }
