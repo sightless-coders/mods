@@ -19,14 +19,14 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.35"
+  VERSION: "0.36"
   BRIDGE: "3"
-  TAG: umineko-access-v0.35
-  ZIP: umineko-access-v0.35.zip
+  TAG: umineko-access-v0.36
+  ZIP: umineko-access-v0.36.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.35, bridge 3)
+    name: engine, ponscr.exe (v0.36, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,12 +78,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.35-bridge3-windows-x86
+          name: ponscr-v0.36-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.35, bridge 3)
+    name: reader, UminekoReader.exe (v0.36, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +156,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.35-bridge3-windows
+          name: umineko-reader-v0.36-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -171,12 +171,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.35-bridge3-windows-x86
+          name: ponscr-v0.36-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.35-bridge3-windows
+          name: umineko-reader-v0.36-bridge3-windows
           path: dist
 
       - name: assemble the download

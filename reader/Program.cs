@@ -464,9 +464,18 @@ namespace UminekoReader
             int dot = stem.LastIndexOf('.');
             if (dot > 0) stem = stem.Substring(0, dot);
             stem = stem.Replace('_', ' ').Replace('-', ' ').Trim();
-            if (stem.Length == 0) return "";
-            // The game's own names are the cue until a run tells us which ones
-            // recur, and then a table can say them in words.
+            // 0.36: the script's own ids carry a number for each variant, and a
+            // number read aloud sounds like a bug: chess1 is the chessboard. Drop
+            // the trailing number and say the word.
+            int end = stem.Length;
+            while (end > 0 && char.IsDigit(stem[end - 1])) end--;
+            stem = stem.Substring(0, end).Trim();
+            // Anything still carrying a number or punctuation is an id we cannot
+            // say as words, and a raw id read aloud sounds like a fault. Say that
+            // the scene changed and leave the id in the log for us.
+            foreach (char c in stem)
+                if (!char.IsLetter(c) && c != ' ') return "a new scene";
+            if (stem.Length == 0) return "a new scene";
             return stem;
         }
 

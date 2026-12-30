@@ -1,36 +1,22 @@
-# Umineko access 0.35 (test build)
+# Umineko access 0.36 (test build)
 
-A long log from Douglas, 2.5 MB and 24 reader sessions, the last of them a 0.33 run in line by line
-mode. It shows the mode line working, and it shows the sentence holding not doing its job.
+The scene cue from 0.34 works and it read out the script's own id: "Scene: chess1". A number on the
+end of a name read aloud sounds like a fault, so the cue now says the word.
 
-## What the 0.33 run showed
+- The trailing number is dropped: chess1 is said as "chess".
+- Separators become spaces, so a name written with underscores is still words.
+- A name that still carries a number or punctuation inside it is not something anyone can say, so the
+  cue falls back to "a new scene" rather than reading an id aloud.
+- The id itself is still written in the reader's log on every change, so the names can be turned into
+  proper words once we have seen which ones recur.
 
-The header says `mode: line by line, narration only off`, so the 0.33 change works and every future
-log will say which mode it was.
+The cue is still one short queued line at the transition, and still says nothing when the background
+does not change.
 
-The holding did not join sentences. In that session 57 speech records were read and 38 utterances
-spoken, 14 of them short. A sentence came out as two utterances, 2 ms apart:
+## Not in this build
 
-    Virgilia. This child has nothing to gain from having
-    someone solve the epitaph.
-
-The voice queues rather than interrupting, so it is heard whole with a pause in the middle of the
-clause, not cut off. It is wrong all the same.
-
-## Why, and what changed
-
-Two faults, both mine, both in the reader:
-
-- The engine names the speaker on the first fragment of a line and leaves it empty on the rest. The
-  reader treated an empty speaker as a change of speaker and said the fragment on its own. An empty
-  speaker is now the same speaker continuing.
-- The reader also ended the held sentence whenever any record that was not a fragment arrived, and the
-  engine's own diagnostics and a music change arrive between fragments. Only a record that ends a line
-  ends the sentence now: the page record, a screen, a focus, a choice, a menu or a scene change.
-
-## Still true
-
-The scene cue from 0.34 is in this build and unproven. Saving and loading are still unexercised.
+The install still asks for the engine to be renamed to the game's own exe name. That step is being
+looked at separately; nothing about it changed here.
 
 ## Checked before publishing
 
@@ -40,5 +26,5 @@ The scene cue from 0.34 is in this build and unproven. Saving and loading are st
 ## Not checked here
 
 No Windows compiler and no .NET on this machine, so the reader change is compiled by the workflow and
-has not been run. What to listen for: a sentence said in one breath, with the name at the front and no
-pause in the middle of a clause.
+has not been run. What to listen for: a scene named with a word rather than a number, and "a new scene"
+where the name is not a word.
