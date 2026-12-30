@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>FhaReaderCheck</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Stub.cs" />
+    <Compile Include="../../reader/Program.cs" />
+    <Compile Include="../../reader/Lines.cs" />
+    <Compile Include="../../reader/Json.cs" />
+    <Compile Include="../../reader/Tail.cs" />
+    <Compile Include="../../reader/Nvda.cs" />
+    <Compile Include="../../reader/DryRun.cs" />
+  </ItemGroup>
+</Project>

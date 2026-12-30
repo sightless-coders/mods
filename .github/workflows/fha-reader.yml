@@ -1,0 +1,105 @@
+name: fha-reader
+
+# Builds and tests the Fate/hollow ataraxia reader on Windows.
+#
+# There is no game in this build and no engine patch: the reader is the half that
+# does not depend on how the game side is written, so it can be built and proved
+# before that question is settled. The three steps that matter:
+#
+#   1. the tests, which are the reader's decisions, run with no game and no voice
+#   2. the net48 build, which is the only way Speech.cs (System.Speech) is compiled
+#   3. a headless run against a canned log with the voice stubbed, so the path
+#      from a log line to a spoken sentence is exercised on Windows
+#
+# It does not prove NVDA, and nothing here says it does: the headless run has no
+# voice at all, and a build machine has no screen reader to talk to. The live
+# speech test needs a machine with NVDA and someone listening.
+#
+# This lives in the public mods repository on purpose: public repositories use
+# free Actions minutes, and the private repository's artifact storage is full.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fha-access]
+    paths:
+      - 'fha-access/**'
+      - '.github/workflows/fha-reader.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  reader:
+    name: reader, FhaReader.exe (net48, System.Speech)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: the reader's decisions, with no game and no voice
+        shell: pwsh
+        run: |
+          # Lines.cs holds every decision the reader makes. It compiles and runs on
+          # plain .NET, so these run on the build machine with nothing else.
+          dotnet run --project mod/fha-access/tests/Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw "the reader's tests failed" }
+
+      - name: build the net48 reader, which is where Speech.cs is compiled
+        shell: pwsh
+        run: |
+          dotnet build mod/fha-access/reader/FhaReader.csproj -c Release
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "dotnet build failed; trying MSBuild with the .NET Framework targeting pack"
+            msbuild mod/fha-access/reader/FhaReader.csproj /p:Configuration=Release /p:Platform=x64 /verbosity:minimal
+            if ($LASTEXITCODE -ne 0) { throw "the net48 build failed" }
+          }
+          $exe = Get-ChildItem -Recurse mod/fha-access/reader/bin -Filter FhaReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "no FhaReader.exe was built" }
+          $exe | Select-Object FullName, Length
+          (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+
+      - name: headless run, a canned log with the voice stubbed
+        shell: pwsh
+        run: |
+          # The same file the tests use, through the shipped exe, on Windows. The
+          # stub writes what it would have said, so the words can be compared
+          # instead of listened to.
+          $exe = (Get-ChildItem -Recurse mod/fha-access/reader/bin -Filter FhaReader.exe | Select-Object -First 1).FullName
+          $said = Join-Path $env:RUNNER_TEMP "said.txt"
+          & $exe --log "mod/fha-access/tests/fixtures/visit.jsonl" --headless $said
+          if ($LASTEXITCODE -ne 0) { throw "the headless run exited $LASTEXITCODE" }
+          $want = (Get-Content "mod/fha-access/tests/fixtures/visit.expected.txt" -Raw).Replace("`r`n", "`n").TrimEnd()
+          $got  = (Get-Content $said -Raw).Replace("`r`n", "`n").TrimEnd()
+          if ($got -ne $want) {
+            Write-Host "--- expected"; Write-Host $want
+            Write-Host "--- the reader said"; Write-Host $got
+            throw "the headless run said something else"
+          }
+          Write-Host "the headless run said exactly what was expected:"
+          Get-Content $said
+
+      - name: the real voice loads on Windows
+        shell: pwsh
+        run: |
+          # Not a listening test. It proves the System.Speech assembly is found and
+          # the code runs; a runner has no audio device, so the sound goes nowhere.
+          $exe = (Get-ChildItem -Recurse mod/fha-access/reader/bin -Filter FhaReader.exe | Select-Object -First 1).FullName
+          $out = & $exe --speech-selftest 2>&1
+          $out | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "the speech selftest exited $LASTEXITCODE" }
+          if (-not ($out -match "selftest done")) { throw "the speech selftest did not finish" }
+          if (-not ($out -match "voice: ")) { throw "the speech selftest said nothing about a voice" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fha-reader-windows-x64
+          path: mod/fha-access/reader/bin/**/FhaReader.exe
+          if-no-files-found: error

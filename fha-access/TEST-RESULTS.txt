@@ -1,0 +1,34 @@
+ok   line carries its speaker
+ok   same speaker is not named twice
+ok   new speaker is named
+ok   a repeated page is not said twice
+ok   choice reads its position
+ok   map is read as a list
+ok   a redrawn map is not read again
+ok   focus reads the label and the position
+ok   the same position is not repeated
+ok   a real move is read
+ok   a run of empty rooms is counted
+ok   a half sentence is not spoken
+ok   the sentence is said once, with one speaker
+ok   a diagnostic between fragments does not split the sentence
+ok   whole page mode ignores fragments
+ok   a status line is read in whole page mode
+ok   a very long line is capped
+ok   escapes are read and a lost byte is dropped
+ok   the map key reads the whole screen again
+ok   tail reads the whole lines only
+ok   tail stops at the half line
+ok   the finished line is read on the next pass
+ok   the finished line is whole
+ok   a whole visit is read in order
+ok   the headless run reads the log
+ok   the headless run says the same words
+
+all tests passed
+
+# tests/check compiles the shipped reader files (Program.cs, Lines.cs, Json.cs, Tail.cs, Nvda.cs, DryRun.cs)
+# against a stub voice on net8.0: 0 warnings, 0 errors.
+# reader/FhaReader.csproj (net48, System.Speech) builds: 0 warnings, 0 errors,
+# against the .NET Framework 4.8 reference assemblies. That is a compile, not a
+# Windows run: the exe itself only runs on Windows, which is what the CI job does.

@@ -1,0 +1,7 @@
+queued Scene: Morning, Emiya residence
+interrupt Morning, Emiya residence. storehouse: Illya, story, not seen, living room: Saber, seen, own room: Taiga, seen. 3 markers.
+interrupt storehouse: Illya, story, not seen, button 1 of 3
+queued Illya. You came to see me?
+interrupt Choice 1 of 2: Say you were worried
+interrupt Afternoon, Emiya residence. courtyard: no character, storehouse: Saber, seen. 2 markers.
+interrupt storehouse: Saber, seen, button 2 of 2

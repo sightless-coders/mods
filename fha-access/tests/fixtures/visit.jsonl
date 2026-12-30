@@ -1,0 +1,8 @@
+{"t":"hello","bridge":"tjs 0.1"}
+{"t":"scene","name":"Morning, Emiya residence"}
+{"t":"screen","of":3,"title":"Morning, Emiya residence","buttons":["storehouse: Illya, story, not seen","living room: Saber, seen","own room: Taiga, seen"]}
+{"t":"focus","n":1,"of":3,"label":"storehouse: Illya, story, not seen"}
+{"t":"line","spk":"Illya","text":"You came to see me?"}
+{"t":"choice","n":1,"of":2,"text":"Say you were worried"}
+{"t":"screen","of":2,"title":"Afternoon, Emiya residence","buttons":["courtyard: no character","storehouse: Saber, seen"]}
+{"t":"focus","n":2,"of":2,"label":"storehouse: Saber, seen"}
