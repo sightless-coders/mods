@@ -47,6 +47,10 @@ concurrency:
 jobs:
   build:
     name: build the site, then move the pointer tags
+    # A push build never publishes a release (build.yml gates its publish step on
+    # workflow_dispatch), so a rebuild triggered by one can only ever show the
+    # previous build. Skip those and let the publishing build's rebuild land.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
