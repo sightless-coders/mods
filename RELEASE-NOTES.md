@@ -2,8 +2,8 @@
 
 Where this mod actually is, in three lines, because it is easy to lose:
 
-- **Labels are proven.** Two runs have now read the menus as words: save slot, load slot, locked,
-  Japanese, exit, page 1.
+- **Labels are proven.** A run has read the menus as words: save slot, load slot, locked, Japanese,
+  exit, page 1. One run, not two: the second log we were sent turned out to be the same file.
 - **Line by line is unproven.** The sentence holding has never run in a log we have seen.
 - **Saving and loading are unexercised.** No run has saved, and nobody has loaded.
 
