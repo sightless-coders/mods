@@ -36,12 +36,13 @@ matters is one save on the tester's install: the log should show the slot writte
 
 ## What a save and a load should say
 
-So that a tester can tell us whether it worked:
+The first save that has worked was heard, and this is what it said: "saved to slot 1". That is the
+wording to listen for. The mod writes it as `Saved to slot 1.` in the log, and speech has no capital
+letters, so the two are the same thing. So that a tester can tell us whether it worked:
 
-- On the save screen, as you move across the slots: "Save slot 3 of 15".
-- After saving: "Saved to slot 3". If you hear a failure instead, the log names the folder it tried
-  and the reason.
-- On the load screen: "Load slot 3 of 15". Loading itself has not been tested at all. What should
+- On the save screen, as you move across the slots: "save slot 3 of 15".
+- After saving: "saved to slot 1", with the number of the slot you chose.
+- On the load screen: "load slot 3 of 15". Loading itself has not been tested at all. What should
   happen is that the game returns to the saved scene and the reader reads the page it comes back to.
   If it says nothing, or the game does something unexpected, that is exactly what to report.
 
