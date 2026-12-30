@@ -1,0 +1,82 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 0cda8dd..451cee7 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -438,6 +438,8 @@ void setVoice(const std::string& path, int channel) {
+        toll played after a voice used to clear the speaker, so the page went out
+        with the right name already forgotten. */
+     if (!sound) {
++        /* Kept for the log and for nothing else: the voice file does not name a
++           line. See nameForThisLine for why. */
+         g_pending_speaker = who;
+         /* 0.23: the voice does not necessarily play on the channel this bridge
+            used to watch. The engine passes the channel the sound was started on,
+@@ -745,10 +747,22 @@ void say(const std::string& text) {
+ 
+ /* The speaker for a line: the one the last voice named, or, if the script's own
+    name line arrived after the line was stashed, the name that line carried. */
+-static std::string saySpeaker(int namesAtStash, const std::string& fallback) {
+-    if (g_script_names_seen > namesAtStash && !g_pending_script_en.empty())
++/* Who said the line being written: the script's own name line, and nothing
++   else.
++
++   A name line is what the game puts in the name box, so this says exactly what
++   the game shows a sighted player. The voice file is deliberately NOT a source:
++   a character's voice is used for people who are not that character - in episode
++   five a man telephones Natsuhi in Battler's voice - and naming them from the
++   voice would give away a mystery the game is keeping. Neither is the previous
++   speaker carried over: a line with no name box has no name, and saying the last
++   one would be inventing one. */
++static int g_names_at_last_line = 0;
++
++static std::string nameForThisLine() {
++    if (g_script_names_seen > g_names_at_last_line && !g_pending_script_en.empty())
+         return g_pending_script_en;
+-    return fallback;
++    return std::string();
+ }
+ 
+ static void writeSay(const std::string& text, const std::string& speaker, bool pageEnd,
+@@ -796,15 +810,11 @@ static void stashLine(const std::string& text, bool pageEnd, bool complete,
+     }
+     if (say.empty()) return;
+     if (g_say_pending) {
+-        writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
+-                 nowMs - g_say_since);
++        writeSay(g_say_text, nameForThisLine(), g_say_page_end, nowMs - g_say_since);
++        g_names_at_last_line = g_script_names_seen;
+         g_say_pending = false;
+     }
+     g_say_text = say;
+-    g_say_speaker = g_pending_speaker;
+-    if (g_say_speaker.empty() && !g_pending_script_name.empty())
+-        g_say_speaker = g_pending_script_en;
+-    g_say_names_at_stash = g_script_names_seen;
+     g_say_page_end = pageEnd;
+     g_say_pending = true;
+     /* held is measured from the line's first character, not from its last, so
+@@ -970,8 +980,8 @@ void voiceTick(bool voicePlaying, unsigned long nowMs) {
+     /* 30 s is longer than any voiced line in the game; past it the channel is
+        not telling us anything and the line must not be lost. */
+     if (voicePlaying && nowMs - g_say_since < 30000UL) return;
+-    writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
+-             nowMs - g_say_since);
++    writeSay(g_say_text, nameForThisLine(), g_say_page_end, nowMs - g_say_since);
++    g_names_at_last_line = g_script_names_seen;
+     g_say_pending = false;
+ }
+ 
+@@ -1005,11 +1015,9 @@ void emitLine(const std::string& text) {
+ 
+     g_page_text = fresh;
+     g_page_speech = looksLikeSpeech(fresh);
+-    g_page_speaker = g_pending_speaker;
+-    if (g_page_speaker.empty() && g_page_speech && !g_pending_script_name.empty())
+-        g_page_speaker = g_pending_script_en;
++    /* The name box, not the voice: see nameForThisLine. */
++    g_page_speaker = nameForThisLine();
+     g_page_pending = true;
+-    g_pending_speaker.clear();
+ }
+ 
+ void emitChoices(const std::vector<std::string>& items) {
