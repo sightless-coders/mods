@@ -110,7 +110,10 @@ having possible hiccups".
   line that was only a name and join it to the next one, so the holding works. It has not yet survived
   a full chapter of play.
 - **Where a scene is.** From 0.34 the reader names the background when it changes, because the art
-  carries that in the original. The names are the game's own until a run shows which ones recur.
+  carries that in the original. From 0.36 it says the word and drops the script's number, and falls
+  back to "a new scene" when the name is not words.
+- **Installing.** From 0.37 the zip carries `Install-UminekoAccess.cmd`, which backs the game's engine
+  up once and copies the patched one over it, so a new build no longer needs a rename by hand.
 - **Line by line joins a sentence.** 0.31 to 0.34 held the fragments but still said them separately
   when the speaker went from named to empty, which is how the engine marks the rest of a line. 0.35
   treats an empty speaker as the same speaker, so a sentence is said in one utterance.

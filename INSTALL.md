@@ -23,10 +23,16 @@ say so in the forum thread: that is a useful bug report.
 
 ## Steps
 
-1. **Find the engine exe.** It is the program the game starts when you launch it, in the game folder.
-   Copy it somewhere safe first: that copy is how you undo this.
-2. **Replace it.** Put `ponscr.exe` from the zip into the game folder and rename it to the same name
-   as the exe you just backed up.
+1. **Put the files in the game folder.** `ponscr.exe`, `UminekoReader.exe` and
+   `Install-UminekoAccess.cmd` all go into the folder the game starts from.
+2. **Run the installer.** Double-click `Install-UminekoAccess.cmd`. It finds the game's own engine,
+   backs it up once as `<name>.original`, and copies `ponscr.exe` over it. Run it again after a new
+   build and it only replaces the engine; the backup is never touched again. If it cannot tell which
+   file is the engine, it says so and changes nothing.
+
+   The rename matters because the game's shortcut, and Steam, start the file with the game's own name.
+   Nothing else depends on it: saves go where the game already keeps them, and the engine finds its
+   files from the folder it sits in.
 3. **Put the reader in the same folder.** `UminekoReader.exe`, next to the game. It writes its own
    log beside itself, so where it sits is where that log will be.
 4. **For NVDA**, copy `nvdaControllerClient64.dll` from NVDA's program folder (usually
