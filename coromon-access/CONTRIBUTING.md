@@ -17,10 +17,15 @@ are two pieces.
 
 ## Building and testing
 
+The release zip is this folder, `coromon-access/`, without `CONTRIBUTING.md` and `tests/`: everything
+else is what ships, and `coromon_access/` inside it is the mod folder that goes into the game's `mods`
+directory. Nothing is generated, so the zip is made from this tree as it stands.
+
 There is nothing to compile. The tests need Lua 5.1 and a chalchiu checkout (the loader is MIT):
 
     git clone https://github.com/zreezy/chalchiu-coromon
     lua5.1 tests/run.lua ../chalchiu .
+    lua5.1 tests/menu_test.lua .
 
 That loads the mod the way the loader does, against stand-ins for the game's dialog and screen
 modules, and checks what lands in the speech file. On Debian or Ubuntu, `apt install lua5.1`.
