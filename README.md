@@ -28,7 +28,8 @@ line's voice before it is read, and stops losing a line when the page changes un
 lines straight from the page text, so no line loses its first character and none comes out empty,
 and the reader queues a line instead of cutting off the one before it. 0.25 writes a line once, when
 it has stopped being drawn, instead of writing it again on every draw. 0.26 stops a wrapped line
-from being said twice: when the rest of a line arrives, only the rest is said. 0.4 was the build that made the menus usable at all: the
+from being said twice: when the rest of a line arrives, only the rest is said. 0.27 reads the date and
+place banners, which are gone before a line ever finishes, and names the save slot a button is. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 

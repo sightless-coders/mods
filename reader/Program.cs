@@ -553,9 +553,17 @@ namespace UminekoReader
                 string label = Field(json, "label");
                 // Bridge 3 sends the name of the button. A build without it sends
                 // the position only, so the older wording still works.
-                lastSpoken = label.Length > 0
-                    ? label + ", button " + n + " of " + of
-                    : "Button " + n + " of " + of;
+                /* 0.27: the save and load screens present their slots as
+                   buttons with no slot number on them, so the only way to know
+                   which slot a button is, is to count. Count for the player:
+                   the position in the grid is the slot. */
+                if (label == "savearea" || label == "loadarea")
+                    lastSpoken = (label == "savearea" ? "Save slot " : "Load slot ")
+                                 + n + " of " + of;
+                else
+                    lastSpoken = label.Length > 0
+                        ? label + ", button " + n + " of " + of
+                        : "Button " + n + " of " + of;
                 // The engine now writes one record per change, but the same
                 // position arriving twice in a row is still not worth saying
                 // twice: a reader that repeats itself talks over the game.

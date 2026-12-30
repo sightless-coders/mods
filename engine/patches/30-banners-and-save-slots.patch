@@ -1,0 +1,39 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index c6de194..0cda8dd 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -843,13 +843,27 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+        are read off it directly: every newline ends one, and the part after the
+        last newline is the line still being drawn. */
+     if (!samePage) {
+-        /* The page changed under the line being drawn: this is a new page, so
+-           the count of lines already handed over starts again. The half-drawn
+-           line is NOT written here. 0.24 wrote it here and the engine changes
+-           this text on every draw, so every draw wrote the line so far and the
+-           reader repeated it character by character. A partial line is only
+-           written when the text stops changing (see below), which is the real
+-           end of a line on this script. */
++        /* The page changed under the line being drawn. Two things can be true
++           here and they need opposite treatment.
++
++           A line still being drawn changes every few milliseconds; it is not
++           written here, because 0.24 did that and the reader said the line over
++           and over as it grew.
++
++           A banner - the date and place the game flashes up and takes away
++           again - is the opposite: it appears, it sits still, and then the page
++           is replaced by something that is not it. It never reaches a newline
++           and it never reaches the quiet that a finished line gets, so if it is
++           not written on the way out it is never read at all. The test is
++           steadiness: text that has not changed for a tenth of a second and is
++           not the start of what is arriving now was a banner, and it is said
++           before the new text. */
++        bool settled = !g_say_tail.empty() && !g_say_tail_done
++                       && (nowMs - g_say_tail_at) >= 100UL;
++        bool continues = page.size() > g_say_tail.size()
++                         && page.compare(0, g_say_tail.size(), g_say_tail) == 0;
++        if (settled && !continues)
++            stashLine(trimLine(g_say_tail), true, true, nowMs, g_say_line_since);
+         g_say_lines_done = 0;
+         g_say_idle = 0;
+     }
