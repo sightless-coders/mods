@@ -1,0 +1,44 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -298,6 +298,27 @@
+     for (size_t i = 0; i < s.size(); i++)
+         if (s[i] == '_' || s[i] == '-') s[i] = ' ';
+ 
++    /* A trailing " b" is the button's other state, not a word: the script's own
++       r_btn_page1_b is page 1, and read out as it stands it says "page1 b". */
++    if (s.size() > 2 && s.compare(s.size() - 2, 2, " b") == 0) {
++        s.erase(s.size() - 2);
++        while (!s.empty() && s[s.size() - 1] == ' ') s.erase(s.size() - 1);
++    }
++
++    /* The script numbers these itself, and the number is the part a player
++       needs: ep4 1 is episode 4, page2 is page 2. Said raw they are "ep4 1" and
++       "page2", which is not a thing anybody says. */
++    struct Numbered { const char* stem; const char* word; };
++    static const Numbered numbered[] = {
++        {"ep", "episode"}, {"page", "page"}, {0, 0}
++    };
++    for (int i = 0; numbered[i].stem; i++) {
++        size_t n = strlen(numbered[i].stem);
++        if (s.size() > n && s.compare(0, n, numbered[i].stem) == 0
++            && isdigit((unsigned char)s[n]))
++            return std::string(numbered[i].word) + " " + s[n];
++    }
++
+     /* Names that are not words. Each one is the script's own shorthand: the
+        sprite toggle is r_btn_oimages / r_btn_nimages for the old and new
+        sprite sets, and the menu calls its music and extra list the grimoire. */
+@@ -305,6 +326,12 @@
+     static const Alias aliases[] = {
+         {"oimages", "old sprites"}, {"nimages", "new sprites"},
+         {"grim", "grimoire"},       {"char", "characters"},
++        /* The save and load screens build their slots from one sprite name, so
++           every slot was announced as "savearea" or "loadarea". The reader says
++           the slot number itself; these are the words for the stem. */
++        {"savearea", "save slot"},  {"loadarea", "load slot"},
++        {"unlock", "locked"},       {"jp", "Japanese"},
++        {"exit1", "exit"},
+         {0, 0}
+     };
+     for (int i = 0; aliases[i].name; i++)

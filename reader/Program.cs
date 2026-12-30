@@ -112,6 +112,9 @@ namespace UminekoReader
         static bool stateMode;
         static bool logGiven;
         static string lastSpeaker = "";
+        // 0.31: the fragments of one sentence, held until the sentence is whole.
+        static readonly StringBuilder pendingSay = new StringBuilder();
+        static string pendingSpk = "";
         static string lastScreen = "";
         static string lastFocus = "";
         static string lastLine = "";
@@ -442,6 +445,64 @@ namespace UminekoReader
             }
         }
 
+        // The script's own button names, said as words.
+        static string NiceName(string raw)
+        {
+            string s = raw.Trim();
+            // A trailing " b" is the button's other state, not a word:
+            // r_btn_page1_b is page 1.
+            if (s.EndsWith(" b", StringComparison.Ordinal)) s = s.Substring(0, s.Length - 2).TrimEnd();
+            switch (s)
+            {
+                case "savearea": return "save slot";
+                case "loadarea": return "load slot";
+                case "unlock": return "locked";
+                case "jp": return "Japanese";
+                case "exit1": return "exit";
+                case "oimages": return "old sprites";
+                case "nimages": return "new sprites";
+                case "grim": return "grimoire";
+            }
+            // ep4 1 is episode 4, page2 is page 2.
+            if (s.Length > 2 && s.StartsWith("ep", StringComparison.Ordinal) && char.IsDigit(s[2]))
+                return "episode " + s[2];
+            if (s.Length > 4 && s.StartsWith("page", StringComparison.Ordinal) && char.IsDigit(s[4]))
+                return "page " + s[4];
+            return s;
+        }
+
+        // "8 save slots", "3 locked": the count and the thing, not the count and
+        // the thing eight times.
+        static string Plural(string name)
+        {
+            if (name == "locked") return name;
+            if (name.EndsWith("slot", StringComparison.Ordinal)) return name + "s";
+            return name + "s";
+        }
+
+        // Say what has been held, once, as one utterance.
+        static void FlushSay()
+        {
+            if (pendingSay.Length == 0) return;
+            string text = pendingSay.ToString();
+            string spk = pendingSpk;
+            pendingSay.Length = 0;
+            pendingSpk = "";
+            SayRecord(spk, text, false);
+        }
+
+        // Has this fragment finished a sentence? Trailing quotes and spaces are
+        // part of the sentence, not a reason to wait for more.
+        static bool EndsSentence(string text)
+        {
+            int i = text.Length - 1;
+            while (i >= 0 && (text[i] == ' ' || text[i] == '"' || text[i] == '\'' || text[i] == '\u201d'))
+                i--;
+            if (i < 0) return true;
+            char c = text[i];
+            return c == '.' || c == '!' || c == '?' || c == '\u2026' || c == '\u3002' || c == '\uff01' || c == '\uff1f';
+        }
+
         // Say one record: the speaker when it changes, then the words.
         static void SayRecord(string spk, string text, bool dedupe)
         {
@@ -547,6 +608,9 @@ namespace UminekoReader
         static void Handle(string json)
         {
             string t = Field(json, "t");
+            // Anything that is not another fragment of the same sentence ends
+            // the sentence: say what is held before dealing with it.
+            if (t != "say") FlushSay();
             if (t == "focus")
             {
                 string n = Field(json, "n"), of = Field(json, "of");
@@ -557,12 +621,13 @@ namespace UminekoReader
                    buttons with no slot number on them, so the only way to know
                    which slot a button is, is to count. Count for the player:
                    the position in the grid is the slot. */
-                if (label == "savearea" || label == "loadarea")
-                    lastSpoken = (label == "savearea" ? "Save slot " : "Load slot ")
+                string nice = NiceName(label);
+                if (nice == "save slot" || nice == "load slot")
+                    lastSpoken = (nice == "save slot" ? "Save slot " : "Load slot ")
                                  + n + " of " + of;
                 else
-                    lastSpoken = label.Length > 0
-                        ? label + ", button " + n + " of " + of
+                    lastSpoken = nice.Length > 0
+                        ? nice + ", button " + n + " of " + of
                         : "Button " + n + " of " + of;
                 // The engine now writes one record per change, but the same
                 // position arriving twice in a row is still not worth saying
@@ -598,10 +663,28 @@ namespace UminekoReader
                         p++;
                     }
                 }
+                // 0.31: the screen list was read straight from the script's
+                // button names, so a save screen said "savearea" eight times.
+                // Name them, and say a run of the same button once with a count:
+                // eight save slots, not eight save slots in a row.
                 var keep = new List<string>();
-                foreach (string one in names) if (one.Length > 0) keep.Add(one);
+                foreach (string one in names)
+                {
+                    if (one.Length == 0) continue;
+                    string nice = NiceName(one);
+                    if (keep.Count > 0 && keep[keep.Count - 1] == nice) { keep.Add(nice); continue; }
+                    keep.Add(nice);
+                }
                 if (keep.Count == 0) return;
-                string spoken = "Menu: " + string.Join(", ", keep.ToArray())
+                var said = new List<string>();
+                for (int k = 0; k < keep.Count; )
+                {
+                    int run = 1;
+                    while (k + run < keep.Count && keep[k + run] == keep[k]) run++;
+                    said.Add(run > 1 ? run.ToString() + " " + Plural(keep[k]) : keep[k]);
+                    k += run;
+                }
+                string spoken = "Menu: " + string.Join(", ", said.ToArray())
                     + ". " + (of.Length > 0 ? of : keep.Count.ToString()) + " buttons.";
                 if (spoken == lastScreen) return;
                 lastScreen = spoken;
@@ -643,12 +726,22 @@ namespace UminekoReader
             }
             else if (t == "say")
             {
-                // One line of dialogue, written when its own voice stopped. Only
+                // One drawn line, written when its own voice stopped. Only
                 // line-by-line mode reads these; whole-page mode is already
                 // covered by the page record above.
                 if (!Speech.LineByLine) return;
-                // Two identical lines in a row are two lines here, not a repeat.
-                SayRecord(Field(json, "spk"), Field(json, "text"), false);
+                // 0.31: one sentence arrives as several of these, one per drawn
+                // line, and several carry a held of 0 because the next line came
+                // at once. Said one at a time the voice cuts itself off at every
+                // fragment. Hold them and say the sentence when it is whole.
+                string spk = Field(json, "spk");
+                string text = Field(json, "text");
+                if (text.Length == 0) return;
+                if (pendingSay.Length > 0 && spk != pendingSpk) FlushSay();
+                if (pendingSay.Length > 0) pendingSay.Append(' ');
+                pendingSay.Append(text);
+                pendingSpk = spk;
+                if (EndsSentence(text) || pendingSay.Length > 400) FlushSay();
             }
             else if (t == "choice")
             {

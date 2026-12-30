@@ -1,60 +1,50 @@
-# Umineko access 0.30 (test build)
+# Umineko access 0.31 (test build)
 
-A tester's log from the Steam install, 182 records from the start menu into the first scene. Most of
-it is good news, and the one fault in it is not where I first thought it was.
+Two things a tester heard in the 0.30 run, both in speech rather than in the game.
 
-## What his log shows working
+## Dialogue came out in pieces
 
-- The start menu names all four buttons: website, exit1, web, start.
-- The in-game menu names save, load, tips, log, title, exit, jp, new.
-- The save screen names its slots and its pages.
-- Line by line runs, and joins the wrapped lines into one line instead of saying the screen twice.
-- Speakers come out as Nanjo and Kinzo, taken from the script's own name boxes, and the narration
-  between them stays nameless. That last part is the thing that goes wrong most often.
+One sentence arrived as several speech records, one per drawn line, and several of them carried a
+hold of 0 because the next line came at once. Said one at a time the voice cuts itself off at every
+fragment: "In the corner of this room, which was much larger than", then "what most people would call
+a study," and so on.
 
-## The fault, and what it is not
+Line by line now holds the fragments and says the sentence once it is whole. The text and the timing
+come from the same records as before; only the moment of speaking changes, from every fragment to
+every finished sentence. A record that is not a fragment, such as the end of the page, says anything
+still held before it is handled, so nothing waits behind a sentence that never closes.
 
-Every save on that install leaves this in the log:
+## Button names were read out as the script spells them
 
-    save: cannot open 'C:\ProgramData\Umineko4hdz\sav\save9.dat.tmpfile' for writing:
-          No such file or directory
+A save screen said "savearea" eight times, the load screen said "loadarea" nine times, and the menu
+said "unlock", "jp", "exit1" and "Page1 b". These are the game's own sprite names.
 
-The save itself is fine. The game writes a slot twice: `save9.dat` in the save folder, which is the
-file the load reads, and then a second copy inside the `sav` folder, which the engine's own code
-treats as optional and calls "not an error" when it fails. The path in the log is the second one. The
-first write succeeded, and the reader saying "Saved to slot 9" was true.
+- The names are now words: save slot, load slot, locked, Japanese, exit.
+- A trailing " b" is the button's other state, not a word, and is dropped: Page1 b is page 1.
+- Numbered names are said as words and numbers: ep4 1 is episode 4, page2 is page 2.
+- A screen with the same button repeated says it once with a count: "8 save slots", not eight of them
+  in a row.
 
-## What 0.30 changes
+The reader does the same mapping itself, so a log from an older engine reads correctly too.
 
-- The `sav` folder is made in whichever save folder is in use, not only in the fallback folder 0.29
-  created. The engine makes that folder when it first sets the save directory, and on this install it
-  did not, so the optional copy failed on every save. The mod no longer depends on the engine's own
-  timing, and the error line stops appearing in logs.
-- A failed save now names the folder it tried to write into, in the same sentence: "Save failed: the
-  game could not write save slot 9 in 'C:\...\'." A log that names the path is one somebody can act
-  on; one that says only "failed" is not.
-- Nothing else changes. The success message is still only said after the write that matters returns
-  clean.
+## Still true from 0.30
+
+The sav folder is made in whichever save folder is in use, and a failed save names the folder it tried
+to write into. The success message is unchanged and still only follows the write that the load reads.
 
 ## Checked before publishing
 
-- patch 33 applies clean on the tree 01 through 32 produce, and reproduces the tree it was cut from
-- the sentence the reader gets on a failure now carries the folder, and the success sentence is
-  unchanged
-- the engine patches 01 through 33 apply in order on ba457e42, checked with git apply --check
+- patch 34 applies clean on the tree 01 through 33 produce and reproduces the tree it was cut from
+- all 34 patches apply in order on ba457e42, checked with git apply --check in a clean clone
+- the reader's tail test is unchanged and still runs in the build
 
 ## Not checked here
 
-No Windows compiler on this machine, so this has not been run against the real game. The two things
-to look for in the next log are that the "No such file or directory" line is gone, and that a save
-still says "saved to slot 9" with the slot that was chosen.
+No Windows compiler and no .NET on this machine, so neither half has been run: the engine change and
+the reader change are both built by the workflow and have not been heard in the game. What to listen
+for: a sentence said once instead of in pieces, and a save screen that says save slots rather than
+savearea.
 
 ## Load is still untested
 
-The log shows the load screens being walked, and no load. Nobody has loaded a save with this mod yet.
-What should happen is that the game returns to the saved scene and the reader reads the page it comes
-back to. If it says nothing, or the game does something unexpected, that is what to report.
-
-## What to send back
-
-One save and one load, and the two files as before: `umineko-a11y.jsonl` and `UminekoReader.log`.
+Nobody has loaded a save with this mod. If you have one to load, that is the most useful thing left.

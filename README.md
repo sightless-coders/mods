@@ -36,7 +36,8 @@ names a speaker only from the game's own name box, so it can never give away a v
 hiding. 0.29 creates the folder the game keeps its save slots in when saves have moved beside the
 game. 0.30 makes that folder in whichever save folder is in use, not only in the fallback one, so the
 engine's own second copy of a slot stops failing, and a save that does fail now names the folder it
-tried to write into. 0.4 was the build that made the menus usable at all: the
+tried to write into. 0.31 says each finished sentence once instead of every fragment of it, and says
+the game's own button names as words: save slot, not savearea. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 
