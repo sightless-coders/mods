@@ -111,6 +111,9 @@ having possible hiccups".
   a full chapter of play.
 - **Where a scene is.** From 0.34 the reader names the background when it changes, because the art
   carries that in the original. The names are the game's own until a run shows which ones recur.
+- **Line by line joins a sentence.** 0.31 to 0.34 held the fragments but still said them separately
+  when the speaker went from named to empty, which is how the engine marks the rest of a line. 0.35
+  treats an empty speaker as the same speaker, so a sentence is said in one utterance.
 - **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
   from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
   work, send both.

@@ -635,9 +635,13 @@ namespace UminekoReader
         static void Handle(string json)
         {
             string t = Field(json, "t");
-            // Anything that is not another fragment of the same sentence ends
-            // the sentence: say what is held before dealing with it.
-            if (t != "say") FlushSay();
+            // A record that ends a line ends the sentence being held. The
+            // engine's own diagnostics and a music change can arrive between two
+            // fragments of one sentence, and flushing on those split the sentence
+            // in two: 0.34 flushed on every record that was not a fragment.
+            if (t == "line" || t == "screen" || t == "focus" || t == "choice"
+                || t == "menu" || t == "bg")
+                FlushSay();
             if (t == "focus")
             {
                 string n = Field(json, "n"), of = Field(json, "of");
@@ -767,7 +771,11 @@ namespace UminekoReader
                 string spk = Field(json, "spk");
                 string text = Field(json, "text");
                 if (text.Length == 0) return;
-                if (pendingSay.Length > 0 && spk != pendingSpk) FlushSay();
+                // The engine names the speaker on the first fragment of a line
+                // and leaves it empty on the rest. An empty speaker is the same
+                // speaker continuing, not a change: 0.31 to 0.34 treated it as a
+                // change and said every fragment as its own utterance.
+                if (pendingSay.Length > 0 && spk.Length > 0 && spk != pendingSpk) FlushSay();
                 if (pendingSay.Length > 0) pendingSay.Append(' ');
                 pendingSay.Append(text);
                 pendingSpk = spk;

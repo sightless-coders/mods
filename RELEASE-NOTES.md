@@ -1,39 +1,44 @@
-# Umineko access 0.34 (test build)
+# Umineko access 0.35 (test build)
 
-Where this mod is, in four lines:
+A long log from Douglas, 2.5 MB and 24 reader sessions, the last of them a 0.33 run in line by line
+mode. It shows the mode line working, and it shows the sentence holding not doing its job.
 
-- **Labels are proven.** A run has read the menus as words: save slot, load slot, locked, Japanese,
-  exit, page 1.
-- **Line by line is proven.** The developer played 0.31 in line by line and heard it hold a line that
-  was only a name and join it to the end of the next one, which is the holding working.
-- **Saving and loading are unexercised.** No run has saved, and nobody has loaded.
-- **Where a scene is has never been said.** That is what this build adds.
+## What the 0.33 run showed
 
-## The scene cue
+The header says `mode: line by line, narration only off`, so the 0.33 change works and every future
+log will say which mode it was.
 
-In the original, the background art says whether you are on the board, in the meta world or in a
-hallway. A blind player gets none of that: the dialogue is the same silence either way. The engine
-knows the art changed even though it cannot describe it, so when the background changes it now writes
-one record naming the art, and the reader says it once:
+The holding did not join sentences. In that session 57 speech records were read and 38 utterances
+spoken, 14 of them short. A sentence came out as two utterances, 2 ms apart:
 
-    Scene: village
+    Virgilia. This child has nothing to gain from having
+    someone solve the epitaph.
 
-It is said queued, never interrupting, so a scene change does not cut a line of dialogue in half. The
-same background twice in a row says nothing the second time; a fade re-issues it several times and
-that is not a new scene.
+The voice queues rather than interrupting, so it is heard whole with a pause in the middle of the
+clause, not cut off. It is wrong all the same.
 
-The names are the game's own for now. Once a run tells us which ones recur, the recurring ones can be
-said in words. No attempt is made to describe the art, and none should be: one short line at the
-transition is the whole of it.
+## Why, and what changed
+
+Two faults, both mine, both in the reader:
+
+- The engine names the speaker on the first fragment of a line and leaves it empty on the rest. The
+  reader treated an empty speaker as a change of speaker and said the fragment on its own. An empty
+  speaker is now the same speaker continuing.
+- The reader also ended the held sentence whenever any record that was not a fragment arrived, and the
+  engine's own diagnostics and a music change arrive between fragments. Only a record that ends a line
+  ends the sentence now: the page record, a screen, a focus, a choice, a menu or a scene change.
+
+## Still true
+
+The scene cue from 0.34 is in this build and unproven. Saving and loading are still unexercised.
 
 ## Checked before publishing
 
-- patch 36 applies clean on the tree 01 through 35 produce and reproduces the tree it was cut from
-- all 36 patches apply in order on ba457e42, checked with git apply --check in a clean clone
 - the reader builds and its tail test passes in the workflow
+- all 36 engine patches still apply in order on ba457e42; this build adds no engine patch
 
 ## Not checked here
 
-No Windows compiler and no .NET on this machine, so neither the engine record nor the reader's new
-line has been run. What to listen for: a scene named once when the background changes, and nothing at
-all when it does not.
+No Windows compiler and no .NET on this machine, so the reader change is compiled by the workflow and
+has not been run. What to listen for: a sentence said in one breath, with the name at the front and no
+pause in the middle of a clause.
