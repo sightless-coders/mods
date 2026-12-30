@@ -62,10 +62,14 @@ the normal case, not an edge case.
 5. **The playthrough.** Advance markers (to the afternoon, to the night, to the next
    day) are not drawn at all on a first playthrough: `if(tf.playCount < 1) continue;`
    (line 571).
-6. **Badges.** A marker can carry the exclamation mark (story scene), a "new" mark
-   (an unread scene within the `/N` depth in the flowchart), the "?" silhouette (an
-   unidentified character), and the Spanish patch adds a "no translation" mark for
-   scenes in `untled_scenes`. All of these are drawn as pictures.
+6. **Badges.** A marker can carry the exclamation mark, a "new" mark (an unread scene
+   within the `/N` depth in the flowchart), the "?" silhouette (an unidentified
+   character), and the Spanish patch adds a "no translation" mark for scenes in
+   `untled_scenes`. All of these are drawn as pictures. The two marks mean different
+   things and the reader must keep them apart: the exclamation means picking this
+   marker moves the main story on, and "new" means only that the player has not seen
+   it, so it is optional and safe to skip. One word for both would answer neither
+   question.
 
 ## 3. "There but not selectable" is real in the code and unused in this edition
 
@@ -160,7 +164,10 @@ Fixed vocabularies, no free text:
 
 - `state`: `open` (the game would let you pick it), `unavailable` (drawn and not
   selectable - the phantom case; emit it only if the tables ever produce one).
-- `badge`: `story`, `new`, `seen`, `unknown` (the "?" silhouette), `none`.
+- `badge`: `story`, `new`, `seen`, `unknown` (the "?" silhouette), `none`. These are
+  the record's names, not the words: the reader says "moves the story" for `story` and
+  "new, optional" for `new`, because those are two different things a player is
+  deciding between. If the writer cannot tell them apart, send `none` and say less.
 - `who`: the character as the game shows them. A name, `someone` for "?", or left
   out for a room with nobody in it. Never a name the game is hiding: the CSV holds
   the real character behind a "?" in some rows, and the game deliberately does not

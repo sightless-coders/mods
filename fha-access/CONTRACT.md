@@ -5,6 +5,17 @@ inside the game, a companion process beside it, or a test harness) produces thes
 records, and `FhaReader` speaks them. Nothing else about the two halves is shared,
 so this file is the thing to keep true.
 
+## Scope: dialogue and the map, nothing else
+
+Fate/hollow ataraxia also contains minigames: separate games inside the game, with
+their own controls and their own idea of what is on screen. They are out of scope.
+Not a gap to be filled later, not something this contract has records for. A player who
+reaches one hears nothing from the reader there, and that is the promise being kept
+rather than broken.
+
+Saying so is deliberate. An unmentioned feature reads as an omission; a promised one
+reads as a broken promise. This is neither.
+
 **File.** `fha-a11y.jsonl`, UTF-8, one JSON object per line, `\n` terminated, written
 next to the reader (or wherever `--log` points). The reader may start before the file
 exists and picks it up when it appears.
@@ -55,15 +66,15 @@ Spoken as `Choice 2 of 3: Go to school`, interrupting whatever is being said.
 
 ```json
 {"t":"screen","of":3,"title":"Morning, Emiya residence",
- "buttons":["storehouse: Illya, story, not seen",
+ "buttons":["storehouse: Illya, moves the story, not seen",
             "living room: Saber, seen",
             "own room: Taiga, seen"]}
 ```
 
-Spoken once, on arrival: `Morning, Emiya residence. storehouse: Illya, story, not
-seen, living room: Saber, seen, own room: Taiga, seen. 3 markers.` A run of identical
-labels is said once with a count (`2 no characters`). The same screen sent again is
-not repeated, so a redraw is harmless.
+Spoken once, on arrival: `Morning, Emiya residence. storehouse: Illya, moves the
+story, not seen, living room: Saber, seen, own room: Taiga, seen. 3 markers.` A run of
+identical labels is said once with a count (`2 no characters`). The same screen sent
+again is not repeated, so a redraw is harmless.
 
 The title carries where and when: phase and area. Each button label carries one
 marker: spot, character, badge, and whether it has been seen. Take the terms from the
@@ -79,6 +90,18 @@ section 6 proposes the shape that keeps rooms and markers apart (`places` and
 `markers`), with the states a marker can be in and what the writer must not claim.
 That note is the one to follow for the map; this paragraph is here so the two do not
 disagree.
+
+**The two badges mean different things, and must stay different sentences.**
+
+- The exclamation mark means picking this marker moves the main story on.
+- "New" means only that the player has not seen it yet: it is optional, and safe to
+  skip.
+
+A player deciding what to do next is asking two questions - does this move the story,
+and is this something I can poke at - and one urgency word answers neither. So the
+reader says "moves the story" for one and "new, optional" for the other, and never a
+single word that covers both. If a writer cannot tell which badge a marker carries, it
+says neither rather than picking one.
 
 ### `focus` - the cursor moved
 
@@ -116,8 +139,8 @@ is running, which is the first thing a bug report needs.
 ```json
 {"t":"hello","bridge":"tjs 0.1"}
 {"t":"scene","name":"Morning, Emiya residence"}
-{"t":"screen","of":3,"title":"Morning, Emiya residence","buttons":["storehouse: Illya, story, not seen","living room: Saber, seen","own room: Taiga, seen"]}
-{"t":"focus","n":1,"of":3,"label":"storehouse: Illya, story, not seen"}
+{"t":"screen","of":3,"title":"Morning, Emiya residence","buttons":["storehouse: Illya, moves the story, not seen","living room: Saber, seen","own room: Taiga, seen"]}
+{"t":"focus","n":1,"of":3,"label":"storehouse: Illya, moves the story, not seen"}
 {"t":"line","spk":"Illya","text":"You came to see me?"}
 {"t":"choice","n":1,"of":2,"text":"Say you were worried"}
 ```

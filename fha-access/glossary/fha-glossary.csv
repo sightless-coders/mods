@@ -88,8 +88,8 @@ word,戻る,back,volver,game table,
 word,放課後へ,to after school,al final de las clases,game table,
 word,次の日へ,to the next day,al día siguiente,game table,
 word,私服,casual,ropa de calle,game table,
-badge,new,not seen,sin visitar,"ours, not the game's",the word the reader says for this state
+badge,new,"new, optional","nuevo, opcional","ours, not the game's",the word the reader says for this state
 badge,nobody,nobody here,sin nadie,"ours, not the game's",the word the reader says for this state
 badge,seen,seen,visitado,"ours, not the game's",the word the reader says for this state
-badge,story,story scene,escena principal,"ours, not the game's",the word the reader says for this state
+badge,story,moves the story,avanza la historia,"ours, not the game's",the word the reader says for this state
 badge,unknown,unidentified,sin identificar,"ours, not the game's",the word the reader says for this state

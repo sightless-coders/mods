@@ -20,9 +20,12 @@ game's own files and the player's own install.
    Spanish room names a blind player hears come from this file, not from the patch.
    The room names a sighted player sees are pictures (`mp_place-<name>`), and where a
    player can see the patch's own word, the patch's word wins over this file.
-4. **State words are ours**, marked `ours` in the `source` column: story scene, not
-   seen, seen, unidentified, nobody here. The Spanish ones are written to follow the
-   marker as a masculine noun, so the same word is right for every marker.
+4. **State words are ours**, marked `ours` in the `source` column: moves the story,
+   new and optional, seen, unidentified, nobody here. The exclamation mark and the
+   "new" mark are kept as different sentences on purpose - one says the story moves,
+   the other says there is nothing here the player has to do. The Spanish ones are
+   written to follow the marker as a masculine noun, so the same word is right for
+   every marker.
 
 ## Building a label from a raw icon string
 

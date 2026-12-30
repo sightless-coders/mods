@@ -5,6 +5,10 @@ and speaks it: dialogue with its speaker, choices, and the map as a list of mark
 with a position. It never touches the game: no input injection, no screen reading,
 no overlay.
 
+That is the whole of it: dialogue and the map. The minigames the game contains are out
+of scope on purpose - the reader says nothing there, and that is the promise rather
+than a gap in it.
+
 Two halves, one contract. The other half (the writer) is not decided yet: it may end
 up a TJS patch inside the game or a process beside it. This half does not care, and
 `../CONTRACT.md` is the whole of what the two share.
