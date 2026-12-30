@@ -1,0 +1,53 @@
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -91,6 +91,11 @@
+ // Background music changed; file is the path the engine is playing.
+ void emitMusic(const std::string& file);
+ 
++// The background art the scene has moved to. The engine knows the art changed
++// but cannot describe it, so this names the file and lets the reader put it in
++// words. Written once per change, never twice for the same file.
++void emitBackground(const std::string& file);
++
+ // Map a voice file path to an English character name; empty when unknown.
+ std::string speakerForVoice(const std::string& path);
+ 
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -1109,6 +1109,20 @@
+     writeLine("{\"t\":\"bgm\",\"file\":\"" + escape(file) + "\"}");
+ }
+ 
++void emitBackground(const std::string& file) {
++    if (file.empty()) return;
++    /* Where a scene is happens in the art, and a blind player gets none of it:
++       the board, the meta world and a hallway are the same silence. The engine
++       knows the background changed even though it cannot describe it. A fade
++       re-issues the same background more than once, so the same file in a row
++       says nothing. */
++    static std::string last;
++    if (file == last) return;
++    last = file;
++    init();
++    writeLine("{\"t\":\"bg\",\"file\":\"" + escape(file) + "\"}");
++}
++
+ void emitMenu(const std::string& item) {
+     if (item.empty()) return;
+     init();
+diff --git a/src/PonscripterLabel_command.cpp b/src/PonscripterLabel_command.cpp
+--- a/src/PonscripterLabel_command.cpp
++++ b/src/PonscripterLabel_command.cpp
+@@ -3664,6 +3664,10 @@
+     if (ret != RET_NOMATCH) return ret;
+ 
+     Expression e = script_h.readStrExpr();
++    /* Access mod: report the background this scene is moving to, before the
++       engine starts its fade. Both the plain path and the effect path below use
++       the same expression, so one report covers both. */
++    A11yBridge::emitBackground(std::string((const char *)e.as_string()));
+     if (!(e.is_bareword("white") || e.is_bareword("black")))
+         bg_info.file_name = e.as_string();
+ 

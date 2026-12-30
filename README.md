@@ -106,9 +106,11 @@ having possible hiccups".
   unconfirmed, and no tester has yet loaded a save.
 - **Loading has not been tried.** Saving has. The load screen, the lookback and the log screen have
   not been exercised at all.
-- **A line by line reading is young.** It was rebuilt six times in one night to get whole lines, the
-  voice wait and the wrapped-line handling right, and it has not yet survived a full chapter of play.
-  Whole-page reading is the mode that has been played the most.
+- **A line by line reading works and is still young.** The developer has played it and heard it hold a
+  line that was only a name and join it to the next one, so the holding works. It has not yet survived
+  a full chapter of play.
+- **Where a scene is.** From 0.34 the reader names the background when it changes, because the art
+  carries that in the original. The names are the game's own until a run shows which ones recur.
 - **The logs are the point of this build.** The engine writes `umineko-a11y.jsonl` in the game folder
   from the moment it starts, and the reader writes `UminekoReader.log` beside itself. If it does not
   work, send both.

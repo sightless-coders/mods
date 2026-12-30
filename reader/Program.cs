@@ -453,6 +453,23 @@ namespace UminekoReader
             }
         }
 
+        // A background file name as words. The script's names are the scene's
+        // own: bmp\\bg\\village.png is village. Anything not yet known is said as
+        // it stands rather than guessed at.
+        static string SceneName(string file)
+        {
+            if (file.Length == 0) return "";
+            int slash = file.LastIndexOfAny(new char[] { '/', '\\' });
+            string stem = slash >= 0 ? file.Substring(slash + 1) : file;
+            int dot = stem.LastIndexOf('.');
+            if (dot > 0) stem = stem.Substring(0, dot);
+            stem = stem.Replace('_', ' ').Replace('-', ' ').Trim();
+            if (stem.Length == 0) return "";
+            // The game's own names are the cue until a run tells us which ones
+            // recur, and then a table can say them in words.
+            return stem;
+        }
+
         // The script's own button names, said as words.
         static string NiceName(string raw)
         {
@@ -781,6 +798,19 @@ namespace UminekoReader
                 string item = Strip(Field(json, "item"));
                 lastSpoken = "Menu: " + item;
                 Speech.Speak(lastSpoken, true);
+            }
+            else if (t == "bg")
+            {
+                // 0.34: where the scene is. In the original the background art
+                // says whether this is the board, the meta world or a hallway,
+                // and a blind player gets none of it. The engine names the art
+                // when it changes; this says it once, and queued, so a scene
+                // change never cuts a line of dialogue in half.
+                string file = Field(json, "file");
+                string scene = SceneName(file);
+                if (scene.Length == 0) return;
+                lastSpoken = "Scene: " + scene;
+                Speech.Speak(lastSpoken, false);
             }
         }
 
