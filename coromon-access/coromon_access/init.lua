@@ -19,6 +19,9 @@ local config = settings.define({
   { key = "gold", label = "Key: how much gold", type = "key", default = "f4" },
   { key = "where", label = "Key: which screen am I on", type = "key", default = "f6" },
   { key = "mute", label = "Key: mute or unmute", type = "key", default = "f5" },
+  { key = "probe", label = "Report what each screen is made of (for a bug report)", type = "boolean",
+    default = false,
+    description = "Writes ui-probe.txt beside speech.txt each time a screen opens. Only for diagnosing a silent screen." },
 })
 
 local function applyMute()
@@ -43,6 +46,7 @@ end)
 hooks_mod.install(speech)
 screens.install(speech)
 menu.install(speech)
+screens.setProbe(config.probe)
 
 -- Said at load on purpose: if this line is not heard, the companion is not reading speech.txt, and
 -- nothing else the mod says will be heard either. The log line beside it says which half is at

@@ -9,6 +9,7 @@
 -- never heard of is still not silent.
 
 local textutil = require("text")
+local probe = require("probe")
 
 local screens = {
   { module = "classes.interface.screens.titleScreen", name = "Title screen" },
@@ -60,6 +61,13 @@ local function tidyScreenName(raw)
   return textutil.clean(spaced)
 end
 
+local probeOn = false
+
+-- The probe build turns this on so a tester needs to do nothing; normal builds leave it off.
+function screens.setProbe(on)
+  probeOn = on and true or false
+end
+
 function screens.current()
   return current
 end
@@ -78,7 +86,14 @@ function screens.install(speech)
         if not ok then
           log.error("could not say the screen name: " .. tostring(err))
         end
-        return original(self, ...)
+        local instance = original(self, ...)
+        if probeOn then
+          local probed, perr = pcall(probe.report, instance, name)
+          if not probed then
+            log.error("could not report the screen: " .. tostring(perr))
+          end
+        end
+        return instance
       end)
     end)
   end
