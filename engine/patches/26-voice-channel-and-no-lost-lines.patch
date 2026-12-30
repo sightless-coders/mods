@@ -1,0 +1,127 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 1076dac..845e1ab 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -403,7 +403,11 @@ std::string speakerForVoice(const std::string& path) {
+ std::string g_recent[4];
+ int g_recent_at = 0;
+ 
+-void setVoice(const std::string& path) {
++int g_voice_channel = -1;
++
++int voiceChannel() { return g_voice_channel; }
++
++void setVoice(const std::string& path, int channel) {
+     if (path.empty()) return;
+     /* Called from playSound, which is the one place every sound the engine
+        starts has to pass: the dwave family, the dv family, menu click voices,
+@@ -433,7 +437,14 @@ void setVoice(const std::string& path) {
+     /* A sound never names anyone, and it never takes a name away either: a bell
+        toll played after a voice used to clear the speaker, so the page went out
+        with the right name already forgotten. */
+-    if (!sound) g_pending_speaker = who;
++    if (!sound) {
++        g_pending_speaker = who;
++        /* 0.23: the voice does not necessarily play on the channel this bridge
++           used to watch. The engine passes the channel the sound was started on,
++           so the wait watches the voice that is actually playing instead of a
++           fixed one that may be silent. */
++        g_voice_channel = channel;
++    }
+ }
+ 
+ /* ---- the script's own name lines -------------------------------------- */
+@@ -518,6 +529,7 @@ std::size_t g_say_page_chars = 0;
+    only a complete line is handed over. */
+ std::string g_say_line;
+ unsigned long g_say_line_since = 0;
++int g_say_idle = 0;
+ std::string g_say_page_text;
+ 
+ bool isJapaneseCode(unsigned int c) {
+@@ -800,11 +812,33 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+        writes a newline at the end of every line, and the end of a page hands
+        over whatever is left of the last one. */
+     if (!samePage) {
+-        g_say_line.clear();
++        /* The page was replaced under a line that was still being drawn: a name
++           box, a choice, a lookback, or the next page arriving without a
++           newline. 0.22 dropped whatever was left, which is one way a line goes
++           missing. Hand it over before the new text starts. */
++        if (!g_say_line.empty()) {
++            stashLine(trimLine(g_say_line), true, nowMs);
++            g_say_line.clear();
++        }
+         g_say_line_since = nowMs;
++        g_say_idle = 0;
+     }
+     if (!fresh.empty() && g_say_line.empty()) g_say_line_since = nowMs;
+     g_say_line += fresh;
++    /* Two frames with nothing new mean the line has stopped growing: the text
++       is all there even though no newline came, which is how a page's last line
++       ends on this script. One quiet frame is not enough, because the engine
++       pauses inside a line while it draws. */
++    if (fresh.empty()) {
++        if (g_say_idle < 2) g_say_idle++;
++        if (g_say_idle >= 2 && !g_say_line.empty()) {
++            stashLine(trimLine(g_say_line), false, nowMs);
++            g_say_line.clear();
++            g_say_line_since = nowMs;
++        }
++    } else {
++        g_say_idle = 0;
++    }
+ 
+     size_t cut;
+     while ((cut = g_say_line.find('\n')) != std::string::npos) {
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 13728bc..5417b5a 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -30,7 +30,11 @@ const int BRIDGE_VERSION = 3;
+ void init();
+ 
+ // The engine has just started playing a voice file; remember who is speaking.
+-void setVoice(const std::string& path);
++void setVoice(const std::string& path, int channel);
++
++// The mixer channel the current voice was started on, or -1 when no voice has
++// started yet. The engine watches this channel to know when the voice is over.
++int voiceChannel();
+ 
+ // The engine has just read a comment line from the script. If it is a name
+ // line it marks who is speaking; next is the line that follows it, kept so a
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 2b39b15..3d829f9 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1521,7 +1521,15 @@ int PonscripterLabel::eventLoop()
+                here as soon as the voice channel goes quiet, which is what lets
+                a line-by-line reader say each line without talking over the
+                acting. Nothing is written when no line is held. */
+-            A11yBridge::voiceTick(Mix_Playing(MIX_WAVE_CHANNEL) != 0, SDL_GetTicks());
++            /* 0.23: watch the channel the voice actually started on. Watching
++               a fixed channel meant a voice played anywhere else was never seen,
++               so the line was written at once and the reader talked over it. */
++            {
++                int a11y_vc = A11yBridge::voiceChannel();
++                bool a11y_voice_playing = (a11y_vc >= 0) ? (Mix_Playing(a11y_vc) != 0)
++                                                         : (Mix_Playing(MIX_WAVE_CHANNEL) != 0);
++                A11yBridge::voiceTick(a11y_voice_playing, SDL_GetTicks());
++            }
+ 
+             /* Handle cursor shifting for controller/keyboard button-based movement */
+             if (first_buttonwait_mode_frame && using_buttonbased_movement && buttons.size() > 1) {
+diff --git a/src/PonscripterLabel_sound.cpp b/src/PonscripterLabel_sound.cpp
+index 9e938f6..2c1f265 100644
+--- a/src/PonscripterLabel_sound.cpp
++++ b/src/PonscripterLabel_sound.cpp
+@@ -180,7 +180,7 @@ int PonscripterLabel::playSound(const pstring& filename, int format,
+        command asked for it, so a voice file name is the character speaking. It
+        is recorded before the length check below, so a name whose file the game
+        cannot find still reaches the log instead of vanishing silently. */
+-    A11yBridge::setVoice(std::string((const char *)filename));
++    A11yBridge::setVoice(std::string((const char *)filename), channel);
+ 
+     long length = script_h.cBR->getFileLength( filename );
+     if (length == 0) {

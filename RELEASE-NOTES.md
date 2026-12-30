@@ -1,46 +1,46 @@
-# Umineko access 0.22 (test build)
+# Umineko access 0.23 (test build)
 
-0.21 launches, saves, and reads pages. In line by line mode it spelled the dialogue out letter by
-letter, and this fixes that. Page mode is unchanged.
+0.22 reads whole lines in line by line mode. Two things were wrong with it, and both are fixed
+here: the speech did not wait for the voice, and a line could go missing.
 
-## What was wrong
+## The speech talked over the voice
 
-The engine draws a line one character at a time, and the per-line hand-over in 0.21 ran on every one
-of those draws. So the bridge was handed a fragment each time, worked out that the fragment was new
-text, and wrote it out: one record per letter. The reader said each record as it arrived, which is
-why the dialogue came out spelled. The tester's log is unambiguous: of 755 line records, 745 hold a
-single character, and the first six read N, o, t, i, c, e.
+A line is held until its own voice stops, and that hold was watching one fixed mixer channel. The
+voice does not play there. It plays on whatever channel the sound was started on, so the hold saw
+silence, wrote the line at once, and the reader said it while the voice was still acting. The engine
+now passes the channel the voice started on and the hold watches that one.
 
-That also explains the second thing in the log. Every record carried `held: 0`, because a record
-holding one letter has no voice to wait for: the voice wait had nothing to wait on.
+## A line could go missing
 
-## The fix
+0.22 writes a line when the engine ends it with a newline. Two shapes of line never get one:
 
-The hand-over now adds what it is given to the line being drawn and only writes a record when the
-line has ended. The engine writes a newline at the end of every line, and the end of a page hands
-over whatever is left of its last line, so nothing is dropped and nothing is split.
+- the last line of a page, which ends when the page ends rather than with a newline
+- a line cut off when the page is replaced under it: a name box, a choice, a lookback, or the next
+  page arriving
 
-`held` now means what it was meant to mean: the time from the line's first character to the moment
-its record is written, which is the line's own voice when the voice wait is working.
+The first is now written as soon as the text stops growing, which is two quiet frames after the last
+character; one quiet frame was not enough, because the engine pauses inside a line while it draws it.
+The second is written before the new text starts, so the order on screen is the order that is read.
 
 ## Checked before publishing
 
-- the whole series, patches 01 through 25, applies clean on ba457e42 and produces the tree it was cut
-  from
-- bridge harness, drawing a line one character at a time: exactly one record per line, spaces intact,
-  three lines give three records in order, and the last line of a page is written at the page end
-- bridge harness, voice wait: with the voice playing after the line is drawn, the record waits for it
-  and `held` reads 2205 ms for a 2 second voice
-- page mode is untouched: it is a different code path, and the reader still reads pages in whole-page
-  mode
+- patches 01 through 26 apply clean on ba457e42 and produce the tree they were cut from
+- bridge harness, a line with a 2 second voice: nothing is written while the voice plays, the record
+  appears when it stops, and `held` reads 2280 ms
+- bridge harness, a page whose last line has no newline: the line is written
+- bridge harness, a line cut off by the page being replaced: it is written before the new text
+- bridge harness, the channel bookkeeping: the channel the voice started on is the one the engine
+  is given to watch
+- the changed engine files compile clean against the engine's own headers, and the first version of
+  this patch did not: a declaration inside a `case` of the event loop stopped the build, which is
+  what the check is for
 
 ## Not checked here
 
-There is no Windows compiler on this machine, so this has not been run against the real game. What
-the log will show if it is still wrong: records whose `text` is one character, or `held` that stays 0
-on lines that have voices.
+No Windows compiler on this machine, so this has not been run against the real game. What the log
+will show if the voice wait is still wrong: `held` close to zero on lines that have a voice.
 
 ## What to send back
 
-Line by line again: whether each line is said as a sentence, and whether the log's `held` numbers are
-now around the length of a spoken line rather than 0.
+Line by line: whether the speech waits for the voice now, and whether any line goes missing. A log
+from a run where a line disappeared would say which one.

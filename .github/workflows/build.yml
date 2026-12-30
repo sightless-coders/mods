@@ -19,14 +19,14 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.22"
+  VERSION: "0.23"
   BRIDGE: "3"
-  TAG: umineko-access-v0.22
-  ZIP: umineko-access-v0.22.zip
+  TAG: umineko-access-v0.23
+  ZIP: umineko-access-v0.23.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.22, bridge 3)
+    name: engine, ponscr.exe (v0.23, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -78,12 +78,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.22-bridge3-windows-x86
+          name: ponscr-v0.23-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.22, bridge 3)
+    name: reader, UminekoReader.exe (v0.23, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +156,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.22-bridge3-windows
+          name: umineko-reader-v0.23-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -171,12 +171,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.22-bridge3-windows-x86
+          name: ponscr-v0.23-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.22-bridge3-windows
+          name: umineko-reader-v0.23-bridge3-windows
           path: dist
 
       - name: assemble the download
