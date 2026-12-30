@@ -34,6 +34,18 @@ No Windows compiler on this machine, so this has not been run against the real g
 matters is one save on the tester's install: the log should show the slot written, with no
 "No such file or directory" after it.
 
+## What a save and a load should say
+
+So that a tester can tell us whether it worked:
+
+- On the save screen, as you move across the slots: "Save slot 3 of 15".
+- After saving: "Saved to slot 3". If you hear a failure instead, the log names the folder it tried
+  and the reason.
+- On the load screen: "Load slot 3 of 15". Loading itself has not been tested at all. What should
+  happen is that the game returns to the saved scene and the reader reads the page it comes back to.
+  If it says nothing, or the game does something unexpected, that is exactly what to report.
+
 ## What to send back
 
-One save. If it fails, the log names the folder and the reason again, and that is enough to go on.
+One save and one load. If either fails, the log names the folder and the reason, and that is enough
+to go on.
