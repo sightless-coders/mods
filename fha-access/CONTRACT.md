@@ -66,9 +66,19 @@ labels is said once with a count (`2 no characters`). The same screen sent again
 not repeated, so a redraw is harmless.
 
 The title carries where and when: phase and area. Each button label carries one
-marker: spot, character, badge, and whether it has been seen. Compose them from the
-marker table (`fha-map-markers.csv`, columns `label_en` / `label_es`), in the
-language the install is in.
+marker: spot, character, badge, and whether it has been seen. Take the terms from the
+install's own tables at run time - `map%02d.csv` and the game's scene list, read the
+way `loadMapData` reads them - and say them in the language the player chose, through
+a glossary of the game's terms. A table built from one install is the fallback for a
+writer that cannot read the game, not the source; `WRITER-NOTES.md` section 5 says why.
+
+**One marker per button, and only markers that can be picked.** 134 rows in the
+reference table are rooms with nobody in them; the game draws those as labels and
+creates no marker for them, so they must not be sent as buttons. `WRITER-NOTES.md`
+section 6 proposes the shape that keeps rooms and markers apart (`places` and
+`markers`), with the states a marker can be in and what the writer must not claim.
+That note is the one to follow for the map; this paragraph is here so the two do not
+disagree.
 
 ### `focus` - the cursor moved
 
