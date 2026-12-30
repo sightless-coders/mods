@@ -1,0 +1,27 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -308,15 +308,20 @@
+     /* The script numbers these itself, and the number is the part a player
+        needs: ep4 1 is episode 4, page2 is page 2. Said raw they are "ep4 1" and
+        "page2", which is not a thing anybody says. */
++    /* Compared without regard to case: the script spells some of these
++       capitalised (Page1) and some not (page2), and the rule is about the word
++       and the number, not about how the sprite was named. */
+     struct Numbered { const char* stem; const char* word; };
+     static const Numbered numbered[] = {
+         {"ep", "episode"}, {"page", "page"}, {0, 0}
+     };
+     for (int i = 0; numbered[i].stem; i++) {
+         size_t n = strlen(numbered[i].stem);
+-        if (s.size() > n && s.compare(0, n, numbered[i].stem) == 0
+-            && isdigit((unsigned char)s[n]))
+-            return std::string(numbered[i].word) + " " + s[n];
++        if (s.size() <= n || !isdigit((unsigned char)s[n])) continue;
++        bool same = true;
++        for (size_t k = 0; k < n && same; k++)
++            if (tolower((unsigned char)s[k]) != numbered[i].stem[k]) same = false;
++        if (same) return std::string(numbered[i].word) + " " + s[n];
+     }
+ 
+     /* Names that are not words. Each one is the script's own shorthand: the

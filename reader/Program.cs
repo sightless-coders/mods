@@ -337,8 +337,11 @@ namespace UminekoReader
                                 bool pages = Summarise(fs);
                                 pos = fs.Length;
                                 Diag("starting at the end of the log, skipping " + pos + " bytes");
+                                // 0.32: said only in the log, never out loud. It was
+                                // noise at the start of every run, and it cost the
+                                // player a line of attention to learn nothing.
                                 if (!pages)
-                                    Speech.Speak("The log has no pages in it yet.", true);
+                                    Diag("the log has no pages in it yet, saying nothing");
                             }
                             pos = Tail.ReadPass(fs, pos, delegate(string line)
                             {
@@ -463,11 +466,13 @@ namespace UminekoReader
                 case "nimages": return "new sprites";
                 case "grim": return "grimoire";
             }
-            // ep4 1 is episode 4, page2 is page 2.
-            if (s.Length > 2 && s.StartsWith("ep", StringComparison.Ordinal) && char.IsDigit(s[2]))
-                return "episode " + s[2];
-            if (s.Length > 4 && s.StartsWith("page", StringComparison.Ordinal) && char.IsDigit(s[4]))
-                return "page " + s[4];
+            // ep4 1 is episode 4, Page1 is page 1: the word and the number, and
+            // the case the script happened to use is not part of either.
+            string lower = s.ToLowerInvariant();
+            if (lower.Length > 2 && lower.StartsWith("ep", StringComparison.Ordinal) && char.IsDigit(lower[2]))
+                return "episode " + lower[2];
+            if (lower.Length > 4 && lower.StartsWith("page", StringComparison.Ordinal) && char.IsDigit(lower[4]))
+                return "page " + lower[4];
             return s;
         }
 
@@ -688,7 +693,10 @@ namespace UminekoReader
                     + ". " + (of.Length > 0 ? of : keep.Count.ToString()) + " buttons.";
                 if (spoken == lastScreen) return;
                 lastScreen = spoken;
-                lastFocus = "";
+                // 0.32: the focus is deliberately not cleared here. A screen
+                // redraw sent the same focus record again and the player heard the
+                // position they were already on, twice; a real move to a different
+                // button still changes lastFocus and is still said.
                 lastSpoken = spoken;
                 lastSpeaker = "";
                 Speech.Speak(spoken, true);

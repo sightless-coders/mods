@@ -37,7 +37,9 @@ hiding. 0.29 creates the folder the game keeps its save slots in when saves have
 game. 0.30 makes that folder in whichever save folder is in use, not only in the fallback one, so the
 engine's own second copy of a slot stops failing, and a save that does fail now names the folder it
 tried to write into. 0.31 says each finished sentence once instead of every fragment of it, and says
-the game's own button names as words: save slot, not savearea. 0.4 was the build that made the menus usable at all: the
+the game's own button names as words: save slot, not savearea. 0.32 says page numbers whatever case
+the script uses them in, stops announcing an empty log at startup, and stops repeating a button that
+was only redrawn. 0.4 was the build that made the menus usable at all: the
 engine function that moves the pointer between buttons with the arrow keys had been stubbed out, and
 it is implemented now.
 
