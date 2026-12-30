@@ -51,7 +51,12 @@ jobs:
           $ok = $false
           for ($i = 1; $i -le 2 -and -not $ok; $i++) {
             try {
-              $latest = Invoke-RestMethod -Uri "$api/releases/latest" -Headers $headers
+              # releases/latest ignores prereleases, and 07th-mod mark their engine releases as
+              # prereleases: it names v4.0.0 from 2023 while v4.0.1 is the current engine. So take the
+              # newest published release of any kind instead, and say which one it used.
+              $rels = Invoke-RestMethod -Uri "$api/releases?per_page=20" -Headers $headers
+              $latest = $rels | Where-Object { -not $_.draft } | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1
+              if (-not $latest) { throw "no releases came back" }
               $cmp = Invoke-RestMethod -Uri "$api/compare/$($latest.tag_name)...$env:BASE" -Headers $headers
               $ok = $true
             } catch {
@@ -63,7 +68,7 @@ jobs:
             Write-Host "::warning::Could not reach GitHub to compare the base against 07th-mod's latest release. THE BASE WAS NOT CHECKED - look at https://github.com/07th-mod/ponscripter-fork/releases before shipping this build."
             exit 0
           }
-          Write-Host "their latest release: $($latest.tag_name), published $($latest.published_at)"
+          Write-Host "their latest release: $($latest.tag_name) (prerelease: $($latest.prerelease)), published $($latest.published_at)"
           Write-Host "base $($env:BASE): ahead_by $($cmp.ahead_by), behind_by $($cmp.behind_by)"
           if ($cmp.behind_by -gt 0) {
             throw "$($latest.tag_name) has $($cmp.behind_by) commit(s) the base does not. Rebase the patches onto their release (or onto $($cmp.merge_base_commit.sha) and forward) before this build ships; otherwise it rolls their newer engine work back."
