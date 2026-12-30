@@ -67,6 +67,21 @@ In the game itself, the arrow keys move between buttons on a screen that has no 
 Enter or Space presses the one you are on. The reader says "Button 2 of 4" as you move. That is how a
 mouse-only screen, such as the language picker, can be answered without a mouse.
 
+On the save and load screens it says which slot each button is - "Save slot 3 of 15" - because the
+game's own slot buttons carry no number and there is otherwise no way to know which slot you are on.
+
+## How line by line reads a wrapped line
+
+The game lays one line of dialogue out over more than one line on screen, and from the outside the
+pause at the wrap looks exactly like the end of a line. Line by line therefore says a wrapped line in
+two parts: the first part at the wrap, the rest when the line ends. The same words, in order, with
+nothing repeated.
+
+The alternative was to wait for the end of the whole line and say it once. That risks a line the game
+never ends the way we expect being not said at all, which is worse than hearing it in two pieces. The
+two-part reading is a deliberate choice, made on the tester's word: he preferred it, "instead of
+having possible hiccups".
+
 ## What is not done
 
 - **It has been played, but not widely.** Testers are running it on the Steam installs of both
