@@ -1,0 +1,83 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 7f0f064..c6de194 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -531,6 +531,13 @@ std::string g_say_line;
+ unsigned long g_say_line_since = 0;
+ int g_say_idle = 0;
+ unsigned long g_say_tail_at = 0;   /* when the line being drawn last changed */
++/* What the last record said, and whether it was a part of a line that had not
++   ended. A line can be wrapped by the engine's own layout, and a wrap looks
++   exactly like the end of a line from here: the text goes quiet. When the rest
++   of the line arrives, only the part that has not been said is written, so no
++   record ever begins with the one before it. */
++std::string g_said_full;
++bool g_said_open = false;
+ /* How many complete lines of the current page have already been handed over,
+    and the still-growing part after the last newline. */
+ int g_say_lines_done = 0;
+@@ -774,15 +781,26 @@ static std::string trimLine(const std::string& in) {
+     return in.substr(a, b - a);
+ }
+ 
+-static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs,
+-                      unsigned long since) {
++static void stashLine(const std::string& text, bool pageEnd, bool complete,
++                      unsigned long nowMs, unsigned long since) {
+     if (text.empty()) return;
++    /* A line that was only partly said already: say the rest of it, never the
++       part that has been said. */
++    std::string full = text;
++    std::string say = text;
++    if (g_said_open && !g_said_full.empty()) {
++        if (full == g_said_full) return;
++        if (full.size() > g_said_full.size()
++            && full.compare(0, g_said_full.size(), g_said_full) == 0)
++            say = trimLine(full.substr(g_said_full.size()));
++    }
++    if (say.empty()) return;
+     if (g_say_pending) {
+         writeSay(g_say_text, saySpeaker(g_say_names_at_stash, g_say_speaker), g_say_page_end,
+                  nowMs - g_say_since);
+         g_say_pending = false;
+     }
+-    g_say_text = text;
++    g_say_text = say;
+     g_say_speaker = g_pending_speaker;
+     if (g_say_speaker.empty() && !g_pending_script_name.empty())
+         g_say_speaker = g_pending_script_en;
+@@ -792,6 +810,8 @@ static void stashLine(const std::string& text, bool pageEnd, unsigned long nowMs
+     /* held is measured from the line's first character, not from its last, so
+        the number in the log is how long the whole line waited. */
+     g_say_since = since;
++    g_said_full = full;
++    g_said_open = !complete;
+ }
+ 
+ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+@@ -844,7 +864,7 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+             /* The first line of a page starts when the page does; every later
+                one starts when the one before it ended. */
+             unsigned long since = (idx == 0) ? g_say_line_since : nowMs;
+-            stashLine(trimLine(page.substr(pos, nl - pos)), false, nowMs, since);
++            stashLine(trimLine(page.substr(pos, nl - pos)), false, true, nowMs, since);
+         }
+         idx++;
+         pos = nl + 1;
+@@ -866,11 +886,14 @@ void lineDrawn(const std::string& page, bool pageEnd, unsigned long nowMs) {
+            quarter of a second of quiet is needed, not one frame: the engine
+            pauses inside a line while it draws it, and a pause is not an end. */
+         if (nowMs - g_say_tail_at >= 250UL) {
+-            stashLine(trimLine(tail), pageEnd, nowMs, g_say_line_since);
++            /* A quiet line is written, but marked as not finished: if the
++               engine was only wrapping it, the rest is written later as its own
++               record instead of the whole line again. */
++            stashLine(trimLine(tail), pageEnd, false, nowMs, g_say_line_since);
+             g_say_tail_done = true;
+         }
+     } else if (pageEnd && !tail.empty() && !g_say_tail_done) {
+-        stashLine(trimLine(tail), true, nowMs, g_say_line_since);
++        stashLine(trimLine(tail), true, true, nowMs, g_say_line_since);
+         g_say_tail_done = true;
+     }
+ }
