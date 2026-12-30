@@ -4,8 +4,8 @@ This folder is the source of the mods website: <https://sightless-coders.github.
 
 It is built, not written. `scripts/generate.py` reads the repository's releases through the API
 and writes the pages into `dist/`, which is never committed. `.github/workflows/site.yml` runs it
-on every published release, on a daily schedule and from the Run button, then publishes `dist/` to
-GitHub Pages.
+on every published release, when a `build` run finishes, hourly, and from the Run button, then
+publishes `dist/` to GitHub Pages.
 
 ## The two README files
 
@@ -62,6 +62,48 @@ The workflow moves one tag per project, `<slug>-latest`, onto that project's new
 is a pointer, not a record: it is meant to move, so a link handed out in a forum post keeps working
 for years. The versioned tags and the releases behind them are the record of what was published and
 when, and the workflow never moves, edits or deletes those. No branch is ever force pushed.
+
+## Why the site has two triggers
+
+The workflow starts on `release: published` and on `workflow_run` from `build`. Both are needed, and
+neither replaces the other:
+
+- A release a person publishes, from the web page or the API, fires `release: published`.
+- A release that `build.yml` publishes fires nothing. It creates the release with the workflow's own
+  `GITHUB_TOKEN`, and GitHub does not create workflow runs from events caused by that token.
+
+So dropping either one loses half the releases: without the `release` trigger every build the mods
+workflow publishes goes unseen, and without the `workflow_run` trigger every release published by
+hand goes unseen. The two facts look like one fact that could be simplified away, and they are not.
+
+The schedule is the third trigger and the safety net for what the two event triggers miss: a run
+that failed, and a release edited or deleted by hand. It runs hourly. It ran once a day until
+30 December 2026, which left a release off the site for up to a day.
+
+### A hand-published release builds but cannot deploy
+
+A hand-published release runs the site workflow on the release tag, and the `github-pages`
+environment allows the `main` branch only, with no tags allowed. Every build step succeeds and the
+deploy is rejected:
+
+    Tag "<tag>" is not allowed to deploy to github-pages due to environment protection rules.
+
+The site keeps the previous build until the next hourly run, which runs on `main` and deploys
+normally. That is the trade on purpose: up to an hour of lag, rather than widening what may deploy to
+the live site. It cost coromon-access 0.4 twenty three minutes on 30 December 2026, until a manual
+run caught it up.
+
+If hand-published releases ever need to land immediately, the change belongs in the repository
+settings and not in the workflow: **Settings, then Environments, then `github-pages`, then
+Deployment branches and tags, then Add deployment branch or tag rule**, with a tag rule matching
+`*-v*`. Only this workflow deploys to Pages, so the rule would not open a second path in practice.
+
+### A skipped run is normal
+
+`build` runs twice for one release: once from the push and once from the Run button. Only the
+Run-button run publishes, so a rebuild started by a push run could only ever deploy the previous
+build. The site job skips those, so a `site` run whose trigger was a push build shows as **skipped**
+rather than failed, and the publishing build's own rebuild follows within a minute.
 
 ## Building it locally
 
