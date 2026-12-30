@@ -13,6 +13,16 @@ build someone was sent a while ago, that exact build can still be downloaded.
 This repository holds several unrelated projects, and GitHub only marks a full release as "Latest", so
 the badge on the releases page belongs to another project. Use the page above, not the badge.
 
+## With the 7th Mod translation
+
+Install **7th Mod** first, then run `Install-UminekoAccess.cmd` in the same game folder. There is no
+choice to make between them: this mod's engine is 7th Mod's own engine with the reading patch applied,
+so a player keeps the translation and gets the reading.
+
+Run the installer again after any 7th Mod update. 7th Mod's installer puts its own engine back, which is
+what it should do; ours goes on afterwards. Nothing else is touched, and the backup the installer makes
+is never replaced.
+
 Status: test build, being played by testers on the Steam install of the **Answer Arcs** (Chiru,
 episodes 5-8). The **Question Arcs** (episodes 1-4) has not been run with this build, so treat it as
 unproven. Menus read with their labels, dialogue reads with its speaker, and the reader says at
@@ -52,6 +62,11 @@ startup and every page it draws. 0.2 was the first build that could say why it f
 The forum's ideas thread asked for Umineko. It does not run on Ren'Py, so the reader we use for
 Ren'Py games does not carry over. It runs on **Ponscripter**, 07th-mod's fork of ONScripter, and that
 is what this patches.
+
+07th Mod tried this themselves and stopped. Their fork has a `screen-readers` branch whose first commit
+is "Initial screen-reader text retrieval. Very much WIP"; it is 245 commits behind their `mod` branch
+and has not moved since. That is why this is a patch of its own on their current engine rather than a
+change to that branch.
 
 ## What it does
 
@@ -129,8 +144,11 @@ having possible hiccups".
   steps.
 - **It speaks the text, not the meaning.** There is no map of the game's menus, no idea what is
   selected, and no handling of full-screen graphics.
-- **The engine patch is pinned.** It applies to `07th-mod/ponscripter-fork` at `ba457e42`. A game
-  install whose engine is a different build may not take this exe.
+- **The engine patch is pinned.** It applies to `07th-mod/ponscripter-fork` at `ba457e42`, the head
+  of their `mod` branch. That is one commit past their latest release (v4.0.1, July 2025) and the commit
+  is documentation, so the exe here is their current engine plus the reading patch. Every build compares
+  that base against their latest release before it compiles and fails if their engine has moved ahead,
+  so a build cannot quietly ship their newer fixes rolled back.
 
 ## Install
 

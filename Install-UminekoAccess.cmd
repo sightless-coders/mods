@@ -8,6 +8,10 @@ rem the patched one over it. Run it again after a new build and it will only
 rem replace the engine; the backup is never touched again.
 rem
 rem If it cannot tell which file is the game's engine, it changes nothing.
+rem
+rem If you use the 7th Mod translation: install 7th Mod first, then run this.
+rem 7th Mod's installer puts its own engine back, so run this file again after
+rem every 7th Mod update. Same folder, both work together.
 
 cd /d "%~dp0"
 
@@ -71,4 +75,8 @@ if errorlevel 1 (
 
 echo Done. !TARGET! is now the access engine.
 echo The game's own engine is kept as !TARGET!.original
+echo.
+echo If you use the 7th Mod translation: install 7th Mod first, then run this
+echo file again. 7th Mod's installer puts its own engine back, so run this after
+echo every 7th Mod update. Same folder, both work together.
 pause

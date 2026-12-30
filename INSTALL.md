@@ -11,6 +11,10 @@ say so in the forum thread: that is a useful bug report.
   any of its files.
 - The game's engine is a build of **ponscripter-fork**; the patch is made against `ba457e42`. If the
   game has been updated and the engine is a different build, the exe in this zip may not fit it.
+- If you use the **7th Mod** translation, install that first. This mod is not a second install: it goes
+  into the same folder, and its engine is 7th Mod's engine with the reading patch on top, so the
+  translation and the reading work together. Run this installer again after any 7th Mod update, because
+  7th Mod's installer restores its own engine.
 
 ## What has been tested, and what has not
 
@@ -33,6 +37,8 @@ say so in the forum thread: that is a useful bug report.
    The rename matters because the game's shortcut, and Steam, start the file with the game's own name.
    Nothing else depends on it: saves go where the game already keeps them, and the engine finds its
    files from the folder it sits in.
+   If 7th Mod has been installed or updated, this is the step that puts the reading engine back on top
+   of it. Nothing of 7th Mod's own files are changed.
 3. **Put the reader in the same folder.** `UminekoReader.exe`, next to the game. It writes its own
    log beside itself, so where it sits is where that log will be.
 4. **For NVDA**, copy `nvdaControllerClient64.dll` from NVDA's program folder (usually
