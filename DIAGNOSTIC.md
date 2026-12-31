@@ -36,6 +36,10 @@ Applies to `07th-mod/ponscripter-fork` at `ba457e42` after patches 01, 02 and 03
 - `restoreTextBuffer()` keeps its emit and adds a `diag` line, so a report shows whether the menu path
   was ever hit.
 - Every diagnostic line is `{"t":"diag","what":"..."}`, which the reader ignores.
+- Fast-forward is written down as it changes: `skip flag on` and `skip flag off` when the game's own
+  skip is set or cleared, `Ctrl is down: the page is being skipped` and `Ctrl is up: skipping stops`,
+  `the letter s was pressed: the game's own skip`, and `the skip item in the right-click menu was
+  chosen`. A page that runs away can now be traced to what started it.
 
 ## What the reader change does
 
@@ -44,6 +48,9 @@ Applies to `07th-mod/ponscripter-fork` at `ba457e42` after patches 01, 02 and 03
   its format, how much history it skipped, every line it reads, and every error.
 - Defaults to the jsonl next to the exe, not to the process working directory, so a shortcut with its
   own "Start in" no longer points it at the wrong folder.
+- Writes `hotkey: Alt+B, say the last line again` (and the same for E, I, U and G) every time a key
+  is taken, and `hotkeys: ... all taken` or `hotkeys refused: ...` once at start, so a log says both
+  which keys the reader holds and which of them was pressed.
 - Says which voice it is using at startup, once, and writes the same words to `UminekoReader.log`:
   "Umineko reader ready, speaking through NVDA", or "Umineko reader ready, speaking through the Windows
   voice, NVDA not found" when the DLL is missing or NVDA is not running. With no jsonl yet the line adds

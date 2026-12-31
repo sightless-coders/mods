@@ -1,0 +1,84 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 8866cda..8aab782 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -347,8 +347,15 @@ std::string buttonLabel(const std::string& raw, bool is_text) {
+         {"exit1", "exit"},
+         {0, 0}
+     };
++    /* Compared without regard to case. The engine's own cursor sprites are
++       spelled UONCUR and DONCUR in capitals, and a name that is not a word is
++       not a word in either case: 0.39 mapped the lower-case spelling and the
++       history screen still read out "UONCUR, button 1 of 1". */
++    std::string alias_key;
++    for (size_t i = 0; i < s.size(); i++)
++        alias_key += (char)tolower((unsigned char)s[i]);
+     for (int i = 0; aliases[i].name; i++)
+-        if (s == aliases[i].name) return aliases[i].spoken;
++        if (alias_key == aliases[i].name) return aliases[i].spoken;
+ 
+     return s;
+ }
+diff --git a/src/PonscripterLabel.cpp b/src/PonscripterLabel.cpp
+index ef71e53..c78e208 100644
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -2436,5 +2436,10 @@ void PonscripterLabel::setAutoMode(bool mode)
+ 
+ void PonscripterLabel::setSkipMode(bool mode)
+ {
++    /* The log says when the game starts and stops fast-forwarding by itself.
++       A tester's pages ran away while the reader was working perfectly, and
++       nothing in either log could say what had set this. */
++    if (mode != skip_flag)
++        A11yBridge::note(mode ? "skip flag on" : "skip flag off");
+     skip_flag = mode;
+ }
+diff --git a/src/PonscripterLabel_event.cpp b/src/PonscripterLabel_event.cpp
+index 3d829f9..a9840bc 100644
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -848,9 +848,11 @@ void PonscripterLabel::keyDownEvent(SDL_KeyboardEvent* event)
+ {
+     switch (event->keysym.sym) {
+     case SDLK_RCTRL:
++        if (!ctrl_pressed_status) A11yBridge::note("Ctrl is down: the page is being skipped");
+         ctrl_pressed_status |= 0x01;
+         goto ctrl_pressed;
+     case SDLK_LCTRL:
++        if (!ctrl_pressed_status) A11yBridge::note("Ctrl is down: the page is being skipped");
+         ctrl_pressed_status |= 0x02;
+         goto ctrl_pressed;
+     case SDLK_RSHIFT:
+@@ -880,9 +882,11 @@ void PonscripterLabel::keyUpEvent(SDL_KeyboardEvent* event)
+     switch (event->keysym.sym) {
+     case SDLK_RCTRL:
+         ctrl_pressed_status &= ~0x01;
++        if (!ctrl_pressed_status) A11yBridge::note("Ctrl is up: skipping stops");
+         break;
+     case SDLK_LCTRL:
+         ctrl_pressed_status &= ~0x02;
++        if (!ctrl_pressed_status) A11yBridge::note("Ctrl is up: skipping stops");
+         break;
+     case SDLK_RSHIFT:
+         shift_pressed_status &= ~0x01;
+@@ -1177,6 +1181,7 @@ void PonscripterLabel::keyPressEvent(SDL_KeyboardEvent* event)
+     if (event_mode & (WAIT_INPUT_MODE | WAIT_TEXTBTN_MODE)
+         && !key_pressed_flag) {
+         if (event->keysym.sym == SDLK_s && !automode_flag) {
++            A11yBridge::note("the letter s was pressed: the game's own skip");
+             setSkipMode(true);
+             //printf("toggle skip to true\n");
+             key_pressed_flag = true;
+diff --git a/src/PonscripterLabel_rmenu.cpp b/src/PonscripterLabel_rmenu.cpp
+index 1f57f29..d1d6551 100644
+--- a/src/PonscripterLabel_rmenu.cpp
++++ b/src/PonscripterLabel_rmenu.cpp
+@@ -200,6 +200,7 @@ void PonscripterLabel::executeSystemMenu()
+ 
+ void PonscripterLabel::executeSystemSkip()
+ {
++    A11yBridge::note("the skip item in the right-click menu was chosen");
+     setSkipMode(true);
+     if (!(shelter_event_mode & WAIT_BUTTON_MODE))
+         shelter_event_mode &= ~WAIT_TIMER_MODE;

@@ -1,3 +1,45 @@
+# Umineko access 0.40 (test build)
+
+The tester's second pair of logs, taken on 0.39, shows the game still fast-forwarding while the
+reader worked perfectly, and shows that two of 0.39's three fixes never reached his machine. This
+build answers the first and puts a light on the second.
+
+## The reader's keys are letters the game never reads
+
+0.39 moved the keys off Ctrl and onto Alt, on the reasoning that the engine ignores Alt. It does
+ignore Alt. It reads the letter underneath: s turns its fast-forward on, l advances the page, n moves
+a menu cursor, q is its quit dialog. An Alt chord is invisible to the game only while Windows takes
+the letter for the reader, and RegisterHotKey fails silently, so a key the system refused quietly
+became a game key. The keys are Alt+B (say the last line again), Alt+E (stop speaking), Alt+I
+(narration only), Alt+U (line by line) and Alt+G (quit). B, E, I, U and G are letters the engine never
+reads at all. If Windows refuses one of them the reader says which, out loud, at start.
+
+## Both logs now say what is happening
+
+The reader writes every hotkey it takes into its own log, and the result of each registration at
+start. The engine writes when its fast-forward turns on and off, and what turned it on: Ctrl, the
+letter s, or the skip item in the right-click menu. The last session could not say whether a reader
+key had been pressed at all, and that is what turned the diagnosis into a guess.
+
+## Names are matched in any case
+
+The history screen still said "UONCUR, button 1 of 1" on 0.39. The engine's own cursor sprites are
+spelled UONCUR and DONCUR in capitals, and the name table was compared exactly, so 0.39's lower-case
+entries never matched. It is compared without regard to case now, in the engine and in the reader, so
+those two buttons read "scroll up" and "scroll down".
+
+## Still open
+
+The history screen itself is still silent on this build. 0.39 hooked the point where the engine
+redraws the text buffer when the history is opened, and the tester's logs show that function never
+runs on the Question Arcs: there the log screen is drawn by the game's own script. That needs a
+different hook and is not in this build.
+
+## What has not changed
+
+Saving and loading work and are not touched. Save slots are numbered and count the slots on the
+screen: "Save slot 3 of 4" on a screen with four slots and five page buttons.
+
 # Umineko access 0.39 (test build)
 
 A tester played the Question Arcs on a GOG copy and sent both logs. Four things came out of it: the

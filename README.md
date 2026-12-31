@@ -83,22 +83,31 @@ Two pieces, both in the zip:
 
 | key | what it does |
 | --- | --- |
-| Alt+R | say the last line again |
-| Alt+S | stop speaking |
-| Alt+N | narration only: skip lines the game already voices |
-| Alt+L | line by line: say each line as its own voice ends, instead of the whole page |
-| Alt+Q | quit the reader |
+| Alt+B | say the last line again |
+| Alt+E | stop speaking |
+| Alt+I | narration only: skip lines the game already voices |
+| Alt+U | line by line: say each line as its own voice ends, instead of the whole page |
+| Alt+G | quit the reader |
 
-Not Ctrl, and that is deliberate: the game treats a Ctrl key press as "skip this page" and acts on it
-the moment the key goes down, so a Ctrl chord fast-forwards the dialogue before the reader ever sees
-it. Alt is not read by the engine at all.
+Two things decide those keys, and both were learned from a tester's logs.
+
+Not Ctrl: the game treats a Ctrl key press as "skip this page" and acts on it the moment the key goes
+down, so a Ctrl chord fast-forwards the dialogue before the reader ever sees it.
+
+And not just any letter: the engine ignores the Alt key, but it does read the letter underneath it.
+Its own keys include s, which turns fast-forward on, l, which advances the page, and n, which moves a
+menu cursor. An Alt chord is invisible to the game only while Windows takes the letter for the
+reader, and that can fail silently. B, E, I, U and G are letters the engine never reads at all, so a
+key Windows refuses costs the reader that key and nothing else. The reader says so at start if it
+could not take one.
 
 In the game itself, the arrow keys move between buttons on a screen that has no text to read, and
 Enter or Space presses the one you are on. The reader says "Button 2 of 4" as you move. That is how a
 mouse-only screen, such as the language picker, can be answered without a mouse.
 
-On the save and load screens it says which slot each button is - "Save slot 3 of 15" - because the
+On the save and load screens it says which slot each button is - "Save slot 3 of 4" - because the
 game's own slot buttons carry no number and there is otherwise no way to know which slot you are on.
+It counts the slots on the screen, so the page buttons are not counted as slots.
 
 ## How line by line reads a wrapped line
 

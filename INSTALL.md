@@ -66,12 +66,14 @@ say so in the forum thread: that is a useful bug report.
   menu. The name it says is the one the game puts in its name box, and nothing when the box is empty:
   the mod never guesses a speaker from the voice.
 - The date and place banners are read ("October 4, 1986"), although they are on screen only briefly.
-- On the save and load screens it says which slot each button is, "Save slot 3 of 15", because the
-  game's own slot buttons carry no number.
-- Alt+R repeats the last line, Alt+S stops speech, Alt+N toggles narration-only, Alt+L switches to
-  line by line (each line as its own voice ends, instead of the whole page), and Alt+Q quits the
-  reader. They are Alt and not Ctrl because the game reads a Ctrl press as "skip this page". Line by line is off until you turn it on, and the setting is
-  remembered.
+- On the save and load screens it says which slot each button is, "Save slot 3 of 4", because the
+  game's own slot buttons carry no number. It counts the slots on the screen, not the page buttons.
+- Alt+B repeats the last line, Alt+E stops speech, Alt+I toggles narration-only, Alt+U switches to
+  line by line (each line as its own voice ends, instead of the whole page), and Alt+G quits the
+  reader. They are Alt and not Ctrl because the game reads a Ctrl press as "skip this page", and the
+  letters are b, e, i, u and g because the game reads other letters as its own keys: s turns on
+  fast-forward and l advances the page. If Windows refuses one of the keys, the reader says which at
+  start. Line by line is off until you turn it on, and the setting is remembered.
 - The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
   whether the line arrived.
 - If the game's save folder cannot be written, the mod says so once and saves to a `saves` folder

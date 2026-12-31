@@ -8,17 +8,24 @@
 // from Nornageste-mh/Framework, MIT) then Windows SAPI (System.Speech).
 //
 // Global hotkeys (work while the game has focus):
-//   Alt+R  repeat the last line
-//   Alt+S  stop speech
-//   Alt+N  toggle narration-only (skip dialogue that the game already voices)
-//   Alt+L  line by line
-//   Alt+Q  quit the reader
+//   Alt+B  repeat the last line
+//   Alt+E  stop speech
+//   Alt+I  toggle narration-only (skip dialogue that the game already voices)
+//   Alt+U  line by line
+//   Alt+G  quit the reader
 //
-// Not Ctrl. The game treats a Ctrl keydown as "skip this page" and acts on it
-// the moment the key goes down, before any chord completes, so a reader hotkey
-// built on Ctrl fast-forwards the dialogue every time it is pressed. A tester
-// on the Question Arcs reported exactly that. Alt is not read by the engine at
-// all, so an Alt chord is invisible to the game.
+// Not Ctrl: the game treats a Ctrl keydown as "skip this page" and acts on it
+// the moment the key goes down, before any chord completes, so a Ctrl chord
+// fast-forwards the dialogue every time it is pressed. A tester on the
+// Question Arcs reported exactly that, and 0.39 moved the keys to Alt.
+//
+// Alt alone was not enough either. The engine ignores the Alt key but it reads
+// the LETTER: s turns its skip mode on, l advances the page, n moves a menu
+// cursor, q is the quit dialog. An Alt chord is invisible to the game only
+// while Windows swallows the letter for us, and RegisterHotKey fails silently,
+// so a key the system refused became a game key. These five, b, e, g, i and u,
+// are letters the engine never reads at all: a refused registration now costs
+// the reader a key and nothing else.
 
 using System;
 using System.Collections.Generic;
@@ -131,7 +138,7 @@ namespace UminekoReader
 
         const int MOD_ALT = 0x1;
         const int WM_HOTKEY = 0x0312;
-        const int VK_R = 0x52, VK_S = 0x53, VK_N = 0x4E, VK_Q = 0x51, VK_L = 0x4C;
+        const int VK_B = 0x42, VK_E = 0x45, VK_I = 0x49, VK_U = 0x55, VK_G = 0x47;
 
         [DllImport("user32.dll")]
         static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
@@ -214,32 +221,68 @@ namespace UminekoReader
             var tail = new Thread(TailLoop) { IsBackground = true };
             tail.Start();
 
-            RegisterHotKey(IntPtr.Zero, 1, MOD_ALT, VK_R);
-            RegisterHotKey(IntPtr.Zero, 2, MOD_ALT, VK_S);
-            RegisterHotKey(IntPtr.Zero, 3, MOD_ALT, VK_N);
-            RegisterHotKey(IntPtr.Zero, 4, MOD_ALT, VK_Q);
-            RegisterHotKey(IntPtr.Zero, 5, MOD_ALT, VK_L);
+            /* Every registration is checked. A silent failure is what let the
+               Ctrl chords go wrong for two builds and then the Alt ones: with
+               no hotkey taken, the letter went to the game instead. The keys
+               are letters the engine never reads, so a refusal now costs only
+               the reader's key, and the player is told which one at start. */
+            string[] hotkeyNames = { "Alt+B", "Alt+E", "Alt+I", "Alt+G", "Alt+U" };
+            int[] hotkeyCodes = { VK_B, VK_E, VK_I, VK_G, VK_U };
+            var refused = new List<string>();
+            for (int i = 0; i < hotkeyCodes.Length; i++)
+                if (!RegisterHotKey(IntPtr.Zero, i + 1, MOD_ALT, hotkeyCodes[i]))
+                    refused.Add(hotkeyNames[i]);
+            if (refused.Count > 0)
+            {
+                string names = string.Join(", ", refused.ToArray());
+                Diag("hotkeys refused: " + names);
+                Speech.Speak("The reader could not take " + names
+                             + ". Another program is using "
+                             + (refused.Count == 1 ? "that key" : "those keys") + ".",
+                             false);
+            }
+            else
+            {
+                Diag("hotkeys: " + string.Join(", ", hotkeyNames) + " all taken");
+            }
 
             MSG msg;
             while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0)
             {
                 if (msg.message != WM_HOTKEY) continue;
                 int id = msg.wParam.ToInt32();
-                if (id == 1 && lastSpoken.Length > 0) Speech.Speak(lastSpoken, true);
-                else if (id == 2) Speech.Stop();
+                /* Every key is written down as it arrives. 0.39's logs could not
+                   say whether a reader key had been pressed at all, which is why
+                   one evening went on guessing which of three faults it was. */
+                if (id == 1 && lastSpoken.Length > 0)
+                {
+                    Diag("hotkey: Alt+B, say the last line again");
+                    Speech.Speak(lastSpoken, true);
+                }
+                else if (id == 2)
+                {
+                    Diag("hotkey: Alt+E, stop speaking");
+                    Speech.Stop();
+                }
                 else if (id == 3)
                 {
+                    Diag("hotkey: Alt+I, narration only");
                     Speech.NarrationOnly = !Speech.NarrationOnly;
                     SaveSettings();
                     Speech.Speak(Speech.NarrationOnly ? "Narration only" : "Reading everything", true);
                 }
                 else if (id == 5)
                 {
+                    Diag("hotkey: Alt+U, line by line");
                     Speech.LineByLine = !Speech.LineByLine;
                     SaveSettings();
                     Speech.Speak(Speech.LineByLine ? "Line by line" : "Whole page", true);
                 }
-                else if (id == 4) break;
+                else if (id == 4)
+                {
+                    Diag("hotkey: Alt+G, quit");
+                    break;
+                }
             }
 
             UnregisterHotKey(IntPtr.Zero, 1);
@@ -525,7 +568,12 @@ namespace UminekoReader
             // every slot "savearea w".
             if (s.EndsWith(" b", StringComparison.Ordinal) || s.EndsWith(" w", StringComparison.Ordinal))
                 s = s.Substring(0, s.Length - 2).TrimEnd();
-            switch (s)
+            /* Compared without regard to case. The engine's own cursor sprites
+               are spelled UONCUR and DONCUR in capitals, so 0.39's lower-case
+               names never matched and the history screen still said "UONCUR,
+               button 1 of 1" on the build that was meant to fix it. */
+            string lower = s.ToLowerInvariant();
+            switch (lower)
             {
                 case "savearea": return "save slot";
                 case "loadarea": return "load slot";
@@ -542,7 +590,6 @@ namespace UminekoReader
             }
             // ep4 1 is episode 4, Page1 is page 1: the word and the number, and
             // the case the script happened to use is not part of either.
-            string lower = s.ToLowerInvariant();
             if (lower.Length > 2 && lower.StartsWith("ep", StringComparison.Ordinal) && char.IsDigit(lower[2]))
                 return "episode " + lower[2];
             if (lower.Length > 4 && lower.StartsWith("page", StringComparison.Ordinal) && char.IsDigit(lower[4]))
