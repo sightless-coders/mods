@@ -1,27 +1,27 @@
-{"t": "bg", "file": "black"}
-{"t": "bg", "file": ":b;bmp\\title\\bg.png"}
-{"t": "bg", "file": "white"}
-{"t": "bg", "file": "black"}
-{"t": "bg", "file": ":b;bmp\\title\\bg.png"}
-{"t": "bg", "file": "white"}
-{"t": "bg", "file": "black"}
-{"t": "bg", "file": ":b;en\\BMP\\background\\efe\\text002.png"}
-{"t": "bg", "file": ":b;en\\BMP\\background\\efe\\text003.png"}
-{"t": "bg", "file": "black"}
-{"t": "bg", "file": ":b;en\\BMP\\background\\efe\\text001.png"}
-{"t": "bg", "file": "black"}
-{"t": "bg", "file": ":b;bmp\\background\\mainbuilding\\mlib_1ar.png"}
-{"t": "line", "spk": "Nanjo", "text": "\"Di nuovo.  ...Non hai ancora superato il tuo amore per l'al"}
-{"t": "bg", "file": "black"}
-{"t": "line", "spk": "", "text": "Gonfiai fiero il petto."}
-{"t": "bg", "file": ":b;bmp\\background\\airport\\air_in1a.png"}
-{"t": "line", "spk": "", "text": "È tutto così imbarazzante...  Vorrei solo che la smettessero"}
-{"t": "bg", "file": ":b;bmp\\background\\airport\\air_in1b.png"}
-{"t": "line", "spk": "", "text": "Entrambi sono in cima alla mia lista di omicidi da compiere."}
-{"t": "bg", "file": ":b;bmp\\background\\airport\\air_in1c.png"}
-{"t": "line", "spk": "", "text": "E siccome ho sempre pensato a lui come un fratellone, ancora"}
-{"t": "bg", "file": ":b;bmp\\background\\airport\\air_in1b.png"}
-{"t": "line", "spk": "", "text": "Veramente non lo capisco, ma sicuramente è una persona \ninte"}
-{"t": "bg", "file": "black"}
-{"t": "line", "spk": "", "text": "Dannazione, ci sono enormi differenze rispetto alla mia fami"}
-{"t": "bg", "file": ":b;bmp\\background\\airport\\air_in1d.png"}
+{"t":"bg","file":"black"}
+{"t":"bg","file":":b;bmp\\title\\bg.png"}
+{"t":"bg","file":"white"}
+{"t":"bg","file":"black"}
+{"t":"bg","file":":b;bmp\\title\\bg.png"}
+{"t":"bg","file":"white"}
+{"t":"bg","file":"black"}
+{"t":"bg","file":":b;en\\BMP\\background\\efe\\text002.png"}
+{"t":"bg","file":":b;en\\BMP\\background\\efe\\text003.png"}
+{"t":"bg","file":"black"}
+{"t":"bg","file":":b;en\\BMP\\background\\efe\\text001.png"}
+{"t":"bg","file":"black"}
+{"t":"bg","file":":b;bmp\\background\\mainbuilding\\mlib_1ar.png"}
+{"t":"line","spk":"Nanjo","text":"\"Di nuovo.  ...Non hai ancora superato il tuo amore per l'al"}
+{"t":"bg","file":"black"}
+{"t":"line","spk":"","text":"Gonfiai fiero il petto."}
+{"t":"bg","file":":b;bmp\\background\\airport\\air_in1a.png"}
+{"t":"line","spk":"","text":"È tutto così imbarazzante...  Vorrei solo che la smettessero"}
+{"t":"bg","file":":b;bmp\\background\\airport\\air_in1b.png"}
+{"t":"line","spk":"","text":"Entrambi sono in cima alla mia lista di omicidi da compiere."}
+{"t":"bg","file":":b;bmp\\background\\airport\\air_in1c.png"}
+{"t":"line","spk":"","text":"E siccome ho sempre pensato a lui come un fratellone, ancora"}
+{"t":"bg","file":":b;bmp\\background\\airport\\air_in1b.png"}
+{"t":"line","spk":"","text":"Veramente non lo capisco, ma sicuramente è una persona \ninte"}
+{"t":"bg","file":"black"}
+{"t":"line","spk":"","text":"Dannazione, ci sono enormi differenze rispetto alla mia fami"}
+{"t":"bg","file":":b;bmp\\background\\airport\\air_in1d.png"}
