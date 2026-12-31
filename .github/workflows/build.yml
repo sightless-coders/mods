@@ -19,17 +19,17 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.41"
+  VERSION: "0.42"
   BRIDGE: "3"
   # The commit in 07th-mod's fork the patches apply to. The check below compares it against their
   # latest release, and the engine job clones exactly this, so the two cannot drift apart.
   BASE: "ba457e42"
-  TAG: umineko-access-v0.41
-  ZIP: umineko-access-v0.41.zip
+  TAG: umineko-access-v0.42
+  ZIP: umineko-access-v0.42.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.41, bridge 3)
+    name: engine, ponscr.exe (v0.42, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -120,12 +120,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.41-bridge3-windows-x86
+          name: ponscr-v0.42-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.41, bridge 3)
+    name: reader, UminekoReader.exe (v0.42, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -210,7 +210,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.41-bridge3-windows
+          name: umineko-reader-v0.42-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -225,12 +225,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.41-bridge3-windows-x86
+          name: ponscr-v0.42-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.41-bridge3-windows
+          name: umineko-reader-v0.42-bridge3-windows
           path: dist
 
       - name: assemble the download

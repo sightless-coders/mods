@@ -1,37 +1,38 @@
-# Umineko access 0.41 (test build)
+# Umineko access 0.42 (test build)
 
-Where a scene is, said plainly, for the first time. Reader only: no engine change, no new patch.
+Two things: the description of where a scene is, said plainly for the first time, and the history
+screen saying its page on the way in.
 
-## What it used to say
+## The history screen opens by saying its page
 
-From 0.34 the reader announced every background the moment the script changed it, turning the file
-name into a word. On the Question Arcs the file names are air_in1a.png and mlib_1ar.png, which carry
-digits and cannot be said as words, so a room said "Scene: a new scene"; a fade said "Scene: black" or
-"Scene: white"; the title picture said "Scene: bg"; the full-screen text cards said "Scene: text".
+A tester pressed log in the pause menu, heard "UONCUR, button 1 of 1", and left three seconds later
+without hearing a word of the history. The engine's history is entered with the button that means
+"nothing was pressed", and that path returns before the page is drawn, so the screen opened in
+silence and stayed silent until it was scrolled.
 
-In one tester's four minutes of play that was twenty announcements, and not one of them said where he
-was. In his earlier 33-minute session it was eighty, and two of them were useful.
+It says the page it opens on now, and that is the page already on screen, so the history begins where
+the player was. Scrolling still reads each page as it goes by. The two buttons are named in any case
+now, so they read "scroll up" and "scroll down" rather than UONCUR and DONCUR.
 
-## What it says now
+## The description names the place, once, at a pause
 
-The place is the picture's folder, not its file: every picture under bmp\background\airport\ is the
-airport, from another angle. The reader names the place once, when the place changes, and says it in
-the pause just before the next line instead of on top of one:
+What it used to say: from 0.34 the reader announced every background as the script changed it. On the
+Question Arcs the file names are air_in1a.png and mlib_1ar.png, which carry digits and cannot be said
+as words, so a room said "Scene: a new scene"; a fade said "Scene: black" or "Scene: white"; the title
+picture said "Scene: bg"; the text cards said "Scene: text". In one tester's four minutes of play that
+was twenty announcements, and not one of them said where he was.
+
+What it says now: the place is the picture's folder, not its file, and it is named once when the place
+changes, in the pause just before the next line:
 
     At the airport. Nanjo. "Tch, ed eccoti qui..."
 
-A fade, the title picture, a text card, and any folder it has no name for say nothing at all.
+A fade, the title picture, a text card and any folder without a name say nothing at all. Replayed
+against his own two logs, the same records give two announcements in the four-minute session and seven
+in the 33-minute one, in place of twenty and eighty.
 
-Replayed against his own two logs, the same records now produce two announcements in the four-minute
-session and seven in the 33-minute one, in place of twenty and eighty, and every one of them is a
-place rather than a colour.
-
-## The names it knows
-
-Two from his logs and one from Arvin: the airport, the main building, and the chessboard of murders.
-The table grows by asking a player what was happening when a name came up, never by guessing from the
-id, because a description that is wrong is worse than silence. The folder that keeps coming up unnamed
-in his logs is "efe", so that is the one question worth putting to him.
+The names it knows are the airport, the main building and the chessboard of murders. The table grows by
+asking a player what was happening when a name came up, never by guessing from the id.
 
 # Umineko access 0.40 (test build)
 
