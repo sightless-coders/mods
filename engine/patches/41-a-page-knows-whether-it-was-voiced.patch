@@ -1,28 +1,27 @@
 diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
-index 8aab782..ebfad44 100644
+index 8aab782..af8cf5a 100644
 --- a/src/A11yBridge.cpp
 +++ b/src/A11yBridge.cpp
-@@ -488,6 +488,8 @@ void setVoice(const std::string& path, int channel) {
+@@ -451,6 +451,10 @@ std::string g_recent[4];
+ int g_recent_at = 0;
+ 
+ int g_voice_channel = -1;
++/* 0.43: whether the game actually played a voice while the page on screen was
++   being drawn. A name box on a page is not proof of a voice, and narration-only
++   was dropping pages it assumed had been voiced. */
++bool g_page_voiced = false;
+ 
+ int voiceChannel() { return g_voice_channel; }
+ 
+@@ -488,6 +492,7 @@ void setVoice(const std::string& path, int channel) {
          /* Kept for the log and for nothing else: the voice file does not name a
             line. See nameForThisLine for why. */
          g_pending_speaker = who;
-+        /* 0.43: the game is voicing the page on screen. */
 +        g_page_voiced = true;
          /* 0.23: the voice does not necessarily play on the channel this bridge
             used to watch. The engine passes the channel the sound was started on,
             so the wait watches the voice that is actually playing instead of a
-@@ -559,6 +561,10 @@ bool g_page_pending = false;
- std::string g_page_text;
- std::string g_page_speaker;
- bool g_page_speech = false;
-+/* 0.43: whether the game actually played a voice while this page was on
-+   screen. A name box on the page is not proof of a voice, and narration-only
-+   was dropping pages it assumed had been voiced. */
-+bool g_page_voiced = false;
- std::string g_pending_script_name;   /* as the script wrote it */
- std::string g_pending_script_en;     /* mapped English, empty when unknown */
- 
-@@ -768,11 +774,13 @@ void flushPage() {
+@@ -768,11 +773,13 @@ void flushPage() {
          }
      }
      writeLine("{\"t\":\"line\",\"spk\":\"" + escape(speaker)
