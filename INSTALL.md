@@ -80,7 +80,8 @@ say so in the forum thread: that is a useful bug report.
   says it once, just before the next line. In practice that is rare: fades, the title picture and
   ordinary rooms say nothing, because the dialogue names its own rooms.
 - Narration only (Alt+I) skips a page only when the game actually voiced it. A page with a name on it
-  and no voice is read.
+  and no voice is read. It works with line by line on as well as with whole page: from 0.44 the two
+  modes are meant to be used together.
 - Alt+G asks before it quits: "Press Alt+G again to stop the reader." A second press within five
   seconds stops it. There is no way back from a stopped reader but starting it again, which is why it
   asks.

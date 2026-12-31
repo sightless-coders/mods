@@ -1,3 +1,36 @@
+# Umineko access 0.44 (test build)
+
+Narration only and line by line together, which was broken quietly.
+
+## What was wrong
+
+Line by line does not read the page record; it reads the drawn-line records that arrive as
+each line is drawn. Those carry the speaker only on the first fragment of a page and leave it
+empty on the rest, and the reader was also letting the last fragment's empty speaker overwrite
+the sentence's. Narration only decides what to skip from the speaker. So with both on, every
+fragment looked like narration, and narration only read everything, voiced dialogue included,
+without saying a word about it.
+
+Arvin's log from his own run shows it exactly: a voiced page whose name box says Kinzo, then
+"Fidati del mio giudizio." and "Evita di bere." read aloud with narration only on.
+
+## The fix
+
+The page record is the only one that always carries the speaker and whether the game voiced
+the page. Line by line keeps both now, even though it does not read the page itself, the
+fragments inherit them, and a sentence no longer loses its speaker to an empty continuation.
+
+## What the two modes do together
+
+They compose. Line by line reads each line as its own voice ends; narration only skips the
+lines the game voiced. The reader says the narration as it appears and stays quiet through the
+voiced dialogue, which is the same rule it applies in whole page mode.
+
+## Test
+
+The smoke test now starts the reader with both modes on and replays his records from that run.
+It fails if the voiced dialogue is read, and it fails if the narration is not.
+
 # Umineko access 0.43 (test build)
 
 Nicco played 0.40 for nine minutes and sent both logs. Six things came back. This is what each one

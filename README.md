@@ -85,7 +85,7 @@ Two pieces, both in the zip:
 | --- | --- |
 | Alt+B | say the last line again |
 | Alt+E | stop speaking |
-| Alt+I | narration only: skip lines the game already voices |
+| Alt+I | narration only: skip lines the game already voices. It works with line by line as well as with whole page |
 | Alt+U | line by line: say each line as its own voice ends, instead of the whole page |
 | Alt+G | quit the reader: it asks first, and a second press within five seconds does it |
 

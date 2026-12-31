@@ -19,17 +19,17 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.43"
+  VERSION: "0.44"
   BRIDGE: "3"
   # The commit in 07th-mod's fork the patches apply to. The check below compares it against their
   # latest release, and the engine job clones exactly this, so the two cannot drift apart.
   BASE: "ba457e42"
-  TAG: umineko-access-v0.43
-  ZIP: umineko-access-v0.43.zip
+  TAG: umineko-access-v0.44
+  ZIP: umineko-access-v0.44.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.43, bridge 3)
+    name: engine, ponscr.exe (v0.44, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -120,12 +120,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.43-bridge3-windows-x86
+          name: ponscr-v0.44-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.43, bridge 3)
+    name: reader, UminekoReader.exe (v0.44, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -209,10 +209,44 @@ jobs:
           if ($bad -gt 0) { throw "$bad of $($want.Count + 1) smoke checks failed" }
           Write-Host "all smoke checks passed"
 
+      - name: smoke test the two modes together
+        shell: pwsh
+        run: |
+          # Line by line and narration only at once: the combination Arvin found
+          # broken on 31 December. The records are his, from the run where he
+          # found it: a voiced page whose name box is on the page record only, then
+          # a narration page.
+          $dir = Join-Path $env:RUNNER_TEMP "modes"
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          Set-Content -Path "$dir/umineko-reader-settings.txt" -Value "line by line = on`r`nnarration only = on`r`n" -NoNewline
+          New-Item -ItemType File -Path "$dir/umineko-a11y.jsonl" -Force | Out-Null
+          $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "no UminekoReader.exe was built" }
+          Copy-Item $exe.FullName "$dir/UminekoReader.exe"
+          $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
+          Start-Sleep -Seconds 3
+          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-modes.jsonl")
+          Start-Sleep -Seconds 4
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          $logPath = "$dir/UminekoReader.log"
+          if (-not (Test-Path $logPath)) { throw "the reader wrote no log" }
+          Get-Content $logPath | Select-Object -Last 12
+          $log = Get-Content $logPath -Raw
+          if ($log -notmatch [regex]::Escape("line by line on, narration only on")) {
+            throw "the reader did not start in both modes"
+          }
+          if ($log -match [regex]::Escape("Fidati del mio giudizio")) {
+            throw "narration only read a voiced line while line by line was on"
+          }
+          if ($log -notmatch [regex]::Escape("speak: Genji, l'anziano maggiordomo, annuì silenziosamente")) {
+            throw "narration only dropped a narration line while line by line was on"
+          }
+          Write-Host "both modes together passed"
+
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.43-bridge3-windows
+          name: umineko-reader-v0.44-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -227,12 +261,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.43-bridge3-windows-x86
+          name: ponscr-v0.44-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.43-bridge3-windows
+          name: umineko-reader-v0.44-bridge3-windows
           path: dist
 
       - name: assemble the download

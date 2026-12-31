@@ -138,6 +138,12 @@ namespace UminekoReader
         // The place the picture is in, and a place change not yet said. The cue
         // waits for the next thing the reader says, so it lands in a pause.
         static int quitAskedAt = int.MinValue / 2;
+        // The page on screen: who is speaking, and whether the game voiced it.
+        // A page record carries both; the drawn-line fragments a line-by-line
+        // read uses carry the name only on their first fragment, so they take
+        // it from here.
+        static string pageSpeaker = "";
+        static bool pageVoiced = false;
         static string lastPlace = "";
         static string pendingPlace = "";
 
@@ -671,7 +677,7 @@ namespace UminekoReader
             string spk = pendingSpk;
             pendingSay.Length = 0;
             pendingSpk = "";
-            SayRecord(spk, text, false);
+            SayRecord(spk, text, false, pageVoiced);
         }
 
         // Has this fragment finished a sentence? Trailing quotes and spaces are
@@ -956,6 +962,18 @@ namespace UminekoReader
                 // what get read, so a page is skipped here - except a status
                 // message such as "Saved to slot 3", which is marked and is not a
                 // page, and has to be heard in either mode.
+                //
+                /* 0.44: the page record is the only record that always carries
+                   the speaker and whether the game voiced the page. Line by line
+                   does not read the page itself, but the fragments it does read
+                   belong to this page, so both are kept before the early return:
+                   without them narration only could not tell a voiced line from
+                   an unvoiced one and quietly read everything. */
+                if (Field(json, "status") != "1")
+                {
+                    pageSpeaker = Field(json, "spk");
+                    pageVoiced = Field(json, "voiced") == "1";
+                }
                 if (Speech.LineByLine && Field(json, "status") != "1") return;
                 // The bridge leaves out a page it has already sent, but an older
                 // bridge does not, and this reader has to work with those too: the
@@ -979,6 +997,12 @@ namespace UminekoReader
                 // produced a bare speaker name on its own: "Beatrice." and
                 // nothing else.
                 if (text.Trim().Length == 0) return;
+                /* 0.44: the engine names the speaker on the first fragment of a
+                   page and leaves it empty on the rest, so a fragment of a
+                   voiced line arrived here looking like narration. It takes the
+                   page's speaker, and the page's voiced flag, from the page
+                   record above. */
+                if (spk.Length == 0) spk = pageSpeaker;
                 // The engine names the speaker on the first fragment of a line
                 // and leaves it empty on the rest. An empty speaker is the same
                 // speaker continuing, not a change: 0.31 to 0.34 treated it as a
@@ -986,7 +1010,9 @@ namespace UminekoReader
                 if (pendingSay.Length > 0 && spk.Length > 0 && spk != pendingSpk) FlushSay();
                 if (pendingSay.Length > 0) pendingSay.Append(' ');
                 pendingSay.Append(text);
-                pendingSpk = spk;
+                // The first speaker of the sentence is the sentence's speaker:
+                // assigning every fragment's emptied the name on the second one.
+                if (pendingSpk.Length == 0) pendingSpk = spk;
                 if (EndsSentence(text) || pendingSay.Length > 400) FlushSay();
             }
             else if (t == "menulist")
