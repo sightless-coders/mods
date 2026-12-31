@@ -137,9 +137,13 @@ having possible hiccups".
 - **A line by line reading works and is still young.** The developer has played it and heard it hold a
   line that was only a name and join it to the next one, so the holding works. It has not yet survived
   a full chapter of play.
-- **Where a scene is.** From 0.34 the reader names the background when it changes, because the art
-  carries that in the original. From 0.36 it says the word and drops the script's number, and falls
-  back to "a new scene" when the name is not words.
+- **Where a scene is.** The art carries where a scene is, and a blind player gets none of it. From
+  0.41 the reader names the place from the picture's folder, once, when the place changes, and says it
+  just before the next line rather than over the top of one. A fade, the title picture and a room it
+  has no name for say nothing at all: before this it said "Scene: black" and "Scene: a new scene"
+  twenty times in four minutes of one tester's play and never once said where he was. The names it
+  knows are in the reader's own table, grown by asking a player what was happening, never guessed
+  from the id.
 - **Installing.** From 0.37 the zip carries `Install-UminekoAccess.cmd`, which backs the game's engine
   up once and copies the patched one over it, so a new build no longer needs a rename by hand.
 - **The pause menu.** From 0.38 a list of control items is said as a menu with its items and how many

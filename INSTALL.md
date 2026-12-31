@@ -76,6 +76,9 @@ say so in the forum thread: that is a useful bug report.
   start. Line by line is off until you turn it on, and the setting is remembered.
 - The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
   whether the line arrived.
+- The reader names where a scene is when the place changes, from the picture's folder: "At the
+  airport." It says it just before the next line, once per place, and says nothing for a fade, the
+  title picture or a room it has no name for.
 - If the game's save folder cannot be written, the mod says so once and saves to a `saves` folder
   beside the game instead.
 

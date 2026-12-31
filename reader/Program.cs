@@ -135,6 +135,10 @@ namespace UminekoReader
         static List<string> lastButtons = new List<string>();
         static string lastFocus = "";
         static string lastLine = "";
+        // The place the picture is in, and a place change not yet said. The cue
+        // waits for the next thing the reader says, so it lands in a pause.
+        static string lastPlace = "";
+        static string pendingPlace = "";
 
         const int MOD_ALT = 0x1;
         const int WM_HOTKEY = 0x0312;
@@ -506,38 +510,74 @@ namespace UminekoReader
             }
         }
 
-        // A background file name as words. The script's names are the scene's
-        // own: bmp\\bg\\village.png is village. Anything not yet known is said as
-        // it stands rather than guessed at.
-        static string SceneName(string file)
+        // The place the picture is in, as words, or nothing at all.
+        //
+        // The art is the one thing the game never says out loud. The engine
+        // reports each background as it changes, and this decides whether there
+        // is anything worth saying about it.
+        //
+        // The place is the FOLDER, not the file: bmp\background\airport\ holds
+        // four pictures of one airport from four angles. The file names on the
+        // Question Arcs are air_in1a.png and mlib_1ar.png, which carry digits and
+        // cannot be said as words, which is why 0.34 to 0.40 announced "Scene: a
+        // new scene" every time the player walked into a room.
+        //
+        // A folder is named only when it is in the table below. The table grows
+        // by asking a player what was happening when a name came up, never by
+        // guessing from the id: a description that is wrong is worse than none,
+        // and the raw name is always in the log for us.
+        static string PlaceName(string file)
         {
             if (file.Length == 0) return "";
-            int slash = file.LastIndexOfAny(new char[] { '/', '\\' });
-            string stem = slash >= 0 ? file.Substring(slash + 1) : file;
+            string path = file;
+            // The engine prefixes a background with its effect code, ":b;".
+            if (path.StartsWith(":", StringComparison.Ordinal))
+            {
+                int semi = path.IndexOf(';');
+                if (semi >= 0 && semi + 1 < path.Length) path = path.Substring(semi + 1);
+            }
+            // A fade is not a place, and the title picture is not where the
+            // story is.
+            if (path == "black" || path == "white") return "";
+            int slash = path.LastIndexOfAny(new char[] { '/', '\\' });
+            string stem = slash >= 0 ? path.Substring(slash + 1) : path;
             int dot = stem.LastIndexOf('.');
             if (dot > 0) stem = stem.Substring(0, dot);
-            stem = stem.Replace('_', ' ').Replace('-', ' ').Trim();
-            // 0.36: the script's own ids carry a number for each variant, and a
-            // number read aloud sounds like a bug: chess1 is the chessboard. Drop
-            // the trailing number and say the word.
-            int end = stem.Length;
-            while (end > 0 && char.IsDigit(stem[end - 1])) end--;
-            stem = stem.Substring(0, end).Trim();
-            // Anything still carrying a number or punctuation is an id we cannot
-            // say as words, and a raw id read aloud sounds like a fault. Say that
-            // the scene changed and leave the id in the log for us.
-            foreach (char c in stem)
-                if (!char.IsLetter(c) && c != ' ') return "a new scene";
-            if (stem.Length == 0) return "a new scene";
-            // 0.38: the first entry in the table, from Arvin: he was on the
-            // chessboard of murders. The picture is not the information - what
-            // matters is that the murders are being laid out as a chess problem -
-            // so the cue says that and not the file name.
-            switch (stem.ToLowerInvariant())
+            string folder = "";
+            if (slash > 0)
+            {
+                int prev = path.LastIndexOfAny(new char[] { '/', '\\' }, slash - 1);
+                folder = path.Substring(prev + 1, slash - prev - 1);
+            }
+            if (folder == "title") return "";
+            // A scene Arvin has named, by its own picture, wins over the folder.
+            // The script numbers its variants, so the number is not part of the
+            // name: chess1.png is the chessboard.
+            string word = stem;
+            int cut = word.Length;
+            while (cut > 0 && char.IsDigit(word[cut - 1])) cut--;
+            word = word.Substring(0, cut).Trim();
+            switch (word.ToLowerInvariant())
             {
                 case "chess": return "the chessboard of murders";
             }
-            return stem;
+            switch (folder.ToLowerInvariant())
+            {
+                case "airport": return "the airport";
+                case "mainbuilding": return "the main building";
+            }
+            return "";
+        }
+
+        // Say the place the picture has moved to, if it has moved and has not
+        // been said yet. Called just before the reader says something, so the
+        // cue sits in the pause instead of on top of a sentence.
+        static void SayPendingPlace()
+        {
+            if (pendingPlace.Length == 0) return;
+            string cue = "At " + pendingPlace + ".";
+            pendingPlace = "";
+            Speech.Speak(cue, false);
         }
 
         // A control menu item as words. Older builds send the pause menu down
@@ -638,6 +678,7 @@ namespace UminekoReader
             // speech engine up for minutes. Read the start and say so.
             if (text.Length > 4000)
                 text = text.Substring(0, 4000) + " ... the rest of this line was too long to read.";
+            SayPendingPlace();
             if (Speech.NarrationOnly && spk.Length > 0) return;
             var sb = new StringBuilder();
             if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
@@ -805,6 +846,7 @@ namespace UminekoReader
             }
             if (t == "screen")
             {
+                SayPendingPlace();
                 // The whole menu, once, when it appears: what is on this screen.
                 string of = Field(json, "of");
                 var names = new List<string>();
@@ -959,6 +1001,7 @@ namespace UminekoReader
             }
             else if (t == "choice")
             {
+                SayPendingPlace();
                 string n = Field(json, "n"), of = Field(json, "of");
                 string text = CleanControl(Strip(Field(json, "text")));
                 lastSpoken = "Choice " + n + " of " + of + ": " + text;
@@ -985,16 +1028,15 @@ namespace UminekoReader
             }
             else if (t == "bg")
             {
-                // 0.34: where the scene is. In the original the background art
-                // says whether this is the board, the meta world or a hallway,
-                // and a blind player gets none of it. The engine names the art
-                // when it changes; this says it once, and queued, so a scene
-                // change never cuts a line of dialogue in half.
-                string file = Field(json, "file");
-                string scene = SceneName(file);
-                if (scene.Length == 0) return;
-                lastSpoken = "Scene: " + scene;
-                Speech.Speak(lastSpoken, false);
+                /* 0.41: where the scene is, and only when it is somewhere new.
+                   A fade says nothing, an unnamed room says nothing, and the
+                   place is held until the next line rather than spoken over
+                   whatever is being read. */
+                string place = PlaceName(Field(json, "file"));
+                if (place.Length == 0) return;
+                if (place == lastPlace) return;
+                lastPlace = place;
+                pendingPlace = place;
             }
         }
 

@@ -1,3 +1,38 @@
+# Umineko access 0.41 (test build)
+
+Where a scene is, said plainly, for the first time. Reader only: no engine change, no new patch.
+
+## What it used to say
+
+From 0.34 the reader announced every background the moment the script changed it, turning the file
+name into a word. On the Question Arcs the file names are air_in1a.png and mlib_1ar.png, which carry
+digits and cannot be said as words, so a room said "Scene: a new scene"; a fade said "Scene: black" or
+"Scene: white"; the title picture said "Scene: bg"; the full-screen text cards said "Scene: text".
+
+In one tester's four minutes of play that was twenty announcements, and not one of them said where he
+was. In his earlier 33-minute session it was eighty, and two of them were useful.
+
+## What it says now
+
+The place is the picture's folder, not its file: every picture under bmp\background\airport\ is the
+airport, from another angle. The reader names the place once, when the place changes, and says it in
+the pause just before the next line instead of on top of one:
+
+    At the airport. Nanjo. "Tch, ed eccoti qui..."
+
+A fade, the title picture, a text card, and any folder it has no name for say nothing at all.
+
+Replayed against his own two logs, the same records now produce two announcements in the four-minute
+session and seven in the 33-minute one, in place of twenty and eighty, and every one of them is a
+place rather than a colour.
+
+## The names it knows
+
+Two from his logs and one from Arvin: the airport, the main building, and the chessboard of murders.
+The table grows by asking a player what was happening when a name came up, never by guessing from the
+id, because a description that is wrong is worse than silence. The folder that keeps coming up unnamed
+in his logs is "efe", so that is the one question worth putting to him.
+
 # Umineko access 0.40 (test build)
 
 The tester's second pair of logs, taken on 0.39, shows the game still fast-forwarding while the
