@@ -24,7 +24,7 @@ import re
 import shutil
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
@@ -243,17 +243,39 @@ def note_on_order(builds: list[dict]) -> str:
     )
 
 
+# When this run built the pages. Shown on every page, because a copy served from
+# a cache is otherwise indistinguishable from a current one: GitHub Pages gives
+# its HTML a short life, but a proxy, a browser or an offline copy can hold one
+# for far longer, and a stale page naming an old version reads exactly like a
+# real report of an old build.
+BUILT = ""
+
+
+def built_line() -> str:
+    return (
+        '<p class="built">This page was built '
+        + escape(BUILT)
+        + " from the releases as they were at that moment. If that time is old, "
+        "this copy is old: the same address always shows the current build.</p>"
+    )
+
+
 def page(title: str, body: str, css: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="built" content="{escape(BUILT, quote=True)}">
 <title>{escape(title)}</title>
 <link rel="stylesheet" href="{css}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
+{built_line()}
 {body}
 </body>
 </html>
@@ -461,10 +483,13 @@ def write_json(builds: dict[str, list[dict]], projects: list[dict], site: dict) 
 
 
 def main() -> int:
+    global BUILT
     parser = argparse.ArgumentParser()
     parser.add_argument("--releases-file", help="read the API reply from this file instead of the API")
     parser.add_argument("--print-latest-tags", action="store_true", help="print slug<TAB>tag for the workflow")
     args = parser.parse_args()
+
+    BUILT = datetime.now(timezone.utc).strftime("on %d %B %Y at %H:%M UTC")
 
     site = json.loads((SITE / "projects.json").read_text(encoding="utf-8"))
     projects = sorted(site["projects"], key=lambda project: project["name"].lower())

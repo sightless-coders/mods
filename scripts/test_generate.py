@@ -30,6 +30,25 @@ def first(slug, releases):
     return generate.collect(releases, [])[slug][0]["assets"][0]["name"]
 
 
+class Freshness(unittest.TestCase):
+    """A stale copy of a page must be able to say that it is stale."""
+
+    def page(self):
+        generate.BUILT = "on 31 December 2026 at 06:13 UTC"
+        return generate.page("Umineko access, version 0.38", "<main id=\"main\"></main>", "../style.css")
+
+    def test_the_page_says_when_it_was_built(self):
+        self.assertIn("This page was built on 31 December 2026 at 06:13 UTC", self.page())
+
+    def test_the_page_asks_a_cache_not_to_keep_it(self):
+        html = self.page()
+        self.assertIn('http-equiv="Cache-Control"', html)
+        self.assertIn("no-store", html)
+
+    def test_the_version_is_in_the_title_and_not_only_in_a_list(self):
+        self.assertIn("<title>Umineko access, version 0.38</title>", self.page())
+
+
 class DownloadChoice(unittest.TestCase):
     def test_a_readme_uploaded_first_is_not_the_download(self):
         name = first(
