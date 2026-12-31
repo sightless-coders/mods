@@ -1,3 +1,49 @@
+# Umineko access 0.43 (test build)
+
+Nicco played 0.40 for nine minutes and sent both logs. Six things came back. This is what each one
+turned into.
+
+## The description says less, and only when the picture knows something the words do not
+
+He said the scene labels, "black", "white", "the chessboard of murders", add nothing to the dialogue.
+He is right about the first two, and his log says why: 24 announcements in nine minutes, 8 of them
+"black", 6 "a new scene", 3 "text", 2 "bg". 0.42 had already removed those. His point goes further
+than that, though, and this build takes it the rest of the way: a folder only names a room, and the
+dialogue names its own rooms, so "At the main building" repeated what he was about to hear. A place is
+named now only when the picture carries something the words do not, which is what the hand-made table
+is for. In his nine minutes that is one line: the chessboard of murders.
+
+## Narration only no longer drops dialogue the game never voiced
+
+He said Alt+I skips some dialogue. It does. Narration-only dropped every page that carried a speaker
+name, on the assumption that a name means a voice. The engine now says whether a voice actually played
+while the page was on screen, and only those pages are dropped. A page with a name and no voice is
+read.
+
+## Alt+G asks first
+
+He pressed it once, the reader vanished, every key went dead and the only way back was restarting the
+reader by hand. It says "Press Alt+G again to stop the reader" now, and only a second press within
+five seconds quits.
+
+## Alt+E stays, and here is the difference
+
+He is right that Alt on its own stops NVDA's speech. On NVDA, then, Alt+E adds nothing. It is not
+redundant without NVDA: the reader speaks through SAPI there, and only the reader can cancel its own
+queue. It stays, and the README says what it is for.
+
+## Alt+B works, and the one thing I did not change
+
+Alt+B works in his log. He would make line by line the default. I think he is right about that, and I
+have not done it here, because it changes how every page is read for every player and that is Arvin's
+call rather than mine. The setting is remembered: one press of Alt+U today, and it stays on.
+
+## The keys all registered
+
+His log opens with "hotkeys: Alt+B, Alt+E, Alt+I, Alt+G, Alt+U all taken", so Windows gave the reader
+all five and the question from last night is answered: the chords were never refused, and every press
+of every key he made is written down in the log.
+
 # Umineko access 0.42 (test build)
 
 Two things: the description of where a scene is, said plainly for the first time, and the history

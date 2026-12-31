@@ -137,6 +137,7 @@ namespace UminekoReader
         static string lastLine = "";
         // The place the picture is in, and a place change not yet said. The cue
         // waits for the next thing the reader says, so it lands in a pause.
+        static int quitAskedAt = int.MinValue / 2;
         static string lastPlace = "";
         static string pendingPlace = "";
 
@@ -284,8 +285,23 @@ namespace UminekoReader
                 }
                 else if (id == 4)
                 {
-                    Diag("hotkey: Alt+G, quit");
-                    break;
+                    /* 0.43: quitting is not something to do by accident. A tester
+                       pressed it once, the reader vanished, and every key went
+                       dead with no way back but restarting it by hand. It asks
+                       first, and only a second press within a few seconds does
+                       it. */
+                    if (Environment.TickCount - quitAskedAt < 0 || Environment.TickCount - quitAskedAt > 5000)
+                    {
+                        quitAskedAt = Environment.TickCount;
+                        Diag("hotkey: Alt+G, asking before quitting");
+                        Speech.Speak("Press Alt+G again to stop the reader.", true);
+                    }
+                    else
+                    {
+                        Diag("hotkey: Alt+G, quitting");
+                        Speech.Speak("Reader stopped.", true);
+                        break;
+                    }
                 }
             }
 
@@ -561,11 +577,12 @@ namespace UminekoReader
             {
                 case "chess": return "the chessboard of murders";
             }
-            switch (folder.ToLowerInvariant())
-            {
-                case "airport": return "the airport";
-                case "mainbuilding": return "the main building";
-            }
+            /* 0.43: no folder names. A folder tells us the room, not the scene:
+               "the main building" and "the airport" are names the dialogue gives
+               itself, so the line repeated what the player was about to hear and
+               the tester called it noise. A place is named only when the picture
+               carries something the words do not, which is what the table above
+               is for. Everything else stays quiet. */
             return "";
         }
 
@@ -672,6 +689,12 @@ namespace UminekoReader
         // Say one record: the speaker when it changes, then the words.
         static void SayRecord(string spk, string text, bool dedupe)
         {
+            // A drawn line with a name on it is voiced: that is the old rule.
+            SayRecord(spk, text, dedupe, true);
+        }
+
+        static void SayRecord(string spk, string text, bool dedupe, bool voiced)
+        {
             if (text.Length == 0) return;
             // A page is a few hundred characters. A record far longer than that
             // is a corrupted line, and handing it to the voice would tie the
@@ -679,7 +702,11 @@ namespace UminekoReader
             if (text.Length > 4000)
                 text = text.Substring(0, 4000) + " ... the rest of this line was too long to read.";
             SayPendingPlace();
-            if (Speech.NarrationOnly && spk.Length > 0) return;
+            /* 0.43: a name on the page is not proof that the game voiced it.
+               Narration-only used to drop every page with a speaker, so a line
+               the game never voiced went missing entirely. It drops a page only
+               when the engine says a voice played for it. */
+            if (Speech.NarrationOnly && spk.Length > 0 && voiced) return;
             var sb = new StringBuilder();
             if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
             sb.Append(Strip(text));
@@ -933,7 +960,8 @@ namespace UminekoReader
                 // The bridge leaves out a page it has already sent, but an older
                 // bridge does not, and this reader has to work with those too: the
                 // same line twice in a row is the same line, not a new page.
-                SayRecord(Field(json, "spk"), Field(json, "text"), true);
+                SayRecord(Field(json, "spk"), Field(json, "text"), true,
+                          Field(json, "voiced") == "1");
             }
             else if (t == "say")
             {

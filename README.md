@@ -87,7 +87,7 @@ Two pieces, both in the zip:
 | Alt+E | stop speaking |
 | Alt+I | narration only: skip lines the game already voices |
 | Alt+U | line by line: say each line as its own voice ends, instead of the whole page |
-| Alt+G | quit the reader |
+| Alt+G | quit the reader: it asks first, and a second press within five seconds does it |
 
 Two things decide those keys, and both were learned from a tester's logs.
 
@@ -137,13 +137,13 @@ having possible hiccups".
 - **A line by line reading works and is still young.** The developer has played it and heard it hold a
   line that was only a name and join it to the next one, so the holding works. It has not yet survived
   a full chapter of play.
-- **Where a scene is.** The art carries where a scene is, and a blind player gets none of it. From
-  0.41 the reader names the place from the picture's folder, once, when the place changes, and says it
-  just before the next line rather than over the top of one. A fade, the title picture and a room it
-  has no name for say nothing at all: before this it said "Scene: black" and "Scene: a new scene"
-  twenty times in four minutes of one tester's play and never once said where he was. The names it
-  knows are in the reader's own table, grown by asking a player what was happening, never guessed
-  from the id.
+- **Where a scene is.** The art carries where a scene is, and a blind player gets none of it. The
+  reader names a place only when the picture carries something the words do not, and the table of
+  those names is small and hand-made: the chessboard of murders, and whatever a player tells us to
+  add. It says the name once when the place changes, just before the next line. Everything else says
+  nothing: not a fade, not the title picture, not a room whose name the dialogue is about to give
+  itself. Before 0.43 it announced every background and one tester's nine minutes held twenty-four
+  announcements, eight of them the word "black".
 - **Installing.** From 0.37 the zip carries `Install-UminekoAccess.cmd`, which backs the game's engine
   up once and copies the patched one over it, so a new build no longer needs a rename by hand.
 - **The pause menu.** From 0.38 a list of control items is said as a menu with its items and how many

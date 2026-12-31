@@ -19,17 +19,17 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.42"
+  VERSION: "0.43"
   BRIDGE: "3"
   # The commit in 07th-mod's fork the patches apply to. The check below compares it against their
   # latest release, and the engine job clones exactly this, so the two cannot drift apart.
   BASE: "ba457e42"
-  TAG: umineko-access-v0.42
-  ZIP: umineko-access-v0.42.zip
+  TAG: umineko-access-v0.43
+  ZIP: umineko-access-v0.43.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.42, bridge 3)
+    name: engine, ponscr.exe (v0.43, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in 41-a-page-knows-whether-it-was-voiced; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -120,12 +120,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.42-bridge3-windows-x86
+          name: ponscr-v0.43-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.42, bridge 3)
+    name: reader, UminekoReader.exe (v0.43, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -188,8 +188,7 @@ jobs:
             @("speak: Menu: clear, language, system, old sprites", "the screen list must be spoken"),
             @("speak: Natsuhi. It was a quiet night.", "a page must be spoken with its speaker"),
             @("speak: Choice 1 of 2: Cast the spell", "a choice must be spoken"),
-            @("speak: At the airport.", "the place must be named from the picture's folder"),
-            @("speak: At the main building.", "a second place must be named")
+            @("speak: At the chessboard of murders.", "a picture that carries something the words do not must be named")
           )
           $bad = 0
           foreach ($w in $want) {
@@ -198,9 +197,12 @@ jobs:
           # The tail holds the same position twice in a row: it must be said once.
           $dupes = ([regex]::Matches($log, [regex]::Escape("speak: Button 1 of 4"))).Count
           if ($dupes -ne 1) { Write-Host "MISSING: a repeated focus must be spoken once, it was spoken $dupes times"; $bad++ }
-          # Four pictures of the airport are one place, and a fade is not a place at all.
-          $airport = ([regex]::Matches($log, [regex]::Escape("speak: At the airport."))).Count
-          if ($airport -ne 1) { Write-Host "MISSING: four airport pictures must be one cue, it was spoken $airport times"; $bad++ }
+          # One cue in the whole replay: the chessboard. The airport and the main building are
+          # rooms the dialogue names itself, so they must say nothing, and a fade must say nothing.
+          $places = ([regex]::Matches($log, [regex]::Escape("speak: At "))).Count
+          if ($places -ne 1) { Write-Host "MISSING: only the chessboard should be named, the replay named $places places"; $bad++ }
+          $chess = ([regex]::Matches($log, [regex]::Escape("speak: At the chessboard of murders."))).Count
+          if ($chess -ne 1) { Write-Host "MISSING: the chessboard must be named once, it was named $chess times"; $bad++ }
           foreach ($never in @("a new scene", "Scene: black", "Scene: white", "Scene: bg")) {
             if ($log -match [regex]::Escape($never)) { Write-Host "MISSING: the description must not say '$never'"; $bad++ }
           }
@@ -210,7 +212,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.42-bridge3-windows
+          name: umineko-reader-v0.43-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -225,12 +227,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.42-bridge3-windows-x86
+          name: ponscr-v0.43-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.42-bridge3-windows
+          name: umineko-reader-v0.43-bridge3-windows
           path: dist
 
       - name: assemble the download

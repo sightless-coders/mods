@@ -76,9 +76,14 @@ say so in the forum thread: that is a useful bug report.
   start. Line by line is off until you turn it on, and the setting is remembered.
 - The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
   whether the line arrived.
-- The reader names where a scene is when the place changes, from the picture's folder: "At the
-  airport." It says it just before the next line, once per place, and says nothing for a fade, the
-  title picture or a room it has no name for.
+- The reader names where a scene is only when the picture carries something the words do not, and it
+  says it once, just before the next line. In practice that is rare: fades, the title picture and
+  ordinary rooms say nothing, because the dialogue names its own rooms.
+- Narration only (Alt+I) skips a page only when the game actually voiced it. A page with a name on it
+  and no voice is read.
+- Alt+G asks before it quits: "Press Alt+G again to stop the reader." A second press within five
+  seconds stops it. There is no way back from a stopped reader but starting it again, which is why it
+  asks.
 - If the game's save folder cannot be written, the mod says so once and saves to a `saves` folder
   beside the game instead.
 
