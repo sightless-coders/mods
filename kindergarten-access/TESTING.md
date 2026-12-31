@@ -19,6 +19,10 @@ you can find out whether it works. Kindergarten 1 is not covered yet.
    typing, not while it types.
 4. Try the game's own keyboard mode. This is the part nobody knows about: can you move between the
    things you can click with the keyboard alone?
+   With 0.2, walking a menu should also say the item you are on: "Continue, 2 of 5". If it does not,
+   `BepInEx\LogOutput.log` says why, and that line is worth sending: `selection watcher: this game has
+   no EventSystem` means the menu is not built from Unity's own UI, and `nothing selected` means the
+   game never marks an item as selected while the keyboard moves.
 5. Press **F8** to hear the last line again, **F9** to stop it, **F10** to mute.
 
 ## What to send back

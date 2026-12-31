@@ -1,0 +1,33 @@
+name: kindergarten-build
+
+# Builds the Kindergarten plugin and runs its offline tests, so a change to the menu reader is
+# compiled before anyone is asked to put it in a game. Nothing here publishes a release.
+
+on:
+  push:
+    branches: [kindergarten-menu]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: plugin and tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: run the offline tests
+        shell: pwsh
+        run: |
+          dotnet run --project kindergarten-access/tests/Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: build the plugin
+        shell: pwsh
+        run: |
+          dotnet build kindergarten-access/src/KindergartenAccess.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem -Recurse kindergarten-access/src/bin -Filter KindergartenAccess.dll | Select-Object FullName, Length

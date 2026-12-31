@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/ScreenTextQueue.cs" Link="ScreenTextQueue.cs" />
+    <Compile Include="../src/MenuSpeech.cs" Link="MenuSpeech.cs" />
   </ItemGroup>
 </Project>

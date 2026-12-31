@@ -87,6 +87,21 @@ internal static class Program
         reread.ResetSpoken();
         Check(reread.Take(2.0, 5).Count == 1, "after a reset the screen can be read again");
 
+        // A menu item is said with its position, and only when the selection moves.
+        Check(MenuSpeech.Format("Continue", 2, 5) == "Continue, 2 of 5", "a menu item is said with its position");
+        Check(MenuSpeech.Format("Continue", 0, 0) == "Continue", "an item with no position is said alone");
+        Check(MenuSpeech.Format("Continue", 1, 1) == "Continue", "one item is not said as 1 of 1");
+        Check(MenuSpeech.Format("", 2, 5) == "", "an item with no readable label says nothing");
+        Check(MenuSpeech.Format("  Save  ", 1, 3) == "Save, 1 of 3", "surrounding space is dropped");
+
+        var menu = new MenuSpeech.Tracker();
+        Check(menu.Update("Continue", 2, 5) == "Continue, 2 of 5", "the first selection is said");
+        Check(menu.Update("Continue", 2, 5) == "", "standing still says nothing");
+        Check(menu.Update("Load", 3, 5) == "Load, 3 of 5", "moving to another item says it");
+        Check(menu.Update("Load", 3, 5) == "", "and not twice");
+        menu.Forget();
+        Check(menu.Update("Load", 3, 5) == "Load, 3 of 5", "after a reset the same item can be said again");
+
         if (failures == 0)
         {
             Console.WriteLine("All checks passed");
