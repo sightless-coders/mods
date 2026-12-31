@@ -8,10 +8,17 @@
 // from Nornageste-mh/Framework, MIT) then Windows SAPI (System.Speech).
 //
 // Global hotkeys (work while the game has focus):
-//   Ctrl+Alt+R  repeat the last line
-//   Ctrl+Alt+S  stop speech
-//   Ctrl+Alt+N  toggle narration-only (skip dialogue that the game already voices)
-//   Ctrl+Alt+Q  quit the reader
+//   Alt+R  repeat the last line
+//   Alt+S  stop speech
+//   Alt+N  toggle narration-only (skip dialogue that the game already voices)
+//   Alt+L  line by line
+//   Alt+Q  quit the reader
+//
+// Not Ctrl. The game treats a Ctrl keydown as "skip this page" and acts on it
+// the moment the key goes down, before any chord completes, so a reader hotkey
+// built on Ctrl fast-forwards the dialogue every time it is pressed. A tester
+// on the Question Arcs reported exactly that. Alt is not read by the engine at
+// all, so an Alt chord is invisible to the game.
 
 using System;
 using System.Collections.Generic;
@@ -116,10 +123,13 @@ namespace UminekoReader
         static readonly StringBuilder pendingSay = new StringBuilder();
         static string pendingSpk = "";
         static string lastScreen = "";
+        // The named buttons of the screen on show, in order: the save and load
+        // slots are numbered from this, so a page button is not counted as one.
+        static List<string> lastButtons = new List<string>();
         static string lastFocus = "";
         static string lastLine = "";
 
-        const int MOD_ALT = 0x1, MOD_CONTROL = 0x2;
+        const int MOD_ALT = 0x1;
         const int WM_HOTKEY = 0x0312;
         const int VK_R = 0x52, VK_S = 0x53, VK_N = 0x4E, VK_Q = 0x51, VK_L = 0x4C;
 
@@ -204,11 +214,11 @@ namespace UminekoReader
             var tail = new Thread(TailLoop) { IsBackground = true };
             tail.Start();
 
-            RegisterHotKey(IntPtr.Zero, 1, MOD_CONTROL | MOD_ALT, VK_R);
-            RegisterHotKey(IntPtr.Zero, 2, MOD_CONTROL | MOD_ALT, VK_S);
-            RegisterHotKey(IntPtr.Zero, 3, MOD_CONTROL | MOD_ALT, VK_N);
-            RegisterHotKey(IntPtr.Zero, 4, MOD_CONTROL | MOD_ALT, VK_Q);
-            RegisterHotKey(IntPtr.Zero, 5, MOD_CONTROL | MOD_ALT, VK_L);
+            RegisterHotKey(IntPtr.Zero, 1, MOD_ALT, VK_R);
+            RegisterHotKey(IntPtr.Zero, 2, MOD_ALT, VK_S);
+            RegisterHotKey(IntPtr.Zero, 3, MOD_ALT, VK_N);
+            RegisterHotKey(IntPtr.Zero, 4, MOD_ALT, VK_Q);
+            RegisterHotKey(IntPtr.Zero, 5, MOD_ALT, VK_L);
 
             MSG msg;
             while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0)
@@ -510,9 +520,11 @@ namespace UminekoReader
         static string NiceName(string raw)
         {
             string s = raw.Trim();
-            // A trailing " b" is the button's other state, not a word:
-            // r_btn_page1_b is page 1.
-            if (s.EndsWith(" b", StringComparison.Ordinal)) s = s.Substring(0, s.Length - 2).TrimEnd();
+            // A trailing " b" or " w" is the button's other state, not a word:
+            // r_btn_page1_b is page 1, and the Question Arcs save screen names
+            // every slot "savearea w".
+            if (s.EndsWith(" b", StringComparison.Ordinal) || s.EndsWith(" w", StringComparison.Ordinal))
+                s = s.Substring(0, s.Length - 2).TrimEnd();
             switch (s)
             {
                 case "savearea": return "save slot";
@@ -523,6 +535,10 @@ namespace UminekoReader
                 case "oimages": return "old sprites";
                 case "nimages": return "new sprites";
                 case "grim": return "grimoire";
+                // The history screen's two buttons are the engine's own
+                // uoncur.bmp and doncur.bmp, which read out as "UONCUR".
+                case "uoncur": return "scroll up";
+                case "doncur": return "scroll down";
             }
             // ep4 1 is episode 4, Page1 is page 1: the word and the number, and
             // the case the script happened to use is not part of either.
@@ -676,8 +692,22 @@ namespace UminekoReader
             // fragments of one sentence, and flushing on those split the sentence
             // in two: 0.34 flushed on every record that was not a fragment.
             if (t == "line" || t == "screen" || t == "focus" || t == "choice"
-                || t == "menu" || t == "bg")
+                || t == "menu" || t == "bg" || t == "log")
                 FlushSay();
+            if (t == "log")
+            {
+                /* 0.39: the history screen. Before this the player could open it
+                   and hear nothing but "UONCUR, button 1 of 1": the engine sent
+                   the page through the same path as a redraw of the page already
+                   on screen, which is dropped for being a repeat. It arrives now
+                   as its own record, so it is said again, marked as history. */
+                string page = Strip(Unescape(Field(json, "text")));
+                if (page.Length == 0) return;
+                lastSpoken = "History: " + page;
+                lastSpeaker = "";
+                Speech.Speak(lastSpoken, false);
+                return;
+            }
             if (t == "focus")
             {
                 string n = Field(json, "n"), of = Field(json, "of");
@@ -690,8 +720,29 @@ namespace UminekoReader
                    the position in the grid is the slot. */
                 string nice = NiceName(label);
                 if (nice == "save slot" || nice == "load slot")
-                    lastSpoken = (nice == "save slot" ? "Save slot " : "Load slot ")
-                                 + n + " of " + of;
+                {
+                    /* 0.39: the position the engine sends is the position among
+                       every button on the screen, so on the save screen it said
+                       "Save slot 9 of 15" for the ninth slot when there were
+                       eight slots and the rest were page buttons. Count the
+                       slots on the screen instead: the third slot is "3 of 8",
+                       whatever else the screen carries. */
+                    int slot = 0, slots = 0;
+                    int wanted = 0;
+                    int.TryParse(n, out wanted);
+                    for (int k = 0; k < lastButtons.Count; k++)
+                    {
+                        if (lastButtons[k] != nice) continue;
+                        slots++;
+                        if (k + 1 == wanted) slot = slots;
+                    }
+                    if (slot > 0 && slots > 1)
+                        lastSpoken = (nice == "save slot" ? "Save slot " : "Load slot ")
+                                     + slot + " of " + slots;
+                    else
+                        lastSpoken = (nice == "save slot" ? "Save slot " : "Load slot ")
+                                     + n + " of " + of;
+                }
                 else
                     lastSpoken = nice.Length > 0
                         ? nice + ", button " + n + " of " + of
@@ -735,6 +786,7 @@ namespace UminekoReader
                 // Name them, and say a run of the same button once with a count:
                 // eight save slots, not eight save slots in a row.
                 var keep = new List<string>();
+                lastButtons = keep;
                 foreach (string one in names)
                 {
                     if (one.Length == 0) continue;

@@ -68,9 +68,9 @@ say so in the forum thread: that is a useful bug report.
 - The date and place banners are read ("October 4, 1986"), although they are on screen only briefly.
 - On the save and load screens it says which slot each button is, "Save slot 3 of 15", because the
   game's own slot buttons carry no number.
-- Ctrl+Alt+R repeats the last line, Ctrl+Alt+S stops speech, Ctrl+Alt+N toggles narration-only,
-  Ctrl+Alt+L switches to line by line (each line as its own voice ends, instead of the whole page),
-  and Ctrl+Alt+Q quits the reader. Line by line is off until you turn it on, and the setting is
+- Alt+R repeats the last line, Alt+S stops speech, Alt+N toggles narration-only, Alt+L switches to
+  line by line (each line as its own voice ends, instead of the whole page), and Alt+Q quits the
+  reader. They are Alt and not Ctrl because the game reads a Ctrl press as "skip this page". Line by line is off until you turn it on, and the setting is
   remembered.
 - The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
   whether the line arrived.

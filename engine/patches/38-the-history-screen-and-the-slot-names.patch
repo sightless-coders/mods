@@ -1,0 +1,91 @@
+diff --git a/src/A11yBridge.cpp b/src/A11yBridge.cpp
+index 41d2c93..8866cda 100644
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -298,9 +298,13 @@ std::string buttonLabel(const std::string& raw, bool is_text) {
+     for (size_t i = 0; i < s.size(); i++)
+         if (s[i] == '_' || s[i] == '-') s[i] = ' ';
+ 
+-    /* A trailing " b" is the button's other state, not a word: the script's own
+-       r_btn_page1_b is page 1, and read out as it stands it says "page1 b". */
+-    if (s.size() > 2 && s.compare(s.size() - 2, 2, " b") == 0) {
++    /* A trailing " b" or " w" is the button's other state, not a word: the
++       script's own r_btn_page1_b is page 1, and read out as it stands it says
++       "page1 b". The save and load screens on the Question Arcs build name every
++       slot "savearea w", which is why they came out as "8 savearea ws": the stem
++       never matched the alias below because of the suffix. */
++    if (s.size() > 2 && (s.compare(s.size() - 2, 2, " b") == 0
++                         || s.compare(s.size() - 2, 2, " w") == 0)) {
+         s.erase(s.size() - 2);
+         while (!s.empty() && s[s.size() - 1] == ' ') s.erase(s.size() - 1);
+     }
+@@ -335,6 +339,10 @@ std::string buttonLabel(const std::string& raw, bool is_text) {
+            every slot was announced as "savearea" or "loadarea". The reader says
+            the slot number itself; these are the words for the stem. */
+         {"savearea", "save slot"},  {"loadarea", "load slot"},
++        /* The history screen's two buttons are the engine's own default
++           sprites, uoncur.bmp and doncurs.bmp: read as they stand they are
++           "UONCUR" and "DONCUR", which is not a thing anybody says. */
++        {"uoncur", "scroll up"},    {"doncur", "scroll down"},
+         {"unlock", "locked"},       {"jp", "Japanese"},
+         {"exit1", "exit"},
+         {0, 0}
+@@ -1093,6 +1101,20 @@ void emitLine(const std::string& text) {
+     g_page_pending = true;
+ }
+ 
++/* A page of the history screen. It is the same text the player has already
++   heard as it was read, so it goes out as its own record rather than through
++   emitLine, whose whole job is to drop text it has already said. Without this
++   the history screen was silent apart from two buttons named UONCUR and
++   DONCUR: the player could open it and hear nothing inside it. */
++void emitLogPage(const std::string& text) {
++    if (text.empty()) return;
++    static std::string last_log_page;
++    if (text == last_log_page) return;
++    last_log_page = text;
++    init();
++    writeLine("{\"t\":\"log\",\"text\":\"" + escape(text) + "\"}");
++}
++
+ void emitMenuList(const std::vector<std::string>& items) {
+     if (items.empty()) return;
+     init();
+diff --git a/src/A11yBridge.h b/src/A11yBridge.h
+index 548b0c3..1532e0a 100644
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -48,6 +48,10 @@ void flushPending();
+ // A page of text is now on screen: speaker (may be empty) + text.
+ void emitLine(const std::string& text);
+ 
++// A page of the history screen, said as its own record: the text has already
++// been heard once as it was read, and emitLine would drop it for that reason.
++void emitLogPage(const std::string& text);
++
+ // One line of dialogue has just been drawn and the engine is waiting for the
+ // player. page is the whole page as it stands; pageEnd is true when this line
+ // was the last of the page. The bridge works out which part of the page is new,
+diff --git a/src/PonscripterLabel_text.cpp b/src/PonscripterLabel_text.cpp
+index 26520bc..052d50a 100644
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -267,10 +267,15 @@ void PonscripterLabel::restoreTextBuffer()
+     const char* buffer = current_text_buffer[current_language]->contents;
+     int buffer_count = current_text_buffer[current_language]->contents.length();
+ 
+-    /* Access mod: kept as a diagnostic only. This function runs when the
+-       player leaves the system menu or opens the history, not for each page. */
++    /* Access mod: this runs when the player leaves the system menu or opens the
++       history, not for each page. Inside the history it is the page the player
++       is reading, so it goes out as a history page; anywhere else it is a
++       redraw of something already said, and emitLine drops it. */
+     A11yBridge::note("restoreTextBuffer: a page was redrawn from the menu");
+-    A11yBridge::emitLine(std::string(buffer, buffer_count));
++    if (system_menu_mode == SYSTEM_LOOKBACK)
++        A11yBridge::emitLogPage(std::string(buffer, buffer_count));
++    else
++        A11yBridge::emitLine(std::string(buffer, buffer_count));
+ 
+     const wchar first_ch = file_encoding->DecodeWithLigatures(buffer, f_info);
+     if (is_indent_char(first_ch)) f_info.SetIndent(first_ch);

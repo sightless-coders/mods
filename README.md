@@ -83,11 +83,15 @@ Two pieces, both in the zip:
 
 | key | what it does |
 | --- | --- |
-| Ctrl+Alt+R | say the last line again |
-| Ctrl+Alt+S | stop speaking |
-| Ctrl+Alt+N | narration only: skip lines the game already voices |
-| Ctrl+Alt+L | line by line: say each line as its own voice ends, instead of the whole page |
-| Ctrl+Alt+Q | quit the reader |
+| Alt+R | say the last line again |
+| Alt+S | stop speaking |
+| Alt+N | narration only: skip lines the game already voices |
+| Alt+L | line by line: say each line as its own voice ends, instead of the whole page |
+| Alt+Q | quit the reader |
+
+Not Ctrl, and that is deliberate: the game treats a Ctrl key press as "skip this page" and acts on it
+the moment the key goes down, so a Ctrl chord fast-forwards the dialogue before the reader ever sees
+it. Alt is not read by the engine at all.
 
 In the game itself, the arrow keys move between buttons on a screen that has no text to read, and
 Enter or Space presses the one you are on. The reader says "Button 2 of 4" as you move. That is how a

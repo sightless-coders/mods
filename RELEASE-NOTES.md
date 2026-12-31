@@ -1,46 +1,41 @@
-# Umineko access 0.38 (test build)
+# Umineko access 0.39 (test build)
 
-Three things: the pause menu, the first scene name in words, and a stray name with no line after it.
+A tester played the Question Arcs on a GOG copy and sent both logs. Four things came out of it: the
+reader's own keys fought the game, the history screen was silent, the save slots had no numbers, and
+saving and loading themselves worked, so they are not touched.
 
-## The pause menu is a menu
+## The reader's keys no longer fast-forward the game
 
-The pause menu arrived as a story choice and was read out as "Choice 1 of 6: ^Music/SoundEffect+",
-four times in one session. Both halves of that were wrong.
+Every reader key was Ctrl+Alt and a letter. The game reads a Ctrl key press as "skip this page" and
+acts on it as the key goes down, before any chord is finished, so pressing a reader key skipped
+dialogue. Fast-forward is used constantly, so this was the worst of the four.
 
-At the source there is no flag that separates the two: the script writes a story choice and its own
-control menus with the same command. What does separate them is how the script writes the text - every
-control menu item begins with a format marker, `^`, and a story choice does not. So a list where every
-item carries the marker is said as a menu:
+The keys are Alt now: Alt+R, Alt+S, Alt+N, Alt+L, Alt+Q. The engine does not read Alt at all, so the
+game never sees them.
 
-    Menu: Music/SoundEffect+, Music/SoundEffect-, Voice+, Voice-, Toggle Drop Shadow, Exit. 6 items.
+## The history screen says the history
 
-Moving through it still speaks each item with its place, so he knows where he is. A list without the
-marker is a story choice and still says "Choice 1 of 2", because there the word is carrying
-information. A mixed list stays a choice, which is the old behaviour.
+Opening the log said "UONCUR, button 1 of 1" and nothing else. Two faults:
 
-The marker itself is stripped everywhere now, including on older builds that send the pause menu down
-the choice path.
+- The page itself was sent down the path used for redrawing a page already on screen, which drops
+  anything it has already said. It goes out as its own record now and is read again, marked
+  "History:".
+- The two buttons are the engine's own default sprites, uoncur.bmp and doncur.bmp, which read out as
+  "UONCUR" and "DONCUR". They are "scroll up" and "scroll down".
 
-## The first scene name in words
+## Save slots are numbered
 
-Arvin was on the chessboard of murders when the cue said "chess1". The picture is not the information -
-what matters is that the murders are being laid out as a chess problem - so the cue says
-"Scene: the chessboard of murders". That is the first entry in the table, and the pattern for the rest:
-ask him what happened, not what it looked like.
+On this install every slot is named "savearea w". The trailing " w" is the button's other state, like
+the " b" the page buttons carry, and it was not being stripped, so the slot name never became "save
+slot" and every slot was announced as "savearea w". It is stripped now.
 
-## A speaker with no line
+The number was also wrong when it did appear: the position the engine sends counts every button on the
+screen, so the ninth button of fifteen was called slot nine when the screen holds eight slots and five
+page buttons. The reader counts the slots on the screen and says "Save slot 3 of 8".
 
-One utterance in his log was a bare name: "Beatrice." and nothing else. A fragment that is only spaces
-carries no words and is now dropped instead of being spoken as a name on its own.
+## Still open
 
-## Checked before publishing
-
-- patch 37 applies clean on the tree 01 through 36 produce and reproduces the tree it was cut from
-- all 37 patches apply in order on ba457e42, checked with git apply --check in a clean clone
-- the reader builds and its tail test passes in the workflow
-
-## Not checked here
-
-No Windows compiler and no .NET on this machine. What to listen for: the pause menu said as a menu with
-its items and how many there are, the chess scene named in words, and a story choice still saying
-"choice".
+- The Question Arcs has now been started by a tester, on a GOG copy, and this is the first build that
+  carries these fixes. Nothing in it has been tried by anyone yet.
+- Whether the game's own Ctrl-skip behaves exactly as this reads is from the engine's source, not from
+  a report yet.
