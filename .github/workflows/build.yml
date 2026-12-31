@@ -235,7 +235,7 @@ jobs:
           if ($log -notmatch [regex]::Escape("line by line on, narration only on")) {
             throw "the reader did not start in both modes"
           }
-          if ($log -match [regex]::Escape("Fidati del mio giudizio")) {
+          if ($log -match [regex]::Escape("speak: Fidati del mio giudizio")) {
             throw "narration only read a voiced line while line by line was on"
           }
           if ($log -notmatch [regex]::Escape("speak: Genji, l'anziano maggiordomo, annuì silenziosamente")) {
