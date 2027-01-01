@@ -256,13 +256,14 @@ jobs:
           if ($log -match [regex]::Escape("speak: Di nuovo")) {
             throw "narration only read a voiced line while line by line was on"
           }
-          if ($log -notmatch [regex]::Escape("speak: Tolto lo stetoscopio")) {
+          # The reader puts the speaker in front of the line, so match the line itself.
+          if ($log -notmatch "speak: .*Tolto lo stetoscopio") {
             throw "narration only dropped a narration line while line by line was on"
           }
           Write-Host "both modes together passed, on a 0.47 engine"
 
           $old = Run-Modes "mod/reader/tests/fixtures/umineko-a11y-modes-old-engine.jsonl" "modes-old"
-          if ($old -notmatch [regex]::Escape("speak: Tolto lo stetoscopio")) {
+          if ($old -notmatch "speak: .*Tolto lo stetoscopio") {
             throw "an older engine's lines stopped being read"
           }
           Write-Host "an older engine still reads its lines"
