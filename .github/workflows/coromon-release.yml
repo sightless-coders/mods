@@ -1,0 +1,124 @@
+name: coromon-release
+
+# Packages Coromon Access and publishes it as a prerelease.
+#
+# The one thing compiled here is Tolk, the library the companion reaches NVDA through. Tolk is no
+# longer developed and its published builds are gone from GitHub, so it is built from a pinned
+# commit on this runner and shipped with its own licence files. Nothing else in the zip is built: a
+# Lua mod is files.
+#
+# Manual only: a push to this branch must not republish anything.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION: "0.45"
+  TAG: coromon-access-v0.45
+  ZIP: coromon-access-v0.45.zip
+  TOLK_COMMIT: e5149f0cb6ef9b941673017e0e7b7c409e485fbe
+
+jobs:
+  package:
+    name: package Coromon Access 0.45, with Tolk x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - name: JDK, for Tolk's JNI binding
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Tolk, from the pinned commit
+        shell: cmd
+        run: |
+          git clone https://github.com/dkager/tolk.git tolk
+          cd tolk
+          git checkout %TOLK_COMMIT%
+          git log --oneline -1
+
+      - name: MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: build Tolk.dll, x64 only
+        shell: cmd
+        run: |
+          set INCLUDE=%JAVA_HOME%\include;%JAVA_HOME%\include\win32;%INCLUDE%
+          cd tolk\src
+          if not exist ..\dist\x64 mkdir ..\dist\x64
+          nmake /nologo OUTDIR=..\dist\x64
+          if errorlevel 1 exit /b 1
+          dir ..\dist\x64
+
+      - name: check it is a 64-bit DLL, and that it is Tolk
+        shell: pwsh
+        run: |
+          $path = "tolk\dist\x64\Tolk.dll"
+          if (-not (Test-Path $path)) { throw "Tolk.dll was not built" }
+          $bytes = [IO.File]::ReadAllBytes($path)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          if ($machine -ne 0x8664) { throw ("Tolk.dll is not x64: machine 0x{0:x4}" -f $machine) }
+          "Tolk.dll: {0} bytes, machine 0x{1:x4} (x64)" -f $bytes.Length, $machine
+          Get-FileHash $path -Algorithm SHA256 | Select-Object Hash
+
+      - name: assemble the download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist\coromon_access | Out-Null
+          Copy-Item mod\coromon-access\coromon_access\*.lua dist\coromon_access\
+          Copy-Item mod\coromon-access\coromon_access\companion dist\coromon_access\companion -Recurse
+
+          # Tolk, and the two libraries it loads, with their licences.
+          Copy-Item tolk\dist\x64\Tolk.dll dist\coromon_access\companion\
+          Copy-Item tolk\libs\x64\nvdaControllerClient64.dll dist\coromon_access\companion\
+          Copy-Item tolk\libs\x64\SAAPI64.dll dist\coromon_access\companion\
+          Copy-Item tolk\LICENSE.txt dist\coromon_access\companion\LICENSE-Tolk.txt
+          Copy-Item tolk\LICENSE-NVDA.txt dist\coromon_access\companion\LICENSE-NVDA.txt
+
+          Copy-Item mod\coromon-access\INSTALL.md dist\INSTALL.md
+          Copy-Item mod\coromon-access\README.md dist\README.md
+          Copy-Item mod\coromon-access\TESTING.md dist\TESTING.md
+          Copy-Item mod\coromon-access\LICENSE dist\LICENSE
+
+          # The mod finds itself by this name, so a renamed folder is a broken download.
+          if (-not (Test-Path dist\coromon_access\init.lua)) { throw "coromon_access\init.lua is missing" }
+          if (-not (Test-Path dist\coromon_access\companion\Start-CoromonAccess.cmd)) { throw "the companion is missing" }
+          if (-not (Test-Path dist\coromon_access\companion\Tolk.dll)) { throw "Tolk.dll is missing" }
+          if (-not (Test-Path dist\coromon_access\companion\LICENSE-Tolk.txt)) { throw "Tolk's licence is missing" }
+          $version = Select-String -Path dist\coromon_access\init.lua -Pattern 'version = "(v[0-9.]+)"'
+          if ($version.Matches[0].Groups[1].Value -ne "v$env:VERSION") { throw "init.lua says $($version.Matches[0].Groups[1].Value), expected v$env:VERSION" }
+
+          Get-ChildItem -Recurse dist -File | Select-Object FullName, Length
+          Compress-Archive -Path dist\* -DestinationPath $env:ZIP -Force
+          Get-FileHash $env:ZIP -Algorithm SHA256 | Select-Object Hash
+
+      - name: publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $notes = Get-Content mod/coromon-access/RELEASE-NOTES-0.45.md -Raw
+          $notes += "`n`nPackaged from commit ${{ github.sha }} by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+
+          gh release view $env:TAG 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Coromon Access 0.45 (test build)" --notes-file release-notes.md --prerelease
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } else {
+            gh release edit $env:TAG --notes-file release-notes.md
+          }
+          gh release upload $env:TAG $env:ZIP --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view $env:TAG --json url,assets

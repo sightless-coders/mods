@@ -9,6 +9,7 @@
 -- never heard of is still not silent.
 
 local textutil = require("text")
+local menu = require("menu")
 
 local screens = {
   { module = "classes.interface.screens.titleScreen", name = "Title screen" },
@@ -78,6 +79,9 @@ function screens.install(speech)
         if not ok then
           log.error("could not say the screen name: " .. tostring(err))
         end
+        -- Which menu path has spoken, and how often: a screen whose menus stay silent is visible
+        -- here as a screen line with no menu lines under it.
+        log.info("[menu] screen '" .. name .. "' opened; " .. menu.stats())
         return original(self, ...)
       end)
     end)
@@ -95,6 +99,7 @@ function screens.install(speech)
       if not ok then
         log.error("could not say the pause menu: " .. tostring(err))
       end
+      log.info("[menu] screen 'Pause menu' opened; " .. menu.stats())
       return original(self, ...)
     end)
   end)
@@ -112,6 +117,7 @@ function screens.install(speech)
         end
         current = name
         speech.say(name, true)
+        log.info("[menu] screen '" .. name .. "' opened; " .. menu.stats())
       end)
       if not ok then
         log.error("could not say the screen name: " .. tostring(err))

@@ -2,13 +2,15 @@
 
 **It is made with AI, so a lot of bugs may arise.**
 
-Screen reader access for **Coromon**. Version 0.3, MIT licensed. It does not change a single game
+Screen reader access for **Coromon**. Version 0.45, MIT licensed. It does not change a single game
 file: it is a mod for the game's own mod loader and a small companion that does the talking.
 
-Status: **run against the game once, on Coromon 1.5.4 (Steam).** The report was that the game
-loaded and almost nothing was heard: no screen names, no dialog, no battle text, and JAWS not
-reached. 0.3 is the answer to that report. It has not been played since, so treat it as something to
-try, not something that works.
+Status: **run against the game twice, both times on Coromon 1.5.4 (Steam).** The first report was
+that the game loaded and almost nothing was heard; 0.3 answered that. The second, on 0.4, was that
+screens, dialog, battle text and popups were read but **every menu was still silent**. 0.45 is the
+answer to that report: menus are read through the grid view the game builds them with, and the log
+now says which path each menu came through. It has not been played since 0.4, so treat it as
+something to try, not something that works.
 
 ## What it does
 
@@ -49,15 +51,16 @@ Settings.
 5. Start the game.
 
 The companion needs nothing installed: it uses the Windows PowerShell that Windows already has. It
-speaks through **JAWS** directly, through **NVDA** when `Tolk.dll` sits beside it in the companion
-folder, and through the Windows voice when neither is there. It says which one it picked when it
-starts.
+speaks through **JAWS** directly, through **NVDA** through the Tolk library this zip now carries, and
+through the Windows voice when neither is there. It says which one it picked when it starts.
 
 ## What is not done
 
-- **Menus are named, not read.** You hear "Items" when the bag opens and "Pause menu" when the pause
-  menu opens, but nothing tells you what is in a list or which item is selected. Arrow keys between
-  menu entries are still silent.
+- **Menus are the part most likely to be wrong.** 0.45 reads the selected item out of the game's
+  grid view and says where it is in the list ("Continue, 2 of 5"). That is the fix for 0.4, and it
+  has not been run against the game yet. If a menu is still silent, the log now says so: every line
+  the menus speak is logged with the path it came through, and each screen logs how many menu lines
+  have been spoken under it.
 - **The world is not described.** Nothing tells you where you can walk, what is in front of you, or
   where a trainer is standing.
 - **Battles are read, not driven.** You hear what happened and what the options are, but choosing a
@@ -66,6 +69,21 @@ starts.
   the way the loader does and check what it says. See `tests/run.lua`.
 - 0.3's companion has not been run on Windows yet. The 0.2 one was, by the tester whose report
   this build answers.
+
+## Tolk, and the Windows voice
+
+The companion reaches NVDA through **Tolk**, a screen reader abstraction library, and this zip
+carries it: `companion\Tolk.dll`, 64-bit, with `LICENSE-Tolk.txt` beside it. Tolk is by Davy Kager,
+licensed under the GNU Lesser General Public Licence v3, and is redistributed here unmodified from
+https://github.com/dkager/tolk at commit e5149f0cb6ef9b941673017e0e7b7c409e485fbe, where its source
+is. `nvdaControllerClient64.dll` and `SAAPI64.dll`, beside it, are that repository's own `libs/x64`
+builds.
+
+Tolk is no longer developed, and its published builds are gone from GitHub, so it is shipped here
+rather than linked. Nothing else about it is ours.
+
+Having it does not guarantee NVDA. If speech comes out in a Windows voice rather than NVDA, that is a
+different problem and worth telling us about.
 
 ## How it is put together
 

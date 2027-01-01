@@ -1,4 +1,4 @@
-# Installing Coromon Access 0.3
+# Installing Coromon Access 0.45
 
 A screen reader for Coromon, for Windows. Two pieces: a mod for the game's own mod loader, and a
 small companion that does the talking. Nothing of the game is changed and no game file is touched.
@@ -9,15 +9,15 @@ small companion that does the talking. Nothing of the game is changed and no gam
 - The **chalchiu** mod loader in your Coromon folder, next to `coromon.exe`:
   https://github.com/zreezy/chalchiu-coromon/releases (take the latest release and unzip it into the
   game folder). When it works, the game's window title shows the loader version and a mod count.
-- A screen reader. **Nothing to install for JAWS**: the companion talks to JAWS directly.
-  **NVDA needs one extra file**, `Tolk.dll`, put in the companion folder; without it NVDA is not
-  reached. With neither, the companion still speaks through the Windows voice.
+- A screen reader. **Nothing to install for JAWS**: the companion talks to JAWS directly. **NVDA
+  needs `Tolk.dll`, and this zip now carries it** in the companion folder, so there is nothing to
+  download. With neither reader, the companion still speaks through the Windows voice.
 
-  **Tolk must be the 64-bit build.** Coromon runs as a 64-bit program and a 32-bit `Tolk.dll` fails
+  The Tolk DLL here is the 64-bit build, which is the one Coromon needs: a 32-bit `Tolk.dll` fails
   with "an attempt was made to load a program with an incorrect format (0x8007000B)", which looks
-  like a broken file but only means the wrong one. Tolk is at https://github.com/dkager/tolk under
-  the GNU Lesser General Public Licence v3, and its releases carry both builds: take the x64 one and
-  put `Tolk.dll` beside `coromon-access.ps1`. This zip does not ship Tolk itself.
+  like a broken file but only means the wrong one. Tolk is by Davy Kager, GNU Lesser General Public
+  Licence v3, redistributed unmodified from https://github.com/dkager/tolk at commit
+  e5149f0cb6ef9b941673017e0e7b7c409e485fbe, with `LICENSE-Tolk.txt` beside it.
 
 PowerShell 7 is no longer needed. The companion uses the Windows PowerShell that every Windows
 already has.
@@ -43,7 +43,10 @@ Unzip this file so that the game ends up with this:
             Start-CoromonAccess.cmd
             Test-CoromonAccess.cmd
             coromon-access.ps1
-            Tolk.dll          <- only for NVDA, you add this
+            Tolk.dll          <- shipped here, for NVDA
+            nvdaControllerClient64.dll
+            SAAPI64.dll
+            LICENSE-Tolk.txt
 
 The folder name matters: it must be exactly `coromon_access`, lower case, with the underscore.
 

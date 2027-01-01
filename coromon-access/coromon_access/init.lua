@@ -76,5 +76,5 @@ return {
   name = "Coromon Access",
   description = "Speaks the game's dialog, battle text, choices, popups, bars and screen names, with keys for squad, place and gold.",
   author = "Sightless Coders",
-  version = "v0.4",
+  version = "v0.45",
 }
