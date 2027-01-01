@@ -242,7 +242,10 @@ jobs:
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
             $logPath = "$dir/UminekoReader.log"
             if (-not (Test-Path $logPath)) { throw "the reader wrote no log ($name)" }
-            Get-Content $logPath | Select-Object -Last 12
+            # Out-Host, not the pipeline: anything left in the pipeline would be
+            # returned alongside the log and the -match checks below would test an
+            # array instead of the text.
+            Get-Content $logPath | Select-Object -Last 12 | Write-Host
             return (Get-Content $logPath -Raw)
           }
 
