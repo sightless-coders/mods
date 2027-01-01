@@ -138,6 +138,11 @@ namespace UminekoReader
            arrives on the lines themselves from a 0.47 engine. An older engine does
            not send it and the page record's flag is used, as before. */
         static bool pendingVoiced = false;
+        /* True when the line itself carried the flag, which is what lets a line with
+           no speaker on it still be skipped: the engine names the speaker on the
+           first fragment of a page, and a later fragment of a voiced page has an
+           empty name but is still voiced. */
+        static bool pendingVoicedKnown = false;
         static string lastScreen = "";
         // The named buttons of the screen on show, in order: the save and load
         // slots are numbered from this, so a page button is not counted as one.
@@ -686,7 +691,7 @@ namespace UminekoReader
             string spk = pendingSpk;
             pendingSay.Length = 0;
             pendingSpk = "";
-            SayRecord(spk, text, false, pendingVoiced);
+            SayRecord(spk, text, false, pendingVoiced, pendingVoicedKnown);
         }
 
         // Has this fragment finished a sentence? Trailing quotes and spaces are
@@ -710,6 +715,13 @@ namespace UminekoReader
 
         static void SayRecord(string spk, string text, bool dedupe, bool voiced)
         {
+            SayRecord(spk, text, dedupe, voiced, false);
+        }
+
+        /* voicedKnown: the record itself said whether the page was voiced, so the
+           flag is enough and an empty speaker name does not make it narration. */
+        static void SayRecord(string spk, string text, bool dedupe, bool voiced, bool voicedKnown)
+        {
             if (text.Length == 0) return;
             // A page is a few hundred characters. A record far longer than that
             // is a corrupted line, and handing it to the voice would tie the
@@ -721,7 +733,7 @@ namespace UminekoReader
                Narration-only used to drop every page with a speaker, so a line
                the game never voiced went missing entirely. It drops a page only
                when the engine says a voice played for it. */
-            if (Speech.NarrationOnly && spk.Length > 0 && voiced) return;
+            if (Speech.NarrationOnly && voiced && (voicedKnown || spk.Length > 0)) return;
             var sb = new StringBuilder();
             if (spk.Length > 0 && spk != lastSpeaker) sb.Append(spk).Append(". ");
             sb.Append(Strip(text));
@@ -1017,7 +1029,8 @@ namespace UminekoReader
                    line-by-line read can trust: the page record for these lines has
                    not been written yet. */
                 string lineVoiced = Field(json, "voiced");
-                pendingVoiced = (lineVoiced.Length > 0) ? (lineVoiced == "1") : pageVoiced;
+                pendingVoicedKnown = lineVoiced.Length > 0;
+                pendingVoiced = pendingVoicedKnown ? (lineVoiced == "1") : pageVoiced;
                 // The engine names the speaker on the first fragment of a line
                 // and leaves it empty on the rest. An empty speaker is the same
                 // speaker continuing, not a change: 0.31 to 0.34 treated it as a
