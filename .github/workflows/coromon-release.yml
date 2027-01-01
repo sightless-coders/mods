@@ -11,6 +11,10 @@ name: coromon-release
 
 on:
   workflow_dispatch:
+  # A tag push is how this runs: a workflow that exists only on a branch cannot be dispatched,
+  # because GitHub looks the file up on the default branch. The tag carries the same commit.
+  push:
+    tags: ['coromon-access-v*']
 
 permissions:
   contents: write
