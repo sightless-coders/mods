@@ -164,6 +164,10 @@ jobs:
           # the game, so the new records are appended after it is running.
           $dir = Join-Path $env:RUNNER_TEMP "smoke"
           New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          # Pin the mode this replay is about: it is a whole-page read, where the page record carries
+          # the speaker and the place cue waits for the next line. 0.46 made line by line the default
+          # for a fresh install, so without this the replay would test a mode it was not recorded in.
+          Set-Content -Path "$dir/umineko-reader-settings.txt" -Value "line by line = off`r`nnarration only = off`r`n" -NoNewline
           Copy-Item "mod/reader/tests/fixtures/umineko-a11y-0.4-head.jsonl" "$dir/umineko-a11y.jsonl"
           $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
           if (-not $exe) { throw "no UminekoReader.exe was built" }
