@@ -87,6 +87,12 @@ Two pieces, both in the zip:
 | Alt+E | stop speaking |
 | Alt+I | narration only: skip lines the game already voices. It works with line by line as well as with whole page |
 | Alt+U | line by line: say each line as its own voice ends, instead of the whole page |
+
+**What a fresh install starts with (0.46):** line by line on, narration only off. Line by line is what
+a page sounds like read aloud, one line at a time as its voice ends; narration only is the narrower
+reading and is turned on when wanted. Both are remembered once you change one, in
+`umineko-reader-settings.txt` next to the reader, so a choice you made in an earlier build is kept and
+is never flipped by a new default. Delete that file and the defaults come back.
 | Alt+G | quit the reader: it asks first, and a second press within five seconds does it |
 
 Two things decide those keys, and both were learned from a tester's logs.

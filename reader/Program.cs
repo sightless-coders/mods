@@ -42,8 +42,12 @@ namespace UminekoReader
     {
         static readonly SpeechSynthesizer sapi = new SpeechSynthesizer();
         static bool useNvda;
+        // 0.46: line by line is what a page should sound like, so it is on unless a player turns it
+        // off. Narration only stays off: it is the narrower reading, and a player who wants it turns
+        // it on. Both are overridden by umineko-reader-settings.txt, which is written only when a
+        // player changes one of them, so anyone who has already chosen keeps their choice.
         public static bool NarrationOnly;
-        public static bool LineByLine;
+        public static bool LineByLine = true;
 
         public static void Init()
         {

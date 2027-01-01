@@ -73,8 +73,10 @@ say so in the forum thread: that is a useful bug report.
   reader. They are Alt and not Ctrl because the game reads a Ctrl press as "skip this page", and the
   letters are b, e, i, u and g because the game reads other letters as its own keys: s turns on
   fast-forward and l advances the page. If Windows refuses one of the keys, the reader says which at
-  start. Line by line is off until you turn it on, and the setting is remembered.
-- The game's text is spoken a page at a time by default. If a page is silent, the reader's log shows
+  start. Line by line is on from the start in 0.46, and a setting you change is remembered.
+- The game's text is spoken a line at a time by default (line by line on, narration only off). Both
+  are remembered in `umineko-reader-settings.txt` once you change one, so an earlier choice is kept.
+  If a page is silent, the reader's log shows
   whether the line arrived.
 - The reader names where a scene is only when the picture carries something the words do not, and it
   says it once, just before the next line. In practice that is rare: fades, the title picture and
