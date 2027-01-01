@@ -1,0 +1,122 @@
+--- a/src/PonscripterLabel_rmenu.cpp
++++ b/src/PonscripterLabel_rmenu.cpp
+@@ -37,6 +37,7 @@
+     shelter_mouse_state.y = last_mouse_state.y;
+     event_mode = IDLE_EVENT_MODE;
+     system_menu_enter_flag = true;
++    a11y_lookback_entered = false;
+     yesno_caller = SYSTEM_NULL;
+     shelter_display_mode = display_mode;
+     display_mode = TEXT_DISPLAY_MODE;
+@@ -640,30 +641,50 @@
+ void PonscripterLabel::executeSystemLookback()
+ {
+     current_font = &sentence_font;
++    /* Access mod: the history opens here. Patch 40 (0.42) and patch 43 (0.48)
++       both looked for the entry by the button value, and the game never sends
++       the value they looked for: choosing an item in the pause menu arrives with
++       that item's own number, four for log, not zero. So both of them sat there
++       and did nothing, and the screen stayed silent. The entry is now the first
++       call into this function in a system session, whatever number came with it. */
++    const bool entering = !a11y_lookback_entered;
++    a11y_lookback_entered = true;
++    if (entering) {
++        int page_chars = 0, previous_chars = 0;
++        if (current_text_buffer[current_language] != 0) {
++            page_chars = (int)current_text_buffer[current_language]->contents.length();
++            if (current_text_buffer[current_language]->previous != 0)
++                previous_chars = (int)current_text_buffer[current_language]->previous->contents.length();
++        }
++        /* A record that says the screen was entered and what it had to say.
++           Without it a silent screen and a screen that never opened leave the
++           same file, which is what sent the last two builds the wrong way. */
++        char d[256];
++        snprintf(d, sizeof d, "history entered, button %d, page %d chars, previous page %d chars",
++                 (int)current_button_state.button, page_chars, previous_chars);
++        A11yBridge::note(std::string(d));
++        /* Opening the history is a fresh start, not a redraw: the page has to be
++           said again even when it is the page the last visit ended on. */
++        A11yBridge::forgetLastLogPage();
++        system_menu_mode = SYSTEM_LOOKBACK;
++        /* The newest buffer is the page being built, and it is empty; the newest
++           page with text is one step back. One step only: the buffers are a ring
++           with no end, so a walk round it lands on a page nobody asked for. */
++        if (current_text_buffer[current_language] != 0
++            && current_text_buffer[current_language]->empty()
++            && current_text_buffer[current_language]->previous != 0
++            && current_text_buffer[current_language]->previous != start_text_buffer[current_language])
++            current_text_buffer[current_language] = current_text_buffer[current_language]->previous;
++    }
+     if (event_mode & WAIT_BUTTON_MODE) {
+-        if (current_button_state.button == 0) {
+-            /* Access mod: the history opens here, and this used to return
+-               without drawing, so a blind player opened the log and heard
+-               nothing but "scroll up, button 1 of 1". It now falls through to
+-               the drawing at the end of this function, which is the one path
+-               that speaks a lookback page, so what is said is what is drawn.
+-               The newest buffer can still be empty at this moment (it is the
+-               page being built), so open on the newest page that has text
+-               instead of assuming the current one does. */
+-            A11yBridge::note("the history screen opened");
+-            /* Opening the history is a fresh start, not a redraw: the page has
+-               to be said again even when it is the same page the last visit
+-               ended on, which is what a player who presses log twice wants. */
+-            A11yBridge::forgetLastLogPage();
+-            system_menu_mode = SYSTEM_LOOKBACK;
+-            while (current_text_buffer[current_language] != 0
+-                   && current_text_buffer[current_language]->empty()
+-                   && current_text_buffer[current_language] != start_text_buffer[current_language]
+-                   && current_text_buffer[current_language]->previous != 0)
+-                current_text_buffer[current_language] = current_text_buffer[current_language]->previous;
+-        }
+-        else if (current_text_buffer[current_language] == start_text_buffer[current_language]
+-                && current_button_state.button == -2)
++        if (entering) {
++            /* The page the log opens on is drawn at the end of this function,
++               which is the one path that speaks a history page. */
++            event_mode |= WAIT_BUTTON_MODE;
++        }
++        else if (current_button_state.button == 0
++            || (current_text_buffer[current_language] == start_text_buffer[current_language]
++                && current_button_state.button == -2))
+             return;
+ 
+         else if (current_button_state.button == -1
+@@ -682,14 +703,14 @@
+             return;
+         }
+ 
+-        if (current_button_state.button == 1
++        else if (current_button_state.button == 1
+             || current_button_state.button == -2) {
+             current_text_buffer[current_language] = current_text_buffer[current_language]->previous;
+         }
+         else
+             current_text_buffer[current_language] = current_text_buffer[current_language]->next;
+     }
+-    else {
++    else if (!entering) {
+         current_text_buffer[current_language] = current_text_buffer[current_language]->previous;
+         if (current_text_buffer[current_language]->empty()) {
+             if (lookback_sp[0] >= 0)
+--- a/src/PonscripterLabel.h
++++ b/src/PonscripterLabel.h
+@@ -934,6 +934,8 @@
+     /* ---------------------------------------- */
+     /* rmenu and system call */
+     bool system_menu_enter_flag;
++    /* Access mod: the history screen has been entered in this system session. */
++    bool a11y_lookback_entered;
+     int  system_menu_mode;
+ 
+     int  shelter_event_mode;
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -1347,6 +1347,7 @@
+     disableGetButtonFlag();
+ 
+     system_menu_enter_flag = false;
++    a11y_lookback_entered = false;
+     system_menu_mode = SYSTEM_NULL;
+     key_pressed_flag = false;
+     shift_pressed_status = 0;

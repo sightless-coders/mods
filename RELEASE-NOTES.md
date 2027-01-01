@@ -1,48 +1,47 @@
-# Umineko access 0.48 (test build)
+# Umineko access 0.49 (test build)
 
-The history screen now speaks the page it opens on. This is the screen that opens when you choose
-log from the pause menu.
+This one is about the log screen again, and this time it may still be silent. Please read the second
+half before you judge it.
 
-## What was wrong
+## What went wrong twice
 
-0.42 was meant to make that screen speak on the way in, and it never did. Its one line ran only if
-the page buffer already had text in it at the moment the screen opened, and at that moment it is
-empty: the newest buffer is the page being built, not the page on screen. So the guard skipped
-itself, the screen drew nothing, and a blind player who chose log heard the two buttons and not one
-word of the history.
+The log screen has been silent since 0.42. Two builds since then tried to fix it by making it speak
+on the way in, and neither of them ever ran. Both looked for the moment the screen opens by checking
+the button value the game sends with it, and the game never sends the value they looked for: choosing
+an item in the pause menu arrives with that item's own number, four for log, not zero. So the code
+sat there, checked a condition that is never true, and did nothing.
 
-Nicco's log from 1 January shows it exactly. At 16:25:02 he pressed log and heard "scroll up, button
-1 of 1". For the next eleven seconds he heard only button names as he moved between scroll up and
-scroll down, and then he left the screen. No page was ever sent to the reader, which is why the
-reader said nothing: the reader has spoken history pages since 0.39.
+That is my error, twice, and it is the reason this build does something different rather than trying
+the same thing a third time.
 
-## What changed
+## What this build does
 
-The history now opens the way every other history page is drawn, instead of returning before the
-drawing. What is said is therefore what is on the screen, because it is the drawing that says it,
-and there is no separate guess about which page to read.
+The screen now recognises its own opening: the first time it is called after a menu opens, whatever
+button value came with it. When that happens it steps back one page if the page it is on is empty,
+and it draws that page through the same path every other history page goes through, so what is said
+is what is on the screen.
 
-Two smaller things came with it. If the newest buffer is empty, the screen opens on the newest page
-that has text rather than on nothing. And opening the history is treated as a fresh start, so
-pressing log twice in a row says the page again instead of being silent the second time.
+There is one more thing, and it is the important one for the next report.
 
-## The test that would have caught it
+## It now says what it had to say
 
-The guard was the bug, so a test that only reads the reader would have passed on 0.42, 0.46 and
-0.47: the reader has handled a history record since 0.39 and the engine never sent one. The build
-now checks the engine source it actually compiles, and fails if the history entry returns before
-the drawing or opens without drawing a page. That check fails on 0.47 and passes on this build.
+Opening the log writes a record before it draws anything: "history entered, button N, page X chars,
+previous page Y chars". If the screen speaks, you get that record and the page. If it stays silent,
+the record is still there, and the two numbers say whether the screen found a page to read or opened
+on nothing.
 
-The reader has its own test as well: a history record that carries the same text as the dialogue
-line before it, with no scrolling in between, which must be spoken as history. That is the exact
-thing Nicco's log shows was missing.
+Until this build, a silent screen and a screen that never opened left exactly the same file. That is
+what made the last two attempts guesswork, and it is why this build exists.
 
-## Nothing proven yet
+## What to send
 
-Nobody has tested this build. The fault is understood from Nicco's log rather than guessed at, and
-the test fails on the build he has, but that is not the same as hearing it work on his machine. If
-you have the log screen, please press log and send the log file whether it speaks or not: the log
-file is what says which of us is right.
+Open the pause menu, choose log, press the down arrow once, then the up arrow once, then send both
+files, the jsonl and the reader log, whether it spoke or not. The jsonl is the one that matters. If
+it spoke, the files prove it. If it did not, the files say why, which is the only thing that will
+get this fixed properly rather than by another guess.
 
-Nothing else changed. Line by line is still on by default and narration only still off. No setting
-moves in this build, and the narration only fix confirmed in 0.47 is untouched.
+## Nothing else changed
+
+Everything after the first call into the screen is exactly 0.47: the same scrolling, the same
+buttons, the same exit. Line by line is still on by default, narration only still off, no setting
+moves, and the narration only fix confirmed in 0.47 is untouched.
