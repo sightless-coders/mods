@@ -1,6 +1,6 @@
-{"t": "say", "spk": "", "text": "\"Di nuovo.", "page": 0, "held": 1014, "voiced": 1}
-{"t": "say", "spk": "", "text": "Non hai ancora superato il tuo amore per l'alcool,", "page": 0, "held": 4030, "voiced": 1}
-{"t": "say", "spk": "", "text": "eh?\"", "page": 0, "held": 1200, "voiced": 1}
-{"t": "line", "spk": "Nanjo", "voiced": 1, "text": "\"Di nuovo.  ...Non hai ancora superato il tuo amore per l'alcool, \neh?\""}
-{"t": "say", "spk": "Nanjo", "text": "Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.", "page": 0, "held": 5101, "voiced": 0}
-{"t": "line", "spk": "", "voiced": 0, "text": "Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.\n"}
+{"t":"say","spk":"","text":"\"Di nuovo.","page":0,"held":1014,"voiced":1}
+{"t":"say","spk":"","text":"Non hai ancora superato il tuo amore per l'alcool,","page":0,"held":4030,"voiced":1}
+{"t":"say","spk":"","text":"eh?\"","page":0,"held":1200,"voiced":1}
+{"t":"line","spk":"Nanjo","voiced":1,"text":"\"Di nuovo.  ...Non hai ancora superato il tuo amore per l'alcool, \neh?\""}
+{"t":"say","spk":"Nanjo","text":"Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.","page":0,"held":5101,"voiced":0}
+{"t":"line","spk":"","voiced":0,"text":"Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.\n"}
