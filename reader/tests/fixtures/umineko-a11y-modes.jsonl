@@ -1,6 +1,6 @@
-{"t":"line","spk":"Kinzo","voiced":1,"text":"\"Kinzo-san. ...Il tuo corpo sembra in perfetta forma solo per l'effetto dei farmaci.  Tuttavia, se continui a bere liquori così forti, la medicina diventerà del tutto inutile.\""}
-{"t":"say","spk":"","text":"Fidati del mio giudizio.","page":0,"held":13368}
-{"t":"say","spk":"","text":"Evita di bere.\"","page":0,"held":17100}
-{"t":"line","spk":"","voiced":0,"text":"Genji, l'anziano maggiordomo, annuì silenziosamente e obbedì fedelmente agli ordini del padrone."}
-{"t":"say","spk":"","text":"Genji, l'anziano maggiordomo, annuì","page":0,"held":1}
-{"t":"say","spk":"","text":"silenziosamente e obbedì fedelmente agli ordini del padrone.","page":0,"held":1200}
+{"t": "say", "spk": "", "text": "\"Di nuovo.", "page": 0, "held": 1014, "voiced": 1}
+{"t": "say", "spk": "", "text": "Non hai ancora superato il tuo amore per l'alcool,", "page": 0, "held": 4030, "voiced": 1}
+{"t": "say", "spk": "", "text": "eh?\"", "page": 0, "held": 1200, "voiced": 1}
+{"t": "line", "spk": "Nanjo", "voiced": 1, "text": "\"Di nuovo.  ...Non hai ancora superato il tuo amore per l'alcool, \neh?\""}
+{"t": "say", "spk": "Nanjo", "text": "Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.", "page": 0, "held": 5101, "voiced": 0}
+{"t": "line", "spk": "", "voiced": 0, "text": "Tolto lo stetoscopio, l'anziano dottore fece trapelare un lieve sospiro.\n"}

@@ -19,17 +19,17 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.46"
+  VERSION: "0.47"
   BRIDGE: "3"
   # The commit in 07th-mod's fork the patches apply to. The check below compares it against their
   # latest release, and the engine job clones exactly this, so the two cannot drift apart.
   BASE: "ba457e42"
-  TAG: umineko-access-v0.46
-  ZIP: umineko-access-v0.46.zip
+  TAG: umineko-access-v0.47
+  ZIP: umineko-access-v0.47.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.46, bridge 3)
+    name: engine, ponscr.exe (v0.47, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in 41-a-page-knows-whether-it-was-voiced; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in 41-a-page-knows-whether-it-was-voiced 42-the-line-knows-if-it-was-voiced; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -120,12 +120,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.46-bridge3-windows-x86
+          name: ponscr-v0.47-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.46, bridge 3)
+    name: reader, UminekoReader.exe (v0.47, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -216,36 +216,53 @@ jobs:
       - name: smoke test the two modes together
         shell: pwsh
         run: |
-          # Line by line and narration only at once: the combination Arvin found
-          # broken on 31 December. The records are his, from the run where he
-          # found it: a voiced page whose name box is on the page record only, then
-          # a narration page.
-          $dir = Join-Path $env:RUNNER_TEMP "modes"
-          New-Item -ItemType Directory -Path $dir -Force | Out-Null
-          Set-Content -Path "$dir/umineko-reader-settings.txt" -Value "line by line = on`r`nnarration only = on`r`n" -NoNewline
-          New-Item -ItemType File -Path "$dir/umineko-a11y.jsonl" -Force | Out-Null
+          # Line by line and narration only at once, on Nicco's own records from 1 January.
+          #
+          # The order in that file is the order the game writes: a page's per-line records
+          # arrive BEFORE the page record that says whether the page was voiced. 0.46 decided
+          # each line from the previous page's flag because of it, and narration only ran one
+          # page behind. The earlier fixture for this test had the page record first, an order
+          # the game never produces, which is why the test passed while testers heard it broken.
+          #
+          # Two runs: a 0.47 engine, whose lines carry the flag, and an older engine, whose
+          # lines do not. The second must still behave as it did, since not everyone reinstalls.
           $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
           if (-not $exe) { throw "no UminekoReader.exe was built" }
-          Copy-Item $exe.FullName "$dir/UminekoReader.exe"
-          $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
-          Start-Sleep -Seconds 3
-          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-modes.jsonl")
-          Start-Sleep -Seconds 4
-          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
-          $logPath = "$dir/UminekoReader.log"
-          if (-not (Test-Path $logPath)) { throw "the reader wrote no log" }
-          Get-Content $logPath | Select-Object -Last 12
-          $log = Get-Content $logPath -Raw
+
+          function Run-Modes([string]$fixture, [string]$name) {
+            $dir = Join-Path $env:RUNNER_TEMP $name
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            Set-Content -Path "$dir/umineko-reader-settings.txt" -Value "line by line = on`r`nnarration only = on`r`n" -NoNewline
+            New-Item -ItemType File -Path "$dir/umineko-a11y.jsonl" -Force | Out-Null
+            Copy-Item $exe.FullName "$dir/UminekoReader.exe"
+            $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
+            Start-Sleep -Seconds 3
+            Add-Content "$dir/umineko-a11y.jsonl" (Get-Content $fixture)
+            Start-Sleep -Seconds 4
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            $logPath = "$dir/UminekoReader.log"
+            if (-not (Test-Path $logPath)) { throw "the reader wrote no log ($name)" }
+            Get-Content $logPath | Select-Object -Last 12
+            return (Get-Content $logPath -Raw)
+          }
+
+          $log = Run-Modes "mod/reader/tests/fixtures/umineko-a11y-modes.jsonl" "modes-new"
           if ($log -notmatch [regex]::Escape("line by line on, narration only on")) {
             throw "the reader did not start in both modes"
           }
-          if ($log -match [regex]::Escape("speak: Fidati del mio giudizio")) {
+          if ($log -match [regex]::Escape("speak: Di nuovo")) {
             throw "narration only read a voiced line while line by line was on"
           }
-          if ($log -notmatch [regex]::Escape("speak: Genji, l'anziano maggiordomo, annuì silenziosamente")) {
+          if ($log -notmatch [regex]::Escape("speak: Tolto lo stetoscopio")) {
             throw "narration only dropped a narration line while line by line was on"
           }
-          Write-Host "both modes together passed"
+          Write-Host "both modes together passed, on a 0.47 engine"
+
+          $old = Run-Modes "mod/reader/tests/fixtures/umineko-a11y-modes-old-engine.jsonl" "modes-old"
+          if ($old -notmatch [regex]::Escape("speak: Tolto lo stetoscopio")) {
+            throw "an older engine's lines stopped being read"
+          }
+          Write-Host "an older engine still reads its lines"
 
       - name: smoke test the defaults, and that a saved choice wins
         shell: pwsh
@@ -287,7 +304,7 @@ jobs:
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.46-bridge3-windows
+          name: umineko-reader-v0.47-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -302,12 +319,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.46-bridge3-windows-x86
+          name: ponscr-v0.47-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.46-bridge3-windows
+          name: umineko-reader-v0.47-bridge3-windows
           path: dist
 
       - name: assemble the download

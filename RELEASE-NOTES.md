@@ -1,31 +1,33 @@
-# Umineko access 0.46 (test build)
+# Umineko access 0.47 (test build)
 
-Line by line is now what a fresh install starts with, and narration only is not.
+Narration only now works with line by line, which it has not since the two modes first met.
 
-## What changed
+## What was wrong
 
-Line by line on, narration only off, for anyone who has not chosen. Line by line is what a page
-sounds like read aloud: each line as its own voice ends, instead of the whole page arriving at once.
-Narration only is the narrower reading - it skips the pages the game already voices - and it is still
-there on Alt+I for anyone who wants it.
+The game writes a page's lines one at a time as they are drawn, and writes the page's own record
+when the page is finished. The page record is the only record that says whether the game voiced the
+page, and narration only needs that answer to know what to skip. A line-by-line read speaks the
+lines as they arrive, so it was deciding with the previous page's answer: it skipped a narration
+page that followed a voiced one, and read a voiced page that followed a narration one. One page
+behind, every page.
 
-## What it does not do to you
+Nicco has reported this since 0.40 and nobody could reproduce it, because it is not about what the
+reader does with a page - it is about the order the records arrive in.
 
-A setting you have already changed is kept. The two modes live in `umineko-reader-settings.txt` next
-to the reader, written only when you change one, and a file that is there wins over the new default.
-So a player who turned narration only on keeps it, and a player who turned line by line off keeps it
-off. Delete the file and the new defaults come back. The build checks both of those in its own test:
-a fresh install starts in the new defaults, and a saved choice is not overridden.
+## The fix
 
-## Where it came from
+The engine now puts the page's voiced flag on each line as it writes it, at the moment the line is
+written, when the answer is already known. The reader uses the flag on the line it is speaking and
+falls back to the page record when a line does not carry one, so a reader updated without a new
+engine keeps working exactly as it did.
 
-Nicco raised this three times, at 0.40, 0.43 and 0.45: line by line was off while narration only was
-on from the start. A point that comes back three times is the design answering, not a preference, so
-this is his change. He also confirmed that Alt+G's timing is right and that the log menu's wording is
-right, so both of those are closed.
+## The test that should have caught it
 
-## Still true
+The old test fixture had the page record before its lines. The game never writes that order, so the
+test was checking a sequence that cannot happen, which is how this reached a tester. The fixture is
+now built from Nicco's own records from 1 January, in the order the game wrote them, and the test
+runs twice: once with the flag on the lines, and once without it, for older engines.
 
-Nothing here has been played since 0.44. Line by line is on for everyone now, so a bug that only
-appears in that mode is a bug everyone will meet: if a line is skipped, doubled or read in the wrong
-order, the log says which mode was running and which records arrived.
+## Nothing else changed
+
+Line by line is still on by default and narration only still off. This build changes no setting.

@@ -88,6 +88,10 @@ Two pieces, both in the zip:
 | Alt+I | narration only: skip lines the game already voices. It works with line by line as well as with whole page |
 | Alt+U | line by line: say each line as its own voice ends, instead of the whole page |
 
+0.47 fixes narration only with line by line: the game writes a page's lines before the record that
+says whether the page was voiced, so the reader was deciding one page behind. The lines now carry
+that flag themselves.
+
 **What a fresh install starts with (0.46):** line by line on, narration only off. Line by line is what
 a page sounds like read aloud, one line at a time as its voice ends; narration only is the narrower
 reading and is turned on when wanted. Both are remembered once you change one, in

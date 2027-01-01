@@ -1,0 +1,18 @@
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -829,9 +829,15 @@
+        length of its own voice, when the voice wait worked. The records carry no
+        other time, so without it nobody can tell from a log whether the timing is
+        right, only that something was said. */
++    /* 0.47: whether the game voiced the page this line belongs to. A line-by-line
++       read speaks these before the page record for the same page is written, so
++       without the flag here the reader could only decide from the previous page's
++       answer, and narration only ran one page behind. The page record still
++       carries "voiced" for readers that read whole pages. */
+     writeLine("{\"t\":\"say\",\"spk\":\"" + escape(speaker)
+               + "\",\"text\":\"" + escape(spokenText(text))
+               + "\",\"page\":" + (pageEnd ? "1" : "0")
++              + ",\"voiced\":" + (g_page_voiced ? "1" : "0")
+               + ",\"held\":" + std::to_string((long)heldMs) + "}");
+ }
+ 

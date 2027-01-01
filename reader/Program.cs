@@ -133,6 +133,11 @@ namespace UminekoReader
         // 0.31: the fragments of one sentence, held until the sentence is whole.
         static readonly StringBuilder pendingSay = new StringBuilder();
         static string pendingSpk = "";
+        /* 0.47: whether the page this sentence belongs to was voiced. A line-by-line
+           read sees the lines before the page record for them, so the page's flag
+           arrives on the lines themselves from a 0.47 engine. An older engine does
+           not send it and the page record's flag is used, as before. */
+        static bool pendingVoiced = false;
         static string lastScreen = "";
         // The named buttons of the screen on show, in order: the save and load
         // slots are numbered from this, so a page button is not counted as one.
@@ -681,7 +686,7 @@ namespace UminekoReader
             string spk = pendingSpk;
             pendingSay.Length = 0;
             pendingSpk = "";
-            SayRecord(spk, text, false, pageVoiced);
+            SayRecord(spk, text, false, pendingVoiced);
         }
 
         // Has this fragment finished a sentence? Trailing quotes and spaces are
@@ -1007,6 +1012,12 @@ namespace UminekoReader
                    page's speaker, and the page's voiced flag, from the page
                    record above. */
                 if (spk.Length == 0) spk = pageSpeaker;
+                /* 0.47: the line carries the page's own voiced flag when the engine
+                   is new enough to send it, and that is the only thing a
+                   line-by-line read can trust: the page record for these lines has
+                   not been written yet. */
+                string lineVoiced = Field(json, "voiced");
+                pendingVoiced = (lineVoiced.Length > 0) ? (lineVoiced == "1") : pageVoiced;
                 // The engine names the speaker on the first fragment of a line
                 // and leaves it empty on the rest. An empty speaker is the same
                 // speaker continuing, not a change: 0.31 to 0.34 treated it as a
