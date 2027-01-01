@@ -19,17 +19,17 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.47"
+  VERSION: "0.48"
   BRIDGE: "3"
   # The commit in 07th-mod's fork the patches apply to. The check below compares it against their
   # latest release, and the engine job clones exactly this, so the two cannot drift apart.
   BASE: "ba457e42"
-  TAG: umineko-access-v0.47
-  ZIP: umineko-access-v0.47.zip
+  TAG: umineko-access-v0.48
+  ZIP: umineko-access-v0.48.zip
 
 jobs:
   engine:
-    name: engine, ponscr.exe (v0.47, bridge 3)
+    name: engine, ponscr.exe (v0.48, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
         shell: msys2 {0}
         run: |
           cd engine
-          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in 41-a-page-knows-whether-it-was-voiced 42-the-line-knows-if-it-was-voiced; do
+          for p in 01-engine 02-fix1-cbstring 03-fix2-rmenu-music 04-diagnostic-log 05-lifecycle-notes 06-button-focus 07-labels-and-screens 08-focus-labels-encoding 09-speaker-names-and-button-labels 10-speaker-names-and-log-write 11-voice-name-diagnostic 12-sounds-are-not-people 13-voice-any-door 14-speaker-from-script 15-bracket-is-the-name-marker 16-page-waits-for-its-name 17-name-replaces-stale-speaker 18-page-at-its-break 19-page-fallback 20-save-stays-open 21-lines-one-at-a-time 22-save-folder-and-textgosub-lines 23-held-time-and-one-save-message 24-nothing-before-the-buffers-exist 25-a-line-is-not-a-letter 26-voice-channel-and-no-lost-lines 27-lines-from-the-page 28-one-record-per-line 29-say-the-rest-not-again 30-banners-and-save-slots 31-only-the-name-box-names 32-sav-folder-in-the-fallback 33-sav-folder-and-failure-path 34-button-names-in-words 35-page-numbers-any-case 36-say-the-scene 37-the-pause-menu-is-a-menu 38-the-history-screen-and-the-slot-names 39-skip-in-the-log-and-names-in-any-case 40-the-history-says-its-page-on-the-way-in 41-a-page-knows-whether-it-was-voiced 42-the-line-knows-if-it-was-voiced 43-the-history-draws-the-page-it-opens-on; do
             echo "== $p"
             src="../mod/engine/patches/$p.patch"
             if [ ! -f "$src" ]; then echo "missing patch $src"; exit 1; fi
@@ -107,6 +107,18 @@ jobs:
           git status --short
           echo "== the bridge version this build carries"
           grep -n "BRIDGE_VERSION = " src/A11yBridge.h
+
+      - name: the history must draw the page it opens on
+        shell: msys2 {0}
+        run: |
+          # Patch 40 tried to make the history screen speak on the way in and did not: it guarded
+          # its one line on a buffer that is empty at that moment, so the screen still opened
+          # silent and the guard is the bug. A test that only checks the reader would pass on that
+          # build, because the reader has spoken a log record since 0.39 - the engine never sent
+          # one. So this checks the engine source the build actually compiled: the entry must not
+          # return before the drawing, and it must go through the drawing that speaks the page.
+          cd engine
+          sh ../mod/engine/tests/check-history-screen.sh
 
       - name: configure and make
         shell: msys2 {0}
@@ -120,12 +132,12 @@ jobs:
       - name: upload ponscr.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ponscr-v0.47-bridge3-windows-x86
+          name: ponscr-v0.48-bridge3-windows-x86
           path: engine/src/ponscr.exe
           if-no-files-found: error
 
   reader:
-    name: reader, UminekoReader.exe (v0.47, bridge 3)
+    name: reader, UminekoReader.exe (v0.48, bridge 3)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -224,7 +236,7 @@ jobs:
           # page behind. The earlier fixture for this test had the page record first, an order
           # the game never produces, which is why the test passed while testers heard it broken.
           #
-          # Two runs: a 0.47 engine, whose lines carry the flag, and an older engine, whose
+          # Two runs: a 0.48 engine, whose lines carry the flag, and an older engine, whose
           # lines do not. The second must still behave as it did, since not everyone reinstalls.
           $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
           if (-not $exe) { throw "no UminekoReader.exe was built" }
@@ -260,7 +272,7 @@ jobs:
           if ($log -notmatch "speak: .*Tolto lo stetoscopio") {
             throw "narration only dropped a narration line while line by line was on"
           }
-          Write-Host "both modes together passed, on a 0.47 engine"
+          Write-Host "both modes together passed, on a 0.48 engine"
 
           $old = Run-Modes "mod/reader/tests/fixtures/umineko-a11y-modes-old-engine.jsonl" "modes-old"
           # With an older engine the flag only arrives on the page record, so the pairing still
@@ -309,10 +321,41 @@ jobs:
           }
           Write-Host "defaults and saved choices both behave"
 
+      - name: smoke test the history screen on the way in
+        shell: pwsh
+        run: |
+          # Opening the log used to open a silent screen: the player heard "scroll up, button 1 of
+          # 1" and nothing else. The engine now draws the page the log opens on, and the drawing is
+          # what speaks it, so the reader gets a log record with no scrolling at all. The record
+          # carries the same text as the line before it, which is the point: it was already heard
+          # once as dialogue and must be said again as history.
+          $exe = Get-ChildItem -Recurse mod/reader/bin -Filter UminekoReader.exe | Select-Object -First 1
+          if (-not $exe) { throw "no UminekoReader.exe was built" }
+          $dir = Join-Path $env:RUNNER_TEMP "logentry"
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          Set-Content -Path "$dir/umineko-reader-settings.txt" -Value "line by line = on`r`nnarration only = off`r`n" -NoNewline
+          New-Item -ItemType File -Path "$dir/umineko-a11y.jsonl" -Force | Out-Null
+          Copy-Item $exe.FullName "$dir/UminekoReader.exe"
+          $proc = Start-Process -FilePath "$dir/UminekoReader.exe" -WorkingDirectory $dir -PassThru
+          Start-Sleep -Seconds 3
+          Add-Content "$dir/umineko-a11y.jsonl" (Get-Content "mod/reader/tests/fixtures/umineko-a11y-log-entry.jsonl")
+          Start-Sleep -Seconds 4
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          $logPath = "$dir/UminekoReader.log"
+          if (-not (Test-Path $logPath)) { throw "the reader wrote no log" }
+          Get-Content $logPath | Select-Object -Last 12 | Write-Host
+          $log = Get-Content $logPath -Raw
+          if ($log -notmatch [regex]::Escape("speak: History: It was a quiet night.")) {
+            throw "opening the history spoke no page: a log record on entry must be said as history"
+          }
+          $history = ([regex]::Matches($log, [regex]::Escape("speak: History: It was a quiet night."))).Count
+          if ($history -ne 1) { throw "the history page was spoken $history times, once was wanted" }
+          Write-Host "the history speaks the page it opens on"
+
       - name: upload UminekoReader.exe
         uses: actions/upload-artifact@v4
         with:
-          name: umineko-reader-v0.47-bridge3-windows
+          name: umineko-reader-v0.48-bridge3-windows
           path: mod/reader/bin/**/UminekoReader.exe
           if-no-files-found: error
 
@@ -327,12 +370,12 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ponscr-v0.47-bridge3-windows-x86
+          name: ponscr-v0.48-bridge3-windows-x86
           path: dist
 
       - uses: actions/download-artifact@v4
         with:
-          name: umineko-reader-v0.47-bridge3-windows
+          name: umineko-reader-v0.48-bridge3-windows
           path: dist
 
       - name: assemble the download

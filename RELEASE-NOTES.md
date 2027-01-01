@@ -1,39 +1,48 @@
-# Umineko access 0.47 (test build)
+# Umineko access 0.48 (test build)
 
-Narration only now works with line by line, which it has not since the two modes first met.
+The history screen now speaks the page it opens on. This is the screen that opens when you choose
+log from the pause menu.
 
 ## What was wrong
 
-The game writes a page's lines one at a time as they are drawn, and writes the page's own record
-when the page is finished. The page record is the only record that says whether the game voiced the
-page, and narration only needs that answer to know what to skip. A line-by-line read speaks the
-lines as they arrive, so it was deciding with the previous page's answer: it skipped a narration
-page that followed a voiced one, and read a voiced page that followed a narration one. One page
-behind, every page.
+0.42 was meant to make that screen speak on the way in, and it never did. Its one line ran only if
+the page buffer already had text in it at the moment the screen opened, and at that moment it is
+empty: the newest buffer is the page being built, not the page on screen. So the guard skipped
+itself, the screen drew nothing, and a blind player who chose log heard the two buttons and not one
+word of the history.
 
-Nicco has reported this since 0.40 and nobody could reproduce it, because it is not about what the
-reader does with a page - it is about the order the records arrive in.
+Nicco's log from 1 January shows it exactly. At 16:25:02 he pressed log and heard "scroll up, button
+1 of 1". For the next eleven seconds he heard only button names as he moved between scroll up and
+scroll down, and then he left the screen. No page was ever sent to the reader, which is why the
+reader said nothing: the reader has spoken history pages since 0.39.
 
-## The fix
+## What changed
 
-The engine now puts the page's voiced flag on each line as it writes it, at the moment the line is
-written, when the answer is already known. The reader uses the flag on the line it is speaking and
-falls back to the page record when a line does not carry one, so a reader updated without a new
-engine keeps working exactly as it did.
+The history now opens the way every other history page is drawn, instead of returning before the
+drawing. What is said is therefore what is on the screen, because it is the drawing that says it,
+and there is no separate guess about which page to read.
 
-## The test that should have caught it
+Two smaller things came with it. If the newest buffer is empty, the screen opens on the newest page
+that has text rather than on nothing. And opening the history is treated as a fresh start, so
+pressing log twice in a row says the page again instead of being silent the second time.
 
-The old test fixture had the page record before its lines. The game never writes that order, so the
-test was checking a sequence that cannot happen, which is how this reached a tester. The fixture is
-now built from Nicco's own records from 1 January, in the order the game wrote them, and the test
-runs twice: once with the flag on the lines, and once without it, for older engines.
+## The test that would have caught it
 
-## Confirmed by the reporter
+The guard was the bug, so a test that only reads the reader would have passed on 0.42, 0.46 and
+0.47: the reader has handled a history record since 0.39 and the engine never sent one. The build
+now checks the engine source it actually compiles, and fails if the history entry returns before
+the drawing or opens without drawing a page. That check fails on 0.47 and passes on this build.
 
-Nicco, who has reported this since 0.40, on 1 January at 11:36 PM, eighty minutes after this build
-went up: "Okay, apart from the logs menu and the crash I mentioned earlier, everything seems to be
-working perfectly now." That is the fix confirmed on the machine that had the fault.
+The reader has its own test as well: a history record that carries the same text as the dialogue
+line before it, with no scrolling in between, which must be spoken as history. That is the exact
+thing Nicco's log shows was missing.
 
-## Nothing else changed
+## Nothing proven yet
 
-Line by line is still on by default and narration only still off. This build changes no setting.
+Nobody has tested this build. The fault is understood from Nicco's log rather than guessed at, and
+the test fails on the build he has, but that is not the same as hearing it work on his machine. If
+you have the log screen, please press log and send the log file whether it speaks or not: the log
+file is what says which of us is right.
+
+Nothing else changed. Line by line is still on by default and narration only still off. No setting
+moves in this build, and the narration only fix confirmed in 0.47 is untouched.

@@ -1,0 +1,86 @@
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -51,6 +51,8 @@
+ // A page of the history screen, said as its own record: the text has already
+ // been heard once as it was read, and emitLine would drop it for that reason.
+ void emitLogPage(const std::string& text);
++/* Access mod: a history screen is opened again on the same page. */
++void forgetLastLogPage();
+ 
+ // One line of dialogue has just been drawn and the engine is waiting for the
+ // player. page is the whole page as it stands; pageEnd is true when this line
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -1126,11 +1126,16 @@
+    emitLine, whose whole job is to drop text it has already said. Without this
+    the history screen was silent apart from two buttons named UONCUR and
+    DONCUR: the player could open it and hear nothing inside it. */
++static std::string g_last_log_page;
++
++void forgetLastLogPage() {
++    g_last_log_page.clear();
++}
++
+ void emitLogPage(const std::string& text) {
+     if (text.empty()) return;
+-    static std::string last_log_page;
+-    if (text == last_log_page) return;
+-    last_log_page = text;
++    if (text == g_last_log_page) return;
++    g_last_log_page = text;
+     init();
+     writeLine("{\"t\":\"log\",\"text\":\"" + escape(text) + "\"}");
+ }
+--- a/src/PonscripterLabel_rmenu.cpp
++++ b/src/PonscripterLabel_rmenu.cpp
+@@ -640,26 +640,33 @@
+ void PonscripterLabel::executeSystemLookback()
+ {
+     current_font = &sentence_font;
+-    /* Access mod: say the page the history opens on, before the early return
+-       below can take it away. Entering the history arrives here with button 0,
+-       which returns without drawing anything, so the screen used to open in
+-       silence: a tester pressed log, heard "UONCUR, button 1 of 1", and left
+-       three seconds later without ever hearing a word of the history. The page
+-       it opens on is the page already on screen. */
+-    if (current_button_state.button == 0
+-        && current_text_buffer[current_language] != 0
+-        && !current_text_buffer[current_language]->empty()) {
+-        A11yBridge::note("the history screen opened");
+-        A11yBridge::emitLogPage(std::string(current_text_buffer[current_language]->contents,
+-                                            current_text_buffer[current_language]->contents.length()));
+-    }
+     if (event_mode & WAIT_BUTTON_MODE) {
+-        if (current_button_state.button == 0
+-            || (current_text_buffer[current_language] == start_text_buffer[current_language]
+-                && current_button_state.button == -2))
++        if (current_button_state.button == 0) {
++            /* Access mod: the history opens here, and this used to return
++               without drawing, so a blind player opened the log and heard
++               nothing but "scroll up, button 1 of 1". It now falls through to
++               the drawing at the end of this function, which is the one path
++               that speaks a lookback page, so what is said is what is drawn.
++               The newest buffer can still be empty at this moment (it is the
++               page being built), so open on the newest page that has text
++               instead of assuming the current one does. */
++            A11yBridge::note("the history screen opened");
++            /* Opening the history is a fresh start, not a redraw: the page has
++               to be said again even when it is the same page the last visit
++               ended on, which is what a player who presses log twice wants. */
++            A11yBridge::forgetLastLogPage();
++            system_menu_mode = SYSTEM_LOOKBACK;
++            while (current_text_buffer[current_language] != 0
++                   && current_text_buffer[current_language]->empty()
++                   && current_text_buffer[current_language] != start_text_buffer[current_language]
++                   && current_text_buffer[current_language]->previous != 0)
++                current_text_buffer[current_language] = current_text_buffer[current_language]->previous;
++        }
++        else if (current_text_buffer[current_language] == start_text_buffer[current_language]
++                && current_button_state.button == -2)
+             return;
+ 
+-        if (current_button_state.button == -1
++        else if (current_button_state.button == -1
+             || (current_button_state.button == -3
+                 && current_text_buffer[current_language]->next == cached_text_buffer[current_language])
+             || current_button_state.button <= -4) {
