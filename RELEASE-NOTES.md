@@ -28,6 +28,12 @@ test was checking a sequence that cannot happen, which is how this reached a tes
 now built from Nicco's own records from 1 January, in the order the game wrote them, and the test
 runs twice: once with the flag on the lines, and once without it, for older engines.
 
+## Confirmed by the reporter
+
+Nicco, who has reported this since 0.40, on 1 January at 11:36 PM, eighty minutes after this build
+went up: "Okay, apart from the logs menu and the crash I mentioned earlier, everything seems to be
+working perfectly now." That is the fix confirmed on the machine that had the fault.
+
 ## Nothing else changed
 
 Line by line is still on by default and narration only still off. This build changes no setting.
