@@ -1,47 +1,43 @@
-# Umineko access 0.49 (test build)
+# Umineko access 0.50 (test build)
 
-This one is about the log screen again, and this time it may still be silent. Please read the second
-half before you judge it.
+This build adds one line to the log and changes nothing else. It is a diagnostic, not a fix.
 
-## What went wrong twice
+## Why
 
-The log screen has been silent since 0.42. Two builds since then tried to fix it by making it speak
-on the way in, and neither of them ever ran. Both looked for the moment the screen opens by checking
-the button value the game sends with it, and the game never sends the value they looked for: choosing
-an item in the pause menu arrives with that item's own number, four for log, not zero. So the code
-sat there, checked a condition that is never true, and did nothing.
+The log screen has now been reported silent twice with a file that cannot say why. In both runs the
+engine's records stop at the moment the log item was reached: no history record, no screen record, and
+nothing at all after it, while the reader kept running and read the whole file. That leaves three
+possibilities which look identical from the outside:
 
-That is my error, twice, and it is the reason this build does something different rather than trying
-the same thing a third time.
+- the key never reached the game,
+- the key reached it but the game thought the mouse was over nothing, so it activated nothing,
+- the game stopped at that moment.
 
-## What this build does
+## What this build does about it
 
-The screen now recognises its own opening: the first time it is called after a menu opens, whatever
-button value came with it. When that happens it steps back one page if the page it is on is empty,
-and it draws that page through the same path every other history page goes through, so what is said
-is what is on the screen.
+Every attempt to activate anything now writes one line to the log, before any screen code runs:
 
-There is one more thing, and it is the important one for the next report.
+    activate: enter, over button 4, button 4, menu mode 7, event mode 4
 
-## It now says what it had to say
+`over button` is what the game believes the pointer is on, `button` is what it is about to activate,
+and the two modes say which screen it was on. It is written on the key release, which is the moment
+the game acts.
 
-Opening the log writes a record before it draws anything: "history entered, button N, page X chars,
-previous page Y chars". If the screen speaks, you get that record and the page. If it stays silent,
-the record is still there, and the two numbers say whether the screen found a page to read or opened
-on nothing.
+That one line answers the question in a single run. If it is missing when you press Enter on the log
+item, the key is not reaching the game. If it is there with `over button 0`, the game did not know
+which item you were on. If it is there with the right number and nothing follows it, the game stopped
+there and the record says where.
 
-Until this build, a silent screen and a screen that never opened left exactly the same file. That is
-what made the last two attempts guesswork, and it is why this build exists.
-
-## What to send
+## What to do
 
 Open the pause menu, choose log, press the down arrow once, then the up arrow once, then send both
-files, the jsonl and the reader log, whether it spoke or not. The jsonl is the one that matters. If
-it spoke, the files prove it. If it did not, the files say why, which is the only thing that will
-get this fixed properly rather than by another guess.
+files, the jsonl and the reader log, whether it spoke or not.
+
+If the log screen does open this time, the files will say so, because 0.49 already writes a record
+when it opens: "history entered, button N, page X chars, previous page Y chars".
 
 ## Nothing else changed
 
-Everything after the first call into the screen is exactly 0.47: the same scrolling, the same
-buttons, the same exit. Line by line is still on by default, narration only still off, no setting
-moves, and the narration only fix confirmed in 0.47 is untouched.
+No setting moves, no behaviour changes, and the reader is the same as 0.49. Line by line is still on
+by default, narration only still off, and the narration fix confirmed in 0.47 and the log screen work
+of 0.49 are untouched.

@@ -29,3 +29,11 @@ sed -n "${entry},\$p" "$body" | sed -n '1,/^        }$/p' > /tmp/history-entry.t
 grep -q 'return;' /tmp/history-entry.txt && fail "the entry branch returns before the drawing, so the page is never spoken"
 grep -q 'forgetLastLogPage' "$body" || fail "opening the history twice would be silent the second time"
 echo "the history opens on a page, detects its entry by the session flag, and says what it had to say"
+
+# 0.50: every activation attempt writes one line, so a silent screen can no longer
+# hide whether the key reached the game. This must sit on the key-release path that
+# actually activates, before any screen code runs.
+event=src/PonscripterLabel_event.cpp
+grep -q 'activate: enter, over button' "$event" || fail "no activation record in the key handler, so a silent screen still cannot be told from a key that never arrived"
+grep -q 'SDL_KEYUP' "$event" || fail "the activation record is not on the key release that activates"
+echo "every activation attempt writes a record"

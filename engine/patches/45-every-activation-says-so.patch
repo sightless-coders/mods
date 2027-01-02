@@ -1,0 +1,23 @@
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -1020,6 +1020,20 @@
+       if (event->type == SDL_KEYDOWN) {
+           current_button_state.down_flag = true;
+       }
++      /* Access mod: one line for the log, on the key release that actually
++         activates. A tester has now twice reported the log screen silent with a
++         file that cannot say whether the key reached the game at all: the
++         engine's records stop and nothing follows. This says which of the three
++         it is - no key, the wrong button, or the engine stopping here - before
++         any screen code runs, and it changes nothing. */
++      if (event->type == SDL_KEYUP) {
++          char a11y_activate[256];
++          snprintf(a11y_activate, sizeof a11y_activate,
++                   "activate: enter, over button %d, button %d, menu mode %d, event mode %d",
++                   (int)current_over_button, (int)current_button_state.button,
++                   (int)system_menu_mode, (int)event_mode);
++          A11yBridge::note(std::string(a11y_activate));
++      }
+   }
+   else {
+ 	    current_button_state.button =
