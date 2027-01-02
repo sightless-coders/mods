@@ -1,6 +1,20 @@
-# Kindergarten 1 Access 0.1 (test build)
+# Kindergarten 1 Access 0.1.1 (test build)
+
+This replaces the 0.1 zip from 29 December, which had been downloaded by two people before this
+build existed. It is the same plugin with two changes, so it has its own version rather than being
+swapped underneath the old one.
 
 A keyboard mode and a reader for Kindergarten 1. Nothing in it has been run against the game.
+
+## What changed since 0.1
+
+- **The real-mouse fallback is now off by default.** It was on. It moves the player's cursor, and a
+  click in a game is not always undoable, so it is turned on deliberately rather than being on for
+  everyone on their first run. With it off, pressing something that needs it says it was refused
+  instead of clicking.
+- **Tolk is in the zip.** 0.1 shipped the DLL alone, so anyone using it had to find and place
+  Tolk themselves to get NVDA or JAWS instead of the Windows voice. Everything needed now goes into
+  `BepInEx\plugins` in one copy.
 
 ## Why this one is different
 

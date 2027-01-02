@@ -18,14 +18,14 @@ permissions:
   contents: write
 
 env:
-  VERSION: "0.1"
-  TAG: kindergarten1-access-v0.1
-  ZIP: kindergarten1-access-v0.1.zip
+  VERSION: "0.1.1"
+  TAG: kindergarten1-access-v0.1.1
+  ZIP: kindergarten1-access-v0.1.1.zip
   TOLK_COMMIT: e5149f0cb6ef9b941673017e0e7b7c409e485fbe
 
 jobs:
   package:
-    name: package Kindergarten 1 Access 0.1, with Tolk x64
+    name: package Kindergarten 1 Access 0.1.1, with Tolk x64
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -131,15 +131,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $notes = Get-Content mod/kindergarten1-access/RELEASE-NOTES-0.1.md -Raw
+          $notes = Get-Content mod/kindergarten1-access/RELEASE-NOTES-0.1.1.md -Raw
           $notes += "`n`nPackaged from commit ${{ github.sha }} by GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`n"
           Set-Content -Path release-notes.md -Value $notes -Encoding utf8
           gh release view $env:TAG 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --title "Kindergarten 1 Access 0.1 (test build)" --notes-file release-notes.md --prerelease
+            gh release create $env:TAG --title "Kindergarten 1 Access 0.1.1 (test build)" --notes-file release-notes.md --prerelease
             if ($LASTEXITCODE -ne 0) { exit 1 }
           } else {
-            gh release edit $env:TAG --title "Kindergarten 1 Access 0.1 (test build)" --notes-file release-notes.md
+            gh release edit $env:TAG --title "Kindergarten 1 Access 0.1.1 (test build)" --notes-file release-notes.md
           }
           gh release upload $env:TAG $env:ZIP --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
