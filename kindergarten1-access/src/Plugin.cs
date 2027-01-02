@@ -60,9 +60,10 @@ namespace Kindergarten1Access
             ignore = Config.Bind("Speech", "Ignore text containing", "",
                 "Semicolon separated. Any text containing one of these is never spoken, for quieting a noisy label.");
 
-            realMouse = Config.Bind("Keyboard mode", "Use the real mouse when a thing has no click handler", true,
+            realMouse = Config.Bind("Keyboard mode", "Use the real mouse when a thing has no click handler", false,
                 "Some games hit-test the mouse themselves, and a real click is the only way in. It moves the "
-                + "cursor. Turn this off if the cursor jumps or clicks things you did not pick.");
+                + "cursor, so it is off until someone turns it on deliberately: with it off, a press that "
+                + "needs it says it was refused instead of clicking something nobody picked.");
 
             leftKey = Config.Bind("Keys", "Move left", KeyCode.LeftArrow, "");
             rightKey = Config.Bind("Keys", "Move right", KeyCode.RightArrow, "");

@@ -42,10 +42,11 @@ the same reader as our other Unity mods.
 
 All of them are changeable in `BepInEx\config\sightlesscoders.kindergarten1access.cfg`.
 
-One setting matters if something goes wrong: **Use the real mouse when a thing has no click handler**, on
-by default. Some games work out what was clicked themselves, and for those a real click is the only way
-in, so the plugin moves the cursor and clicks. If that ever clicks something you did not pick, or the
-cursor jumps, turn it off in that file and restart the game: everything else still works.
+One setting matters: **Use the real mouse when a thing has no click handler**, off by default. Some
+games work out what was clicked themselves, and for those a real click is the only way in, so the
+plugin can move the cursor and click. That is off until you turn it on, because it moves the cursor
+and a click is not always undoable. With it off, pressing something that needs it says it was refused
+rather than clicking something you did not pick.
 
 ## Install
 
