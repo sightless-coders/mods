@@ -1,38 +1,45 @@
-# Umineko access 0.51 (test build)
+# Umineko access 0.52 (test build)
 
-This build adds one record to the log and changes nothing else. It is a diagnostic.
+A menu now says what is on it when it opens, instead of waiting for you to press an arrow. This is
+the first build that changes something you will notice.
 
-## What the last run proved
+## What was wrong underneath everything
 
-0.50's record did its job. In Nicco's run the key reaches the game, and it carries the right button:
-pressing log is recorded as "activate: enter, over button 138, button 138", the log screen opens, and
-its buttons are spoken - "scroll up, button 1 of 1", then "Menu: scroll up, scroll down. 2 buttons."
+Every report of a silent screen has had the same shape, and this is the cause of it. A screen that
+appeared said nothing until the player pressed an arrow key: the arrow was the only thing that ever
+announced what was on a screen. So a screen you had just opened was silent, and if you pressed Enter
+on it - which is what anyone would do - it pressed nothing and closed again.
 
-What it also proved is that the log screen is not the engine's own history. Every activation inside it
-records "menu mode 0", which is the engine's "no system screen at all", where the engine's history is
-mode 5. The game draws that screen itself, with its own scroll buttons, and the engine's history - the
-thing the last four builds were fixing - is never entered in this game at all.
+Nicco's last run shows it plainly. He opened the log four times. Each time the engine recorded the
+press, and each time the screen opened and said nothing at all. In the run before, he happened to
+press an arrow after opening it, which is the only reason the scroll buttons were ever heard.
 
-That is why the history has never been spoken and why the last two attempts changed nothing.
+## What this build does
 
-## What this build does about it
+A screen announces its buttons when it appears, without a key press. The announcement is made once
+per distinct set of buttons, so a redraw does not repeat it, and the first arrow after it says where
+you are rather than reading the whole menu again.
 
-It records what the game draws, once per sentence, with the first sixty characters:
+So the log screen now speaks as soon as it appears: you will hear what its buttons are the moment it
+opens, rather than having to guess that it opened at all.
 
-    text drawn, The old doctor let out a faint sigh... (menu mode 0, event mode 98)
+## What else changed
 
-That answers the question the next fix depends on. If the history screen draws text, its lines will
-appear in the log with their content, and the next build reads them from the same place. If the screen
-appears in the log with no "text drawn" line at all, the history is not text the engine draws - it is
-pictures or something else again - and the answer changes completely.
+The per-character drawing record from 0.51 is gone. It did its job - it showed the game drawing the
+dialogue text and nothing during the log screen, which confirmed the log is drawn by the game itself
+- and it made the log unreadable, so it has been taken out. The activation record stays.
+
+## What is still not fixed
+
+The history text itself is still not read. We know now that Umineko draws its own log screen rather
+than using the engine's, so the engine's history code was never the answer. The next question is
+what that screen draws its text with, and the answer decides the next build.
 
 ## What to do
 
-Open the pause menu, choose log, press the down arrow once, then the up arrow once, then send both
-files. The record fires for dialogue as well, so the jsonl will have several lines; that is expected,
-and the ones that matter are the ones between opening the log and leaving it.
+Open the pause menu, choose log, and see whether the screen speaks as it opens. Then press the down
+arrow once and the up arrow once. Send both files whatever happens.
 
 ## Nothing else changed
 
-No setting moves, no behaviour changes, and the reader is the same as 0.50. Line by line is still on
-by default and narration only still off by default.
+No setting moves. Line by line is still on by default and narration only still off by default.

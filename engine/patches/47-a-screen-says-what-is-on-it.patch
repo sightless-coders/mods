@@ -1,0 +1,155 @@
+--- a/src/A11yBridge.h
++++ b/src/A11yBridge.h
+@@ -124,6 +124,10 @@
+ // A screen of buttons has just appeared. labels are all of them, in order, so
+ // the player can hear the menu before moving around inside it.
+ void buttonScreen(const std::vector<std::string>& labels);
++
++// Access mod: a screen appeared without the player pressing anything.
++// Emitted once per distinct set of buttons; the same list twice is a redraw.
++void screenAppeared(const std::vector<std::string>& items);
+ void buttonDetail(const std::vector<std::string>& detail);
+ 
+ // Turn a button's raw name into something a person can hear. is_text is true
+--- a/src/A11yBridge.cpp
++++ b/src/A11yBridge.cpp
+@@ -212,6 +212,21 @@
+     writeLine(line);
+ }
+ 
++static std::vector<std::string> g_last_screen;
++
++void screenAppeared(const std::vector<std::string>& items) {
++    /* A screen that appears with buttons on it says nothing today until the
++       player presses an arrow: a tester opened the log, heard silence, pressed
++       Enter and closed it again, four times in one run. This announces a screen
++       when it appears, once per distinct set of buttons, so a redraw does not
++       repeat it and the first arrow says where the player is rather than the
++       whole menu again. */
++    if (items.empty()) { g_last_screen.clear(); return; }
++    if (items == g_last_screen) return;
++    g_last_screen = items;
++    buttonScreen(items);
++}
++
+ void buttonScreen(const std::vector<std::string>& labels) {
+     if (labels.empty()) return;
+     init();
+--- a/src/PonscripterLabel.h
++++ b/src/PonscripterLabel.h
+@@ -918,6 +918,8 @@
+     SDL_Surface *createSurfaceFromFile(const pstring& filename, int *location);
+ 
+     void shiftCursorOnButton(int diff);
++    /* Access mod: say what is on a screen when it appears, without a key press. */
++    void a11yAnnounceScreen();
+     void alphaMaskBlend(SDL_Surface *mask_surface, int trans_mode,
+                         Uint32 mask_value = 255, SDL_Rect *clip=NULL,
+                         SDL_Surface *src1=NULL, SDL_Surface *src2=NULL,
+--- a/src/PonscripterLabel.cpp
++++ b/src/PonscripterLabel.cpp
+@@ -1480,6 +1480,18 @@
+ void PonscripterLabel::flush(int refresh_mode, SDL_Rect* rect, bool clear_dirty_flag,
+       bool direct_flag)
+ {
++    /* Access mod: whatever is on screen when the frame is drawn gets a chance to
++       announce itself, so a screen the player opens is not silent until they
++       press an arrow. Four times a second is enough for that and costs nothing;
++       the bridge drops a list it has already said. */
++    {
++        static Uint32 a11y_last_check = 0;
++        Uint32 a11y_now = SDL_GetTicks();
++        if (a11y_now - a11y_last_check > 250) {
++            a11y_last_check = a11y_now;
++            a11yAnnounceScreen();
++        }
++    }
+     if (direct_flag) {
+         flushDirect(*rect, refresh_mode);
+     }
+--- a/src/PonscripterLabel_event.cpp
++++ b/src/PonscripterLabel_event.cpp
+@@ -703,6 +703,56 @@
+ }
+ 
+ 
++void PonscripterLabel::a11yAnnounceScreen()
++{
++    /* Access mod: a screen that appears announces itself. Until now the only
++       thing that said what was on a screen was the arrow keys, so a screen the
++       player had just opened was silent until they moved, and pressing Enter on
++       it pressed nothing and closed it. This builds the same list the walk
++       builds and hands it over; A11yBridge drops it when the set has not
++       changed, so a redraw is not a second announcement. */
++    if (buttons.empty()) { A11yBridge::screenAppeared(std::vector<std::string>()); return; }
++
++    std::vector<std::string> labels;
++    for (ButtonElt::iterator it = buttons.begin(); it != buttons.end(); ++it) {
++        if (it->first == 0) continue;
++        ButtonElt& be = it->second;
++        const char* raw_image = "";
++        const char* raw_file  = "";
++        int trans = -1;
++        if (be.isSprite()) {
++            int sn = be.sprite_no;
++            if (sn >= 0 && sn < MAX_SPRITE_NUM) {
++                AnimationInfo& si = sprite_info[sn];
++                raw_image = (const char *)si.image_name;
++                raw_file  = (const char *)si.file_name;
++                if (!raw_image) raw_image = "";
++                if (!raw_file)  raw_file  = "";
++                trans = si.trans_mode;
++            }
++        }
++        else if (be.anim[0]) {
++            AnimationInfo* a = be.anim[0];
++            raw_image = (const char *)a->image_name;
++            raw_file  = (const char *)a->file_name;
++            if (!raw_image) raw_image = "";
++            if (!raw_file)  raw_file  = "";
++            trans = a->trans_mode;
++        }
++        std::string label;
++        if (trans == AnimationInfo::TRANS_STRING && *raw_file)
++            label = A11yBridge::buttonLabel(std::string(raw_file), true);
++        else if (*raw_image)
++            label = A11yBridge::buttonLabel(std::string(raw_image), false);
++        else if (*raw_file)
++            label = A11yBridge::buttonLabel(std::string(raw_file), false);
++        if (label.empty()) continue;
++        labels.push_back(label);
++    }
++    A11yBridge::screenAppeared(labels);
++}
++
++
+ void PonscripterLabel::shiftCursorOnButton(int diff)
+ {
+     /* Access mod: this was stubbed out, so the arrow keys on a screen full of
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -783,24 +783,6 @@
+                             (sentence_font.wait_time == 0) ||
+                              (current_read_language != -1 && current_read_language != current_language));
+ 
+-        /* Access mod: one record at the start of every run of text the engine
+-           draws, with the first of it. A tester's log showed the game drawing its
+-           own history screen - its own scroll buttons, engine menu mode 0 rather
+-           than the history's 5 - and nothing of the history reaching the reader.
+-           This says whether that screen draws text at all, and what the text is
+-           when it does, which is the difference between reading it and finding
+-           out it is pictures. One record per sentence, and it changes nothing. */
+-        if (num_chars_in_sentence == 0) {
+-            char a11y_drawn[256];
+-            const char* a11y_text = script_h.getStrBuf(string_buffer_offset);
+-            int a11y_len = 0;
+-            while (a11y_text && a11y_text[a11y_len] && a11y_len < 60) ++a11y_len;
+-            snprintf(a11y_drawn, sizeof a11y_drawn,
+-                     "text drawn, %.60s (menu mode %d, event mode %d)",
+-                     a11y_text ? a11y_text : "", (int)system_menu_mode, (int)event_mode);
+-            A11yBridge::note(std::string(a11y_drawn));
+-        }
+-
+         drawChar(script_h.getStrBuf(string_buffer_offset), &sentence_font,
+                  flush_flag, true, accumulation_surface, &text_info);
+ 
