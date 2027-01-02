@@ -1,44 +1,38 @@
-# Umineko access 0.50 (test build)
+# Umineko access 0.51 (test build)
 
-This build adds one line to the log and changes nothing else. It is a diagnostic, not a fix.
+This build adds one record to the log and changes nothing else. It is a diagnostic.
 
-## Why
+## What the last run proved
 
-The log screen has now been reported silent twice with a file that cannot say why. In both runs the
-engine's records stop at the moment the log item was reached: no history record, no screen record, and
-nothing at all after it, while the reader kept running and read the whole file. That leaves three
-possibilities which look identical from the outside:
+0.50's record did its job. In Nicco's run the key reaches the game, and it carries the right button:
+pressing log is recorded as "activate: enter, over button 138, button 138", the log screen opens, and
+its buttons are spoken - "scroll up, button 1 of 1", then "Menu: scroll up, scroll down. 2 buttons."
 
-- the key never reached the game,
-- the key reached it but the game thought the mouse was over nothing, so it activated nothing,
-- the game stopped at that moment.
+What it also proved is that the log screen is not the engine's own history. Every activation inside it
+records "menu mode 0", which is the engine's "no system screen at all", where the engine's history is
+mode 5. The game draws that screen itself, with its own scroll buttons, and the engine's history - the
+thing the last four builds were fixing - is never entered in this game at all.
+
+That is why the history has never been spoken and why the last two attempts changed nothing.
 
 ## What this build does about it
 
-Every attempt to activate anything now writes one line to the log, before any screen code runs:
+It records what the game draws, once per sentence, with the first sixty characters:
 
-    activate: enter, over button 4, button 4, menu mode 7, event mode 4
+    text drawn, The old doctor let out a faint sigh... (menu mode 0, event mode 98)
 
-`over button` is what the game believes the pointer is on, `button` is what it is about to activate,
-and the two modes say which screen it was on. It is written on the key release, which is the moment
-the game acts.
-
-That one line answers the question in a single run. If it is missing when you press Enter on the log
-item, the key is not reaching the game. If it is there with `over button 0`, the game did not know
-which item you were on. If it is there with the right number and nothing follows it, the game stopped
-there and the record says where.
+That answers the question the next fix depends on. If the history screen draws text, its lines will
+appear in the log with their content, and the next build reads them from the same place. If the screen
+appears in the log with no "text drawn" line at all, the history is not text the engine draws - it is
+pictures or something else again - and the answer changes completely.
 
 ## What to do
 
 Open the pause menu, choose log, press the down arrow once, then the up arrow once, then send both
-files, the jsonl and the reader log, whether it spoke or not.
-
-If the log screen does open this time, the files will say so, because 0.49 already writes a record
-when it opens: "history entered, button N, page X chars, previous page Y chars".
+files. The record fires for dialogue as well, so the jsonl will have several lines; that is expected,
+and the ones that matter are the ones between opening the log and leaving it.
 
 ## Nothing else changed
 
-No setting moves, no behaviour changes, and the reader is the same as 0.49. Line by line is still on
-by default and narration only still off by default - a player who has chosen otherwise keeps their
-choice, which is how it has been since 0.46. The narration fix confirmed in 0.47 and the log screen
-work of 0.49 are untouched.
+No setting moves, no behaviour changes, and the reader is the same as 0.50. Line by line is still on
+by default and narration only still off by default.

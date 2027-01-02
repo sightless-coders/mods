@@ -1,0 +1,27 @@
+--- a/src/PonscripterLabel_text.cpp
++++ b/src/PonscripterLabel_text.cpp
+@@ -783,6 +783,24 @@
+                             (sentence_font.wait_time == 0) ||
+                              (current_read_language != -1 && current_read_language != current_language));
+ 
++        /* Access mod: one record at the start of every run of text the engine
++           draws, with the first of it. A tester's log showed the game drawing its
++           own history screen - its own scroll buttons, engine menu mode 0 rather
++           than the history's 5 - and nothing of the history reaching the reader.
++           This says whether that screen draws text at all, and what the text is
++           when it does, which is the difference between reading it and finding
++           out it is pictures. One record per sentence, and it changes nothing. */
++        if (num_chars_in_sentence == 0) {
++            char a11y_drawn[256];
++            const char* a11y_text = script_h.getStrBuf(string_buffer_offset);
++            int a11y_len = 0;
++            while (a11y_text && a11y_text[a11y_len] && a11y_len < 60) ++a11y_len;
++            snprintf(a11y_drawn, sizeof a11y_drawn,
++                     "text drawn, %.60s (menu mode %d, event mode %d)",
++                     a11y_text ? a11y_text : "", (int)system_menu_mode, (int)event_mode);
++            A11yBridge::note(std::string(a11y_drawn));
++        }
++
+         drawChar(script_h.getStrBuf(string_buffer_offset), &sentence_font,
+                  flush_flag, true, accumulation_surface, &text_info);
+ 

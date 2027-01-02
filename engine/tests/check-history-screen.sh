@@ -37,3 +37,9 @@ event=src/PonscripterLabel_event.cpp
 grep -q 'activate: enter, over button' "$event" || fail "no activation record in the key handler, so a silent screen still cannot be told from a key that never arrived"
 grep -q 'SDL_KEYUP' "$event" || fail "the activation record is not on the key release that activates"
 echo "every activation attempt writes a record"
+
+# 0.51: the record that says what the game draws, so a screen the engine's own history
+# does not own can still be identified from a log.
+grep -q 'text drawn, %.60s' src/PonscripterLabel_text.cpp || fail "no record of what the engine draws, so a screen drawn by the game itself cannot be told from one that draws nothing"
+grep -q 'num_chars_in_sentence == 0' src/PonscripterLabel_text.cpp || fail "the drawing record is not limited to one per sentence"
+echo "what the game draws is recorded, once per sentence"
