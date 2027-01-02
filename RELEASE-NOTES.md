@@ -39,5 +39,6 @@ when it opens: "history entered, button N, page X chars, previous page Y chars".
 ## Nothing else changed
 
 No setting moves, no behaviour changes, and the reader is the same as 0.49. Line by line is still on
-by default, narration only still off, and the narration fix confirmed in 0.47 and the log screen work
-of 0.49 are untouched.
+by default and narration only still off by default - a player who has chosen otherwise keeps their
+choice, which is how it has been since 0.46. The narration fix confirmed in 0.47 and the log screen
+work of 0.49 are untouched.
